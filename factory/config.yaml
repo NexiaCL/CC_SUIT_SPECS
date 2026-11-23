@@ -1,0 +1,125 @@
+# Factory manifest — client-specific configuration.
+# Engine: ai-specs/skills/factory/ + ai-specs/agents/factory-*.md
+# Client specifics live here. Never edit the engine to accommodate a client.
+
+client: Comercial Castro
+product: CC Suite
+platformRepo: CC_SUIT_SPECS
+
+# Child repo paths are relative to this key.
+reposRoot: ..
+
+defaults:
+  branchPrefix: factory
+  maxReviewRounds: 2
+  language: en           # language for user-facing strings and Jira comments
+  codeLanguage: en       # identifiers, comments, commit messages
+  worktreeRoot: .factory-worktrees
+  # 'symlink' links node_modules from the primary checkout (fast, fine for read-only deps).
+  # 'install' runs a clean install in each worktree (slower, required if build writes deps).
+  worktreeDeps: symlink
+
+# --------------------------------------------------------------------------
+# Jira intake (remove this block if you do not use Jira).
+# Put credentials in ai-specs/skills/investigate-support-ticket/references/
+# (gitignored). Never put credentials in this file.
+# --------------------------------------------------------------------------
+jira:
+  site: TODO.atlassian.net
+  infrastructureRef: ai-specs/skills/investigate-support-ticket/references/infrastructure.md
+  investigationSkill: investigate-support-ticket
+  investigateBugs: true
+  postResultComment: true
+
+# --------------------------------------------------------------------------
+# Repos.
+# --------------------------------------------------------------------------
+repos:
+  - name: cc-suite-services
+    path: 16-CC_SUITE_SERVICES
+    agent: cc-suite-services-agent
+    kind: backend
+    stack: [node, typescript, serverless, aws-lambda, mysql, jest]
+
+  - name: cc-frontend
+    path: 03-frontEnd
+    agent: cc-frontend-agent
+    kind: frontend
+    stack: [angular, typescript, tailwindcss, aws]
+
+  - name: dte-ftn-sii
+    path: DTE-FTN-SERVERLESS-JAVA
+    agent: dte-sii-agent
+    kind: backend
+    stack: [java, maven, serverless, aws-lambda, sqs, sii-dte]
+
+  - name: dte-sii-bridge
+    path: DTE-SII-BRIDGE
+    agent: dte-bridge-agent
+    kind: backend
+    stack: [node, typescript, serverless, aws-lambda, sqs, sns, s3, xmldsig, sii-dte]
+
+# --------------------------------------------------------------------------
+# Base branch per repo. Confirm with the user before the FIRST merge.
+# Never assume main — repos may use master, develop, release, qa, etc.
+# --------------------------------------------------------------------------
+baseBranches:
+  # Confirmed with the repo owner: main.
+  # cc-frontend has NO `main` branch — its integration branch is `master`
+  # (dev, qa and prod also exist on origin). Rename the branch to switch this to main.
+  cc-suite-services: main
+  cc-frontend: master
+  dte-ftn-sii: main
+  dte-sii-bridge: main
+
+# --------------------------------------------------------------------------
+# Cross-repo contracts.
+# factory-architect checks every job against this list: if a job touches an
+# owner, consumers are evaluated for required propagation.
+# --------------------------------------------------------------------------
+sharedContracts:
+  # The DTE bridge is invoked by the consuming platform, which is not a repo in this
+  # manifest yet. Declared so the architect evaluates propagation when its contract moves.
+  - name: dte-bridge-invocation
+    type: lambda-invoke
+    owners: [dte-sii-bridge]
+    consumers: []
+
+  # Superseded by dte-sii-bridge once every document type has run in production
+  # (openspec/changes/dte-sii-bridge-typescript, migration plan step 9).
+  - name: sii-dte-issuance
+    type: api
+    owners: [dte-ftn-sii]
+    consumers: []
+
+# --------------------------------------------------------------------------
+# Reviewer rules — injected into factory-security-reviewer and factory-ux-reviewer.
+# --------------------------------------------------------------------------
+securityRules:
+  - Parameterized queries only — never string interpolation into SQL
+  - Secrets from secrets manager or env vars, never hardcoded in source
+  - No hardcoded cloud credentials in code or config files
+  - Auth middleware must not be bypassable
+  - Never log full request bodies containing personal data
+
+uxRules:
+  - Async operations must show a loading state; no silent waits
+  - API errors must display a visible message to the user, never only console.log
+  - Buttons that trigger async actions must disable during the request
+  - Follow the UI library already established in the repo — do not introduce new ones
+
+complianceDomain: >
+  TODO: describe domain compliance rules relevant to this product
+  (e.g. GDPR, HIPAA, PCI-DSS, local regulations, audit trail requirements).
+  Reviewers use this to flag changes that break compliance invariants.
+
+# --------------------------------------------------------------------------
+# Knowledge sources.
+# --------------------------------------------------------------------------
+knowledge:
+  # AST knowledge graphs built 2026-11-20 in all three repos (graphify-out/graph.json).
+  # Note: graphify skips node_modules/, so the shared Lambda layer source at
+  # 16-CC_SUITE_SERVICES/layers/*/nodejs/node_modules/{database,utils}/src is NOT indexed.
+  graphify: true
+  perRepoMemory: .claude/memory/MEMORY.md
+  openspec: openspec/changes

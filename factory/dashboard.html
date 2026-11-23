@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Factory Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f1117; --surface: #1a1d2e; --border: #2d3155;
+      --text: #e2e8f0; --muted: #718096; --accent: #6c63ff;
+      --pass: #48bb78; --changes: #f6ad55; --needs-human: #fc8181;
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f7fafc; --surface: #ffffff; --border: #e2e8f0;
+        --text: #1a202c; --muted: #4a5568; --accent: #553c9a;
+        --pass: #2f855a; --changes: #c05621; --needs-human: #c53030;
+      }
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1117; --surface: #1a1d2e; --border: #2d3155;
+      --text: #e2e8f0; --muted: #718096; --accent: #6c63ff;
+      --pass: #48bb78; --changes: #f6ad55; --needs-human: #fc8181;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: system-ui,-apple-system,sans-serif; min-height: 100vh; }
+    header { padding: .75rem 1.25rem; display: flex; align-items: center; gap: .75rem; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 10; }
+    header h1 { font-size: 1.1rem; font-weight: 600; }
+    .status { font-size: .72rem; color: var(--muted); margin-left: auto; }
+    .theme-btn { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 4px; padding: .2rem .5rem; font-size: .72rem; cursor: pointer; }
+    .board { display: flex; overflow-x: auto; min-height: calc(100vh - 48px); }
+    .column { flex: 0 0 200px; border-right: 1px solid var(--border); padding: .875rem .75rem; min-height: 100%; }
+    .column:last-child { border-right: none; flex: 1; min-width: 200px; }
+    .column-header { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: .75rem; padding-bottom: .5rem; border-bottom: 1px solid var(--border); }
+    .col-arch .column-header { color: #38b2ac; }
+    .col-spec .column-header { color: #9f7aea; }
+    .col-build .column-header { color: #667eea; }
+    .col-qa .column-header { color: #d69e2e; }
+    .col-review .column-header { color: #ed8936; }
+    .col-approve .column-header { color: #48bb78; }
+    .col-human .column-header { color: #fc8181; }
+    .col-done .column-header { color: var(--pass); }
+    .job-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: .625rem .75rem; margin-bottom: .5rem; cursor: pointer; transition: border-color .15s, transform .1s; }
+    .job-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .job-card.needs-human { border-color: var(--needs-human); }
+    .job-card.done { opacity: .7; }
+    .job-id { font-size: .63rem; color: var(--muted); font-family: monospace; }
+    .jira-chip { margin-left: .35rem; padding: .05rem .3rem; border-radius: 3px; background: var(--accent); color: #fff; font-size: .58rem; }
+    .job-feature { font-size: .82rem; margin: .25rem 0 .4rem; line-height: 1.35; }
+    .job-repos { display: flex; gap: .2rem; flex-wrap: wrap; }
+    .repo-chip { font-size: .6rem; padding: .1rem .35rem; border-radius: 999px; background: var(--border); color: var(--muted); }
+    .reviews { display: flex; gap: .2rem; flex-wrap: wrap; margin-top: .4rem; }
+    .review-chip { font-size: .62rem; padding: .12rem .35rem; border-radius: 4px; font-family: monospace; }
+    .review-chip.PASS { background: var(--pass); color: #fff; }
+    .review-chip.CHANGES { background: var(--changes); color: #fff; }
+    .review-chip.pending, .review-chip.na { background: var(--border); color: var(--muted); }
+    .empty { text-align: center; color: var(--border); font-size: 1.5rem; padding: 1.5rem 0; }
+    .detail { position: fixed; right: 0; top: 0; bottom: 0; width: min(480px,100vw); background: var(--surface); border-left: 1px solid var(--border); overflow-y: auto; padding: 1.25rem; transform: translateX(110%); transition: transform .2s ease; z-index: 50; }
+    .detail.open { transform: translateX(0); }
+    .detail-close { float: right; cursor: pointer; font-size: 1.3rem; color: var(--muted); line-height: 1; }
+    .detail-close:hover { color: var(--text); }
+    .detail-title { font-size: .72rem; color: var(--muted); font-family: monospace; margin-bottom: .4rem; }
+    .detail-feature { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; }
+    .detail-files { display: flex; flex-direction: column; gap: .3rem; margin-top: .75rem; }
+    .detail-file { font-size: .72rem; color: var(--accent); cursor: pointer; padding: .2rem .4rem; border-radius: 4px; border: 1px solid transparent; }
+    .detail-file:hover { border-color: var(--accent); }
+    .file-label { font-size: .65rem; color: var(--muted); margin-top: .75rem; margin-bottom: .2rem; }
+    .file-content { background: var(--bg); border-radius: 6px; padding: .75rem; font-size: .75rem; white-space: pre-wrap; font-family: monospace; max-height: 55vh; overflow-y: auto; border: 1px solid var(--border); }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 40; }
+    .overlay.show { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <span>🏭</span>
+    <h1>Factory Dashboard</h1>
+    <span class="status" id="status">loading…</span>
+    <button class="theme-btn" onclick="toggleTheme()">theme</button>
+  </header>
+  <div class="board" id="board"></div>
+  <div class="overlay" id="overlay" onclick="closeDetail()"></div>
+  <div class="detail" id="detail">
+    <span class="detail-close" onclick="closeDetail()">×</span>
+    <div id="detail-inner"></div>
+  </div>
+  <script>
+    const STAGES = [
+      {key:'arch',label:'Arch',cls:'col-arch'},
+      {key:'spec',label:'Spec',cls:'col-spec'},
+      {key:'build',label:'Build',cls:'col-build'},
+      {key:'qa',label:'QA',cls:'col-qa'},
+      {key:'review',label:'Review',cls:'col-review'},
+      {key:'approve',label:'Approve',cls:'col-approve'},
+      {key:'needs-human',label:'Needs Human',cls:'col-human'},
+      {key:'done',label:'Done',cls:'col-done'},
+    ];
+    let jobs = [], selectedJob = null;
+
+    function toggleTheme() {
+      const h = document.documentElement;
+      h.setAttribute('data-theme', h.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+
+    async function fetchBoard() {
+      try {
+        const r = await fetch('board.json?' + Date.now());
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        jobs = data.jobs || [];
+        document.getElementById('status').textContent = 'updated ' + new Date(data.lastUpdated).toLocaleTimeString();
+        render();
+        if (selectedJob) {
+          const fresh = jobs.find(j => j.id === selectedJob.id);
+          if (fresh) { selectedJob = fresh; renderDetail(fresh); }
+        }
+      } catch(e) { document.getElementById('status').textContent = 'error: ' + e.message; }
+    }
+
+    function render() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      for (const stage of STAGES) {
+        const col = document.createElement('div');
+        col.className = 'column ' + stage.cls;
+        const sj = jobs.filter(j => j.stage === stage.key);
+        col.innerHTML = '<div class="column-header">' + stage.label + (sj.length ? ' <span style="color:var(--text)">' + sj.length + '</span>' : '') + '</div>';
+        if (!sj.length) col.innerHTML += '<div class="empty">·</div>';
+        for (const j of sj) col.appendChild(card(j));
+        board.appendChild(col);
+      }
+    }
+
+    function card(job) {
+      const el = document.createElement('div');
+      el.className = 'job-card' + (job.stage === 'needs-human' ? ' needs-human' : '') + (job.stage === 'done' ? ' done' : '');
+      const repos = (job.targetRepos||[]).map(r => '<span class="repo-chip">' + esc(r) + '</span>').join('');
+      let rev = '';
+      if (job.qa) {
+        const qcls = job.qa === 'n/a' ? 'na' : job.qa;
+        rev += '<span class="review-chip ' + qcls + '">QA: ' + job.qa + '</span>';
+      }
+      if (job.reviews) for (const [k,v] of Object.entries(job.reviews)) {
+        const cls = v === 'n/a' ? 'na' : (v||'pending');
+        rev += '<span class="review-chip ' + cls + '">' + k[0].toUpperCase() + ': ' + (v||'…') + '</span>';
+      }
+      const jira = job.jira ? '<span class="jira-chip">' + esc(job.jira) + '</span>' : '';
+      el.innerHTML = '<div class="job-id">' + esc(job.id) + (job.round>0?' · r'+job.round:'') + jira + '</div><div class="job-feature">' + esc(job.feature) + '</div><div class="job-repos">' + repos + '</div>' + (rev?'<div class="reviews">'+rev+'</div>':'');
+      el.onclick = () => openDetail(job);
+      return el;
+    }
+
+    function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    function openDetail(job) {
+      selectedJob = job;
+      renderDetail(job);
+      document.getElementById('detail').classList.add('open');
+      document.getElementById('overlay').classList.add('show');
+    }
+
+    function renderDetail(job) {
+      const rounds = job.round || 0;
+      const files = [
+        'jobs/' + job.id + '/architecture.md',
+        'jobs/' + job.id + '/spec.md',
+        'jobs/' + job.id + '/build.md',
+        'jobs/' + job.id + '/qa.md',
+        ...Array.from({length:rounds},(_,i)=>[
+          'jobs/' + job.id + '/round-' + (i+1) + '/review-code.md',
+          'jobs/' + job.id + '/round-' + (i+1) + '/review-domain.md',
+          'jobs/' + job.id + '/round-' + (i+1) + '/review-security.md',
+          'jobs/' + job.id + '/round-' + (i+1) + '/review-ux.md',
+        ]).flat(),
+        'jobs/' + job.id + '/decision.md',
+      ];
+      const branches = Object.entries(job.branches||{}).map(([r,b])=>r+': '+b).join('\n')||'—';
+      document.getElementById('detail-inner').innerHTML =
+        '<div class="detail-title">' + esc(job.id) + ' · ' + esc(job.stage) + (job.round?' · r'+job.round:'') + '</div>' +
+        '<div class="detail-feature">' + esc(job.feature) + '</div>' +
+        '<div style="font-size:.72rem;color:var(--muted);margin-bottom:.5rem">Repos: ' + esc((job.targetRepos||[]).join(', ')) + '</div>' +
+        '<pre style="font-size:.68rem;color:var(--muted);white-space:pre-wrap">' + esc(branches) + '</pre>' +
+        '<div class="detail-files">' + files.map(f=>'<span class="detail-file" onclick="showFile(\''+f+'\')">' + f + '</span>').join('') + '</div>' +
+        '<div class="file-label" id="fl" style="display:none"></div>' +
+        '<div class="file-content" id="fc" style="display:none"></div>';
+    }
+
+    async function showFile(path) {
+      const fl = document.getElementById('fl'), fc = document.getElementById('fc');
+      fl.style.display = 'block'; fc.style.display = 'block';
+      fl.textContent = path; fc.textContent = 'Loading…';
+      try {
+        const r = await fetch(path + '?' + Date.now());
+        fc.textContent = r.ok ? await r.text() : '(not found — ' + r.status + ')';
+      } catch { fc.textContent = '(could not load)'; }
+    }
+
+    function closeDetail() {
+      selectedJob = null;
+      document.getElementById('detail').classList.remove('open');
+      document.getElementById('overlay').classList.remove('show');
+    }
+
+    fetchBoard();
+    setInterval(fetchBoard, 5000);
+  </script>
+</body>
+</html>

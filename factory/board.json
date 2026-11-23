@@ -1,0 +1,26 @@
+{
+  "jobs": [
+    {
+      "id": "001-dte-sii-bridge-typescript",
+      "feature": "Implement the OpenSpec change dte-sii-bridge-typescript: a stateless TypeScript serverless bridge that signs, stamps and dispatches Chilean DTEs to the SII, replacing DTE-SERVERLESS-JAVA and DTE-FTN-SERVERLESS-JAVA",
+      "kind": "improvement",
+      "targetRepos": [
+        "dte-sii-bridge"
+      ],
+      "branches": {
+        "dte-sii-bridge": "factory/001-dte-sii-bridge-typescript"
+      },
+      "worktrees": {
+        "dte-sii-bridge": "../.factory-worktrees/001-dte-sii-bridge-typescript/dte-sii-bridge"
+      },
+      "stage": "build",
+      "round": 3,
+      "reviews": {},
+      "createdAt": "2026-11-21T01:07:53Z",
+      "updatedAt": "2026-11-22T13:17:53Z",
+      "qa": "pending",
+      "note": "rework authorised by user beyond maxReviewRounds=2"
+    }
+  ],
+  "lastUpdated": "2026-11-22T13:17:53Z"
+}
