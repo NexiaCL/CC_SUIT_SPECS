@@ -1,0 +1,115 @@
+# Tasks: POS terminal local store on SQLite (P02)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. Strict TDD: failing test, then code, then refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane L2, wave 1. Reports go to `openspec/changes/pos-terminal-local-store-sqlite/reports/` of the specs workspace.
+No Docker and no PostgreSQL: SQLite files live in a temporary directory created by each test (`fs.mkdtemp` under the OS temporary folder) and removed in `afterEach`. Jest runs with `--maxWorkers=2`, the crash project with `--runInBand`. Tests that run `git` drop every `GIT_*` variable.
+Tables are SQLite tables: Liquibase and PostgreSQL tenant isolation do not apply; the equivalents are the migration runner tests and the conformance suite of E4. The terminal holds one tenant's data (see P04 for the binding to a tenant).
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the branch of lane L2 that the factory worktree provides; outside the factory create `feature/pos-terminal-local-store-sqlite` from the wave 1 base. Do not create a second branch
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [ ] 0.3 Confirm `packages/store-ports` conformance is green on the in-memory store, the SQLite stubs of E4 exist (`createNotImplemented`), `packages/store-sqlite/src/adapter/repositories.ts` exists with its 9 import lines (A-10; read-only for this change), `LocalStore.wipe`, `UNSYNCED_DATA` and `ReplicaCursorState.appliedSeq` are in the E4 types, and `packages/store-sqlite/scripts/check-store-migrations.mjs` runs
+
+## 1. Spike and driver port
+
+- [ ] 1.1 Spike (time-boxed, 1 hour): in a scratch test open a file with `node:sqlite`, set WAL, open a second connection, read a committed snapshot while a transaction is open on the first, use `RETURNING`, and kill a child mid-write; record the Node version and the result in the report; if any step fails, use `better-sqlite3` behind the same port and say so (OQ-P02-1)
+- [ ] 1.2 Write failing tests for the `SqlDriver` contract: pragmas of both connections, reader does not see uncommitted rows, bound parameters, `exec` of several statements, `close` rejects later calls
+- [ ] 1.3 Implement `SqlConnection`, `SqlDriver` and `node-sqlite.driver.ts`; make 1.2 pass
+- [ ] 1.4 Write the failing static tests: no template literal with `${` in `run`, `all`, `get` calls; `src/browser.ts` import graph has no `node:*`, no `node-sqlite.driver.ts`, no `fs-source.ts`
+- [ ] 1.5 Create `src/browser.ts` and the Node-only files; make 1.4 pass; add the lint fixture to the E3 boundaries config only if the lane check allows (otherwise write the test as a Jest test that reads the files)
+
+## 2. Migration runner
+
+- [ ] 2.1 Write failing tests: fresh store, second run, changed file, missing file, late file, failing file with no SQL in the error, other lanes' folders, `schema_migrations` content
+- [ ] 2.2 Implement `MigrationSource`, `createFsMigrationSource`, `createMigrationRunner`; make 2.1 pass
+- [ ] 2.3 Write the failing lint test for migration files (no `DROP TABLE`, no `IF NOT EXISTS` on a table, every table `STRICT`, name pattern, range) and run `check:store-migrations`
+- [ ] 2.4 Write failing tests for `scripts/bundle-migrations.mjs` (same list as the fs source, deterministic), the `.gitignore` entry and the `prebuild` npm script of the workspace; implement the script, the script entry and `createBundledMigrationSource`; make pass (E3 `terminal:build` runs the `prebuild`, nothing else is needed)
+
+## 3. Replica repository (migrations 100 to 102)
+
+- [ ] 3.1 Write the three migration files and a failing test that the fresh schema has the tables (`replica_cursor` with `applied_seq`), the partial index and `schema` replica 102
+- [ ] 3.2 Run the `replica` conformance block against the SQLite store (it fails: the stub throws); implement `replica.sqlite.ts` (`getCursorState`, `setCursorState`, `putIfNewer`, `get`, `list`, `findBarcodes`, `count`, `clear`) including the `applied_seq` column; make the block pass
+- [ ] 3.3 Write failing tests: cursor state with `appliedSeq` round trip and reopen, missing, negative and fractional `appliedSeq` give `INVALID_ARGUMENT`, fresh store gives null; stale and equal versions, tombstone blocks resurrection, page and cursor with an error after 250 of 500 writes, paging 120 as 50, 50, 20, limit bounds 0 and 1,001; make pass
+- [ ] 3.4 Write the failing `EXPLAIN QUERY PLAN` test for `findBarcodes` over 10,000 rows (names `replica_barcode_lookup`, no `SCAN`); make pass
+
+## 4. Sale repository (migrations 200 to 202)
+
+- [ ] 4.1 Write the three migration files and a failing schema test
+- [ ] 4.2 Run the `sale` conformance block; implement `sale.sqlite.ts` (`createDraft` with the upsert and `RETURNING`, `get`, `findByKey`, `updateDraft`, `suspend`, `resume`, `complete`, `cancel`, `listByStatus`, `getSequenceState`, `raiseSequenceFloor`); make the block pass
+- [ ] 4.3 Write failing tests: rollback releases nothing, two terminals without gaps, completed twice and updated, unique pair refused by a raw connection, error mapping (`SALE_EXISTS`, `SALE_NOT_FOUND`, `SALE_IMMUTABLE`); make pass
+- [ ] 4.4 Write the failing `EXPLAIN QUERY PLAN` test for `listByStatus` and `getSequenceState`; make pass
+
+## 5. Event log repository (migrations 400 and 401)
+
+- [ ] 5.1 Write the two migration files (table and triggers) and the failing tests: raw `UPDATE` and `DELETE` abort with `EVENT_LOG_APPEND_ONLY`
+- [ ] 5.2 Run the `event-log` conformance block; implement `event-log.sqlite.ts` (`append` with the chain hash inside the transaction, `readFrom`, `lastSeq`, `verifyChain`, same-event idempotence, `KEY_REUSED_DIFFERENT_PAYLOAD`); make pass
+- [ ] 5.3 Write failing tests: tampered payload through `hooks.corruptEventPayload(3)` gives `brokenAtSeq` 3, 50 concurrent appends give sequences 1 to 50 and a verified chain; make pass
+
+## 6. Upload queue repository (migrations 500 and 501)
+
+- [ ] 6.1 Write the two migration files and the failing schema test
+- [ ] 6.2 Run the `upload-queue` conformance block; implement `upload-queue.sqlite.ts` with the level-1 rules of E4 (claim only level 0, level 1 rests as `PENDING`, level never decreases, quarantine keeps the level, purge only level 2 and never quarantined, `releaseInFlight`, `counts`, `oldestPendingAt`); make pass
+- [ ] 6.3 Write failing tests for the scenarios of the spec (level 1 not claimed again, purge keeps what matters, counts `{1, 0, 1, 1, 2}`, restart after a crash, known key same and different body); make pass
+- [ ] 6.4 Write the failing `EXPLAIN QUERY PLAN` test for `claimBatch` and `list(state)` (index `upload_by_state` and no `USE TEMP B-TREE FOR ORDER BY`, the A-7 order); make pass. The list-order conformance scenarios are E4's: run them in the `upload-queue` block and do not duplicate them
+
+## 7. The store, the conformance run and the differential test
+
+- [ ] 7.1 Write the failing test that `createSqliteStore` runs the runner, exposes `schemaInfo()`, serialises transactions FIFO, rethrows the same error object, refuses nesting with `NESTED_TRANSACTION`, rejects with `STORE_CLOSED` after `close`, and keeps the five other aggregates (including `fiscalJournal.markInDoubt`) as `NOT_IMPLEMENTED` stubs, and that `git diff` of `src/adapter/repositories.ts` is empty
+- [ ] 7.2 Implement `createSqliteStore` around the E4 file `src/adapter/repositories.ts` (never edit it; design D6); make pass
+- [ ] 7.2a Write the failing `wipe` tests of the spec (synced data wiped and sequences restart, level 1 and quarantined block, forced wipe, triggers survive wipe and failed wipe, atomic failure through a raising trigger, marker not left in the file and WAL, `STORE_CLOSED`); implement `wipe` (design D6: FIFO queue, one transaction, tables from `sqlite_master`, trigger drop and re-create, `sqlite_sequence`, then checkpoint and `VACUUM`); make pass
+- [ ] 7.3 Write `tests/conformance/sqlite.conformance.test.ts` with `hooks.reopen` and `hooks.corruptEventPayload`; add the npm script `test:conformance` with the name pattern for the six blocks, and the test that the pattern matches the expected number of ids; make the run green
+- [ ] 7.4 Write the differential test (500 seeded operations, 125 per aggregate, same answers and codes in the in-memory store and the SQLite store); fix any difference in the adapter, never in E4
+- [ ] 7.5 Mutation spot check by hand: `>` to `>=` in `putIfNewer`, remove the `ack_level = 0` filter, remove the rollback; the conformance run fails each time; restore
+- [ ] 7.6 Refactor: one helper for row mapping and one for error mapping; no duplicated SQL text across repositories
+
+## 8. Encryption binding (specs/store-encryption-binding)
+
+- [ ] 8.1 Write failing tests for `openSqliteStore` with the Node adapter (production policy throws and closes, development policy opens), with the fake plugin (one `keyFor`, one key to the plugin, status, policy passes), and with the key store down (no file created)
+- [ ] 8.2 Implement `capacitor-sqlite.driver.ts`, `CapacitorSqlitePlugin`, `tests/support/fake-capacitor-plugin.ts` and `openSqliteStore`; make pass
+- [ ] 8.3 Write the failing scans: the three encodings of the key absent from every file of the store directory, from the serialised errors and from the captured log lines; make pass
+- [ ] 8.4 Run the driver contract tests of 1.2 against the Capacitor adapter over the fake plugin; make pass; write the PoC-8 handover note in the report (what to run on a device: open encrypted, kill a write, scan the file for the key)
+
+## 9. Crash tests (specs/store-crash-safety)
+
+- [ ] 9.1 Write `tests/crash/child-writer.mjs` and the failing test `kill.test.ts` for the sale path (100 runs, seed 20261204, markers `B`, `C <n>`, `E`); first run it against a deliberately broken child that completes a sale and enqueues in two transactions, and confirm the invariants catch it
+- [ ] 9.2 Make the sale-path test pass with the real adapter; confirm at least 20 of 100 runs were killed inside a transaction; widen the delay range if not; record the numbers in the report
+- [ ] 9.3 Write `child-replica.mjs` and the 50-run page and cursor test; make pass
+- [ ] 9.4 Write `child-migrate.mjs` and the 50-run first-open test; make pass
+- [ ] 9.5 Add the Jest project `crash` (`--runInBand`), add it to `verify`, and write the cleanup test (no child process, empty temporary directory)
+
+## 10. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 10.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
+- [ ] 10.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
+- [ ] 10.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+
+## 11. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 11.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows)
+- [ ] 11.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
+- [ ] 11.3 Run targeted tests: `npm run test:conformance --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
+- [ ] 11.4 Run targeted tests: `npm run test:crash --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
+- [ ] 11.5 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
+- [ ] 11.6 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
+- [ ] 11.7 Create `openspec/changes/pos-terminal-local-store-sqlite/reports/YYYY-MM-DD-step-11-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 10.2
+- [ ] 11.8 Mark this step complete only after the tests pass and the report exists
+
+## 12. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 12.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The store is an in-process library. No `curl` is run
+
+## 13. E2E Testing with Playwright MCP (N/A with reason)
+
+- [ ] 13.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6
+
+## 14. Update Technical Documentation (MANDATORY)
+
+- [ ] 14.1 Write `packages/store-sqlite/docs/adapter.md` (inside the owned path): driver port, adapters, migration rules, how to add a migration in your own range, how to run the crash tests, the PoC-8 device checklist
+- [ ] 14.2 Tell the owners of the other five aggregates (P04, P06, P09, P10, P24) in the report that each replaces only its own `src/repositories/<aggregate>.sqlite.ts` stub in place and edits no wiring (A-10), and tell P24 that `markInDoubt` and the `IN_DOUBT` state are its SQLite work
+- [ ] 14.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+
+## 15. Lane gate
+
+- [ ] 15.1 `node scripts/check-lane-ownership.mjs L2 --base <wave base>` exits 0; paste its output in the report
+- [ ] 15.2 List in the report any contract, port or path this change needed that no S-1 contract or section 6 row provides (the "Still open" list of `design.md` section "Resolved by S-1 amendments and still open", updated with what the build found)

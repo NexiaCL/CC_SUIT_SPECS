@@ -1,0 +1,188 @@
+# Tasks: POS terminal scaffold (E3)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. TDD throughout: a failing test, then the code, then the refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane 0A, wave 0 (first of E3, E5, E4). Owned paths: see `proposal.md`.
+Reports go to `openspec/changes/pos-terminal-scaffold/reports/` of the specs workspace, not to `CC_SUIT_POS`.
+Docker rules: every Docker run goes through `scripts/with-docker-slot.sh` once it exists (task 4.4); before that, only one Docker command at a time. Tests that run `git` drop every `GIT_*` variable from the child environment. Jest runs with `--maxWorkers=2`, database tests with `--runInBand`. End with `npm run db:destroy`.
+Frozen inputs are read only: the sibling repositories, and (by name) changes `pos-mfl-fiscal-port` and `pos-device-credential-k2-extension`.
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the feature branch the factory worktree provides (`factory/027-0A`); outside the factory create `feature/pos-terminal-scaffold` from `main` of `../CC_SUIT_POS`. Do not create a second branch.
+- [ ] 0.2 Verify `git branch --show-current` and a clean `git status`
+- [ ] 0.3 Confirm the siblings are present and on `main`: `../CC_SUIT_MAESTRA`, `../CC_SUIT_ADMIN`, `../CC_SUIT_TENANT_ADMIN` (record the three commit ids in `docs/dev-environment.md` later, task 11.3). `../CC_SUIT_MFL` is not required in this change.
+- [ ] 0.4 Run `docker ps` and confirm no container of another POS lane runs; confirm ports 55435, 56435, 4203 and 3300 to 3303 are free (`nc -z 127.0.0.1 <port>` fails). The script `check-ports-free.mjs` does this from task 4.5 on.
+
+## 1. Root manifest, strictness and fixed scripts
+
+- [ ] 1.1 Write failing test `tests/scaffold/workspaces.test.ts`: `npm query .workspace` lists exactly the 14 workspaces of the spec; a temporary 15th workspace needs no root edit
+- [ ] 1.2 Write failing test `tests/scaffold/scripts.test.ts`: the 27 script names exist and are non-empty
+- [ ] 1.3 Write failing test `tests/scaffold/strictness.test.ts`: TS7006 on implicit any; unchecked index access is an error
+- [ ] 1.4 Write `package.json` (private, workspaces globs, `engines`, `packageManager npm@10.9.x`), `.nvmrc` (copy of `../CC_SUIT_MAESTRA/.nvmrc`), `.gitignore` (`node_modules`, `dist*`, `coverage`, `.env`, `apps/terminal/dist`), `.env.example` skeleton (filled in task 4.2); make 1.1 to 1.3 pass
+- [ ] 1.5 Write failing test for the Node-major guard (`scripts/check-node-major.mjs` is not in the shared set: copy it and its test from `../CC_SUIT_MAESTRA`; it exits 1 naming 22 under Node major 18); wire it as the first step of `verify`
+- [ ] 1.6 Refactor: remove duplication between root and workspace configs; run `typecheck`, `lint`, `test:unit`
+
+## 2. Shared files, hooks and secret scan
+
+- [ ] 2.1 Write failing test `tests/scaffold/shared-files.test.ts`: every file of the shared set (`test-support/tenant-isolation/**`, `scripts/check-commit-msg.mjs`, `check-secrets.sh`, `check-changelog.mjs`, `tsconfig.base.json`, `eslint.config.mjs`, `jest.config.base.cjs`, `.githooks/*`) exists and `bash scripts/check-shared-drift.sh ../CC_SUIT_MAESTRA ../CC_SUIT_ADMIN ../CC_SUIT_TENANT_ADMIN` exits 0 and prints `identical to` 3 times
+- [ ] 2.2 Copy the shared set byte-identical from `../CC_SUIT_MAESTRA` (use `cp -p`, never an editor); copy `scripts/check-shared-drift.sh`; run `bash scripts/check-shared-drift.sh --write`; make 2.1 pass
+- [ ] 2.3 Write failing tests: a changed byte in `tsconfig.base.json` is reported (exit 1, file named); a missing sibling is a warning and exit 0
+- [ ] 2.4 Write failing hook test (temporary git repository, `GIT_*` dropped): a staged failing unit test makes the pre-commit refuse; `npm run prepare` sets `core.hooksPath` to `.githooks` (copy `scripts/install-hooks.mjs`)
+- [ ] 2.5 Write failing secret-scan tests with fixtures built at run time (AWS key shape, PEM header; clean tree); the shared script already passes them, so this task proves the copy works in POS; wire `check:secrets` into `verify` and `.githooks/pre-commit`
+
+## 3. Stubs, aliases and pos-core areas
+
+- [ ] 3.1 Write failing test `tests/scaffold/stubs.test.ts`: each of the 13 package and service workspaces has `package.json` named `@cc-suit/<dir>`, `tsconfig.json`, `README.md`, `src/index.ts`; backend workspaces have `jest.config.cjs`; services have `.env.example`
+- [ ] 3.2 Write failing test `tests/scaffold/paths.test.ts`: every alias of `tsconfig.paths.json` resolves to an existing `src/index.ts` (vendor aliases resolve once group 7 is done)
+- [ ] 3.2a Extend the paths test: the 4 conformance and fakes subpath aliases (`@cc-suit/sync-core/conformance`, `@cc-suit/store-ports/conformance`, `@cc-suit/device-ports/conformance`, `@cc-suit/device-ports/fakes`) resolve to existing stub files and a fixture importing all four type-checks
+- [ ] 3.3 Generate the 13 stubs with a throwaway script (do not commit the script), write `tsconfig.paths.json` (with the 4 subpath aliases and their `export {}` stub targets) and `tsconfig.json` files extending `tsconfig.base.json` and `tsconfig.paths.json`; make 3.1, 3.2 and 3.2a pass
+- [ ] 3.4 Write failing test `packages/pos-core/src/index.test.ts`: the root barrel has 11 `export * from` lines and a probe export added to `sale/index.ts` is importable from `@cc-suit/pos-core` without editing the root barrel
+- [ ] 3.5 Create the 11 area folders and the root barrel; make 3.4 pass
+- [ ] 3.6 Add one stub test per backend workspace (imports its barrel) so `test:unit` runs at least 1 test in each
+- [ ] 3.7 Write failing test that `jest` scripts carry `--maxWorkers=2` (and `--runInBand` for database scripts); implement the root `test:unit` as `npm run test:unit --workspaces --if-present -- --maxWorkers=2`
+- [ ] 3.8 Install the known dependencies listed in design D1, including `@noble/hashes` in `apps/terminal` and `packages/pos-core` and `jose` in `services/branch-server` and `services/sync` (A-22; failing test of the `dependencies` first) (record exact resolved versions in `docs/dev-environment.md`); run `npm install` once at the root and commit the lockfile (this lane is allowed to)
+- [ ] 3.9 Write failing test `npm ci --dry-run` exits 0 with no lockfile change; make it pass
+- [ ] 3.10 Refactor: share one `jest.config.cjs` helper between workspaces if more than 3 files repeat the same 8 lines (pattern detection); run `typecheck`, `lint`, `test:unit`
+
+## 4. Docker environment, ports, project name and slots
+
+- [ ] 4.1 Write failing tests `tests/docker/ports.test.ts`: `scripts/ports.json` has 7 variables and 11 reserved ports; no default collides with reserved ports or the MFL defaults; `.env.example` and `docs/dev-environment.md` match
+- [ ] 4.2 Write `scripts/ports.json`, fill `.env.example`; make 4.1 pass (docs file is created in 11.3, make that part of the test skipped with a reason until then, and un-skip it in 11.3)
+- [ ] 4.3 Write failing tests for `scripts/compose-project-name.mjs` (explicit name, linked worktree `pos-027-l1`, branch sanitising `pos-feature-odd-name`, `GIT_DIR` set); implement; make pass
+- [ ] 4.4 Write failing tests for `scripts/with-docker-slot.sh` (all 7 scenarios of the spec, with `CC_DOCKER_SLOTS_DIR` in a temporary directory and `DOCKER_SLOT_POLL_S=1`); implement with `mkdir`, PID file, `kill -0`, `trap` on EXIT INT TERM; make pass
+- [ ] 4.5 Write failing test for `scripts/check-ports-free.mjs` (port held by a test server, port free); implement; make pass
+- [ ] 4.6 Write failing database tests (project `db`): database healthy, role attributes of 4 roles, `CREATE TABLE` refused with 42501, cross-database connection refused, `db:destroy` leaves 0 containers and 0 volumes
+- [ ] 4.7 Write `compose.yaml` (db, pgbouncer, liquibase with `mem_limit: 512m` and `LIQUIBASE_JAVA_OPTS=-Xmx256m`, branch-server profile), `docker/initdb/01-roles.sql`, `docker/pgbouncer/`, `scripts/compose.sh`, `scripts/db-migrate.sh`, `scripts/db-reset.sh`; implement `db:up`, `db:down`, `db:destroy`, `db:migrate`, `db:reset` through the slot script; make 4.6 pass
+- [ ] 4.8 Write failing test that `docker compose config --format json` shows every published port on `127.0.0.1` with the variable and default of `ports.json`, and that `POS_DB_PORT=55999` changes it; make pass
+- [ ] 4.9 Register the shared isolation harness for a probe table in `pos_sync` (test-support registration only, no product table) and run `npm run test:isolation`; the leaky canary must be detected
+- [ ] 4.10 Measure Liquibase peak memory with `docker stats --no-stream` during `db:migrate`; record the number in the report; if exit code 137 appears, stop, raise the cap by a spec update (OQ-E3-3) and redo
+- [ ] 4.11 Write failing test that `db:migrate` prints a message naming `mem_limit` on exit 137 (simulate with a stub docker command on `PATH`); implement
+- [ ] 4.12 Write `docs/docker-slots.md` (budget, limits, flags, SHA-256 of the slot script from `shasum -a 256`); add a test that the hash in the doc equals the file's hash
+
+## 5. Cloud service stubs and Liquibase masters
+
+- [ ] 5.1 Write failing tests `tests/services/serverless.test.ts`: for the 3 services `frameworkVersion` `'3'`, runtime `nodejs22.x`, no `${ssm:`, `package.patterns` allow `dist/src/**`, one `health` function; `serverless` `^3.40.0` is a devDependency
+- [ ] 5.2 Write the three `serverless.yml` files, `params/local.yml`, a `src/handlers/health.ts` each (returns 200 with `{"status":"ok"}`, unit-tested), and the `build` script; make 5.1 pass
+- [ ] 5.3 Write failing test that `npx serverless package --stage local` exits 0 in each service with no AWS variables in the environment and the artifact holds only `dist/src/**` and `package.json`; make pass (Phase 1 lessons: per-stage params files, nothing resolved from SSM)
+- [ ] 5.4 Write failing tests for `scripts/check-service-changelogs.mjs` over the 3 services `sync`, `gateway` and `branch-server` (out of range, duplicate, id mismatch, missing rollback, destructive without label, compliant file, empty folders, branch-server `relay` outside 0200 to 0299) using fixtures built at run time
+- [ ] 5.5 Implement the checker, the three `db.changelog-master.yaml` files (sync, gateway, branch-server: `core` and `relay`; `includeAll`, `errorIfMissingOrEmpty: false`) and the three `ranges.json` (branch-server core 0001 to 0199, relay 0200 to 0299); empty module folders carry a `.gitkeep`; wire `check:service-changelogs`; make 5.4 pass
+- [ ] 5.6 Write failing database test: `db:migrate` for `pos_sync`, `pos_gateway` and `pos_branch` exits 0 with 0 changesets (and applies 1 changeset for a compliant branch-server probe in a temporary database); make pass (through the slot script); `db:migrate` runs the 3 masters
+
+## 6. Branch server image (Express)
+
+- [ ] 6.1 Write failing unit tests for `src/config.ts` (defaults 3303 and `127.0.0.1`, invalid `abc`, `70000`, `0`, frozen result, message names only `BRANCH_SERVER_PORT`)
+- [ ] 6.2 Implement the loader; make 6.1 pass
+- [ ] 6.3 Write failing tests with `supertest` (devDependency): `GET /healthz` 200 `{"status":"ok"}`, unknown route 404 JSON without a stack, extension registrar mounted without editing `server.ts`
+- [ ] 6.4 Implement `src/server.ts`, `src/main.ts`, `src/routes/health.ts`, `src/extensions/index.ts`; make 6.3 pass
+- [ ] 6.5 Write failing tests for `src/http/neutral.ts` (status, headers, body mapped; rejection gives 500 `{"error":"INTERNAL"}`; body never logged at `debug`); implement; make pass
+- [ ] 6.5a Write failing tests of the requirement "Transport security and caller authentication are not in the shell" (no `requestCert` or `rejectUnauthorized` text in `src`, only `GET /healthz` mounted); make them pass (nothing to implement beyond 6.4)
+- [ ] 6.6 Add lint fixtures: `pg` import outside `src/db/` and a `cost` import inside `services/branch-server` are rejected (rules live in `eslint.boundaries.config.mjs`, task 7.9)
+- [ ] 6.7 Write failing script test `scripts/check-image.sh` (called by `check:image`): builds the image, runs it with `127.0.0.1:${BRANCH_SERVER_PORT:-3303}:3303`, waits up to 30 s for 200, checks `id -u` is 10001, scans layers and files, removes container and image, runs through the slot script; first it calls `check-ports-free.mjs BRANCH_SERVER_PORT`
+- [ ] 6.8 Write `Dockerfile` (multi-stage, non-root user 10001, `HEALTHCHECK`, `EXPOSE`), `.dockerignore`; choose and record the Node 22 Alpine tag of the `.nvmrc` minor (OQ-E3-7); make `check:image` pass
+- [ ] 6.9 Run `check:image` twice in a row and confirm `docker ps -a` and `docker images` show no leftovers
+
+## 7. Vendor copies, drift check and guards
+
+- [ ] 7.1 Write failing tests `tests/vendor/drift.test.ts` for `scripts/check-vendor-drift.sh`: clean (3 ok, 2 pending: `fiscal-port` and `k2`), edited file, added file, removed file, provider moved on (temporary copy of a sibling), sibling absent, `--require-siblings`, usage error exit 2, `PENDING` handling, populated folder without manifest
+- [ ] 7.2 Implement the script (bash plus `shasum -a 256` or `sha256sum`, same `hash_file` pattern as `check-shared-drift.sh`); `--write <folder> <source-dir>` writes manifest and `VENDOR_SOURCE.json` and refuses when `FACTORY_LANE` is set and not `orchestrator`; make 7.1 pass
+- [ ] 7.3 Copy `vendor/pos-domain` from `../CC_SUIT_MAESTRA/packages/domain` with `--write`; assert 77 files (if the sibling now has another number, the manifest is the authority: update the spec scenario number by a spec update first)
+- [ ] 7.4 Copy `vendor/k4` (14 files) with `--write`; test that `mock-terminal-client.ts` compiles in place
+- [ ] 7.5 Copy `vendor/k9` (37 files + provider manifest) with `--write`; test that its manifest equals the provider manifest
+- [ ] 7.6a Write the failing test for `vendor/k2` (A-20): only `PENDING` and `README.md`, README names `../CC_SUIT_ADMIN`, `contracts/k2/**` and tag `k2-device-v1.0.0`, source list entry `k2`, `pending` output, `--require-siblings` fails, the orchestrator-only `--write`, no `contracts/consumed/k2` path anywhere, five valid folder names in the usage error; then create `vendor/k2/PENDING` and `README.md` and the script entry (the copy itself is an orchestrator commit at the end of wave 0 after E1 merges, gate W0, not a task of this change); make pass
+- [ ] 7.6 Create `vendor/fiscal-port/PENDING` and `README.md` naming change `pos-mfl-fiscal-port` and tag `fiscal-port-v1.0.0`; make the pending scenarios pass
+- [ ] 7.7 Write `jest.vendor.config.cjs` and `scripts/check-vectors.sh` (3 steps of the spec); failing test first for tampered vector and bare-context bundle; make pass. If a vendored test reads a path outside `vendor/`, do not edit it: report it as a finding
+- [ ] 7.8 Write the failing K4 expectations test (no `cost` key in the two consumer files, with a mutation case) and make it pass
+- [ ] 7.9 Write `eslint.boundaries.config.mjs` (cost import ban by subpath and by `importNames` read from `vendor/pos-domain/src/cost/index.ts`; `pg` outside `src/db/`; `@NgModule` ban) with failing fixtures first; wire into `lint`
+- [ ] 7.10 Write failing tests for `scripts/check-no-key-deps.mjs` (transitive path to `node-forge`, clean graph, 3 roots); implement; wire `check:no-key-deps`
+- [ ] 7.11 Add `vendor/**` to the aliases of `tsconfig.paths.json` (`@cc-suit/pos-domain`, `@cc-suit/pos-domain/cost`, `@cc-suit/k4`, `@cc-suit/k9`, and for `vendor/fiscal-port` once populated: `@cc-suit/fiscal-port`, `@cc-suit/fiscal-port/conformance`, `@cc-suit/fiscal-port/terminal-api`, `@cc-suit/test-signer`) and rerun 3.2
+
+## 8. Terminal app
+
+- [ ] 8.1 Write failing scaffold tests for `apps/terminal` (Angular major `~21.`/`^21.`, `ng test` runs at least 1 test, no `@NgModule(`, port variable `TERMINAL_PORT`)
+- [ ] 8.2 Generate the Angular 21 app with the CLI pinned to `~21.2` into `apps/terminal` (standalone, signals, Tailwind v4, Vitest `~4.0.18`, ESLint); remove generated files that are not needed; make 8.1 pass
+- [ ] 8.3 Write failing router tests: the 10 paths resolve to lazy stubs; unknown path shows the not-found placeholder; `/` redirects to `/enrolment` (exact match, `/enrolment/extra-segment` and `/does-not-exist` are not redirected) (A-22)
+- [ ] 8.4 Create the 12 feature folders with `<name>.providers.ts` and the 10 `<name>.routes.ts` stubs, `app.routes.ts` (with the `''` to `enrolment` redirect, `pathMatch: 'full'`) and the not-found placeholder; make 8.3 pass
+- [ ] 8.5 Write failing tests for `core/providers.ts` (probe provider merged once) and `core/ports.providers.ts` (empty array); implement
+- [ ] 8.6 Write failing tests for `STATUS_SLOT` and the status bar (order, failing slot isolated, no slot); implement `core/status-slot.ts` and the component
+- [ ] 8.7 Write failing tests for `shared/ui` (loading, error with retry, busy button) with accessible names; implement; add provenance headers where files are copied from `../CC_SUIT_TENANT_ADMIN/web/src/app/shared/ui`
+- [ ] 8.8 Write failing tests for `scripts/check-i18n.mjs` (key in one language only, unsorted keys, unknown key in a template); copy the pattern of the TENANT_ADMIN script with its header; implement; create both catalogues with the 13 keys; wire `check:i18n`
+- [ ] 8.9 Write failing tests for `scripts/csp.mjs` and `scripts/apply-csp.mjs` (default policy, stage origins, missing tag); copy from TENANT_ADMIN with a header naming the source; wire `terminal:build` as `npm run prebuild --workspaces --if-present && ng build && node scripts/apply-csp.mjs` (A-22: a workspace `prebuild`, for example the P02 migration bundle, runs first; failing test with a temporary workspace `prebuild` marker first)
+- [ ] 8.10 Write failing tests for `scripts/check-terminal-build.mjs` (index exists, meta tag, no `unsafe-eval`, no cost markers read from `vendor/pos-domain/src/cost/index.ts`, mutation case); implement; wire `check:terminal-build`
+- [ ] 8.11 Run `terminal:build` and `check:terminal-build`; if the cost markers are found because the root barrel is not tree-shaken, switch to the facade of OQ-E3-10 by a spec update first
+- [ ] 8.12 Add the dev-server script with `TERMINAL_PORT` bound to `127.0.0.1` (test: spawn with `4299`, expect the bound address)
+
+## 9. Capacitor and the Ionic spike
+
+- [ ] 9.1 Create a throwaway directory with `mktemp -d` outside the repository; record its path in the report
+- [ ] 9.2 Run the four checks of the spec in order (install without force flags and 0 invalid peers; production build with `IonButton`; Vitest render with 0 console errors; `cap add android` and `cap sync`); capture the commands and the first error line of any failure
+- [ ] 9.3 Decide: all four pass gives `ionic-adopted`; any failure or no decision at the end of the session gives `tailwind-fallback`
+- [ ] 9.4 Write the failing consistency test (`docs/terminal-ui-kit.md` first line against the presence of `@ionic/angular` in `apps/terminal/package.json`), then write the record; on adoption add the dependency and one `ion-button` render test in `shared/ui`
+- [ ] 9.5 Update `design.md` section "Spike result" with the date, the versions resolved, the four outcomes and the decision (documents first, AGENTS.md section 7)
+- [ ] 9.6 Add `@capacitor/core`, `@capacitor/cli`, `@capacitor/android` to `apps/terminal`, write `capacitor.config.ts`, run `npx cap add android`, commit the generated project; write failing test first that `cap sync` after a build leaves 0 changed tracked files; make pass
+- [ ] 9.7 Create `apps/terminal/shells/README.md` naming change P22 and its gates; test that the folder holds only that file
+- [ ] 9.8 Remove the throwaway directory; confirm `git status` lists only the decision files
+
+## 10. Lane ownership
+
+- [ ] 10.1 Write `scripts/ownership.schema.json` and failing schema tests (valid file, lane without `wave`)
+- [ ] 10.2 Write failing test fixture `tests/ownership/plan-table.fixture.ts` (one representative path for each row of `parallel-plan.md` section 6 POS table, and the key lists) and the overlap test (same-wave overlap detected with a mutated copy; later wave allowed)
+- [ ] 10.2a Add to the fixture the rows amended by A-10 and A-14 and the failing scenarios of `lane-ownership-check` "Amended lane rows" (L1 `checkout/format.ts` and `conformance/sale/format-vectors.json`; L8 excluded from `payments/format.ts`; L9 identity migrations 650 to 699 and `operator.sqlite.ts`; L2 excluded from `operator.sqlite.ts`)
+- [ ] 10.3 Write `ownership.json` for the 11 POS lanes and the pseudo-lane, with the amended rows; make 10.1, 10.2 and 10.2a pass; fix excludes until the overlap test is green on all tracked files
+- [ ] 10.4 Write failing tests for `scripts/check-lane-ownership.mjs`: every scenario of the spec using temporary git repositories (clean lane, outside, excluded, lockfile and vendor forbidden, rename, untracked, orchestrator and 0A, missing base, unknown lane, empty diff, output without contents)
+- [ ] 10.5 Implement the script (picomatch with `dot: true`, `--no-renames`, `git status --porcelain=v1 -uall`, `GIT_*` removed from child environments); make 10.4 pass
+- [ ] 10.6 Write failing tests for the JSON key ownership (own key, foreign key, invalid JSON) and for the two-branch merge of lanes L7 and L8 on `es-CL.json`; implement; make pass
+- [ ] 10.7 Test with `GIT_DIR` pointing at another repository (hook environment); make pass
+- [ ] 10.8 Wire `check:ownership` (schema, overlap test, and a self-run of the script for lane `orchestrator`) into `verify`
+
+## 11. CLAUDE.md, docs and the verify chain
+
+- [ ] 11.1 Write failing test for `CLAUDE.md` (nine headings in order, relative link `../CC_SUIT_SPECS`, three rules, commands table equals the 27 scripts)
+- [ ] 11.2 Write `CLAUDE.md` (pattern of `../CC_SUIT_MAESTRA/CLAUDE.md`; POS purpose from `architecture.md` D-1: terminal, local store, sync, branch server, no fiscal key, no numbering authority)
+- [ ] 11.3 Write `docs/dev-environment.md` (clone to green in commands, ports table, roles, how to run the isolation harness, resolved versions, sibling commit ids, Node image tag), `docs/onboarding-lanes.md` (how a lane runs the ownership check, lockfile and vendor rules); un-skip the docs part of test 4.1
+- [ ] 11.4 Write the `README.md` of every workspace (purpose, boundary, commands) and `shells/README.md`; test that every workspace has one
+- [ ] 11.5 Write failing test that `verify` lists the 17 step names in order and `verify:fast` omits the last four and never calls `docker` (stub `docker` on `PATH` that fails)
+- [ ] 11.6 Implement `verify` and `verify:fast` scripts per design D11; make 11.5 pass
+
+## 12. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 12.1 List the tests that exist after groups 1 to 11 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones
+- [ ] 12.2 Check that no test depends on test order, on a fixed port other than the default, on the current branch name, or on a `GIT_*` variable
+- [ ] 12.3 Run a mutation spot check: break one byte of a shared file, of a vendor file, of `ownership.json` and of `ports.json`; the matching test fails each time; restore
+
+## 13. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 13.1 Prepare: `npm run db:up` through the slot script; capture pre-test baseline (databases present: 3 application databases plus `postgres`; roles: 4; user tables in `pos_sync`, `pos_gateway`, `pos_branch`: 0; Liquibase tables only)
+- [ ] 13.2 Run targeted tests first: `npm run test:unit`, `npm run check:vendor`, `npm run check:vectors`, `npm run check:ownership`, `npm run check:service-changelogs`, `npm run terminal:test`
+- [ ] 13.3 Run the broader suite: `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, db `--runInBand`); record totals, runtime and any flaky test
+- [ ] 13.4 Verify post-test database state equals the baseline (same databases, roles, 0 user tables); restore if not and document
+- [ ] 13.5 Tear down with `npm run db:destroy`; confirm `docker ps -a`, `docker images` (check image) and `docker volume ls` list nothing of this project
+- [ ] 13.6 Create report `openspec/changes/pos-terminal-scaffold/reports/YYYY-MM-DD-step-13-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`), including the SHA-256 of `scripts/with-docker-slot.sh`, the Liquibase peak memory, the 14 workspaces, the vendor file counts, and the Ionic decision
+- [ ] 13.7 Mark this step complete only after tests pass and the report exists
+
+## 14. Manual Endpoint Testing with curl (MANDATORY - AGENT MUST EXECUTE)
+
+Scope: the only HTTP endpoints of this change are `GET /healthz` of the branch-server container and `GET /health` of the three service stubs through `serverless offline` if installed; if a service stub has no local server, its handler is covered by the unit test and the curl is marked N/A with that reason in the report.
+
+- [ ] 14.1 Start the branch-server container through `scripts/compose.sh --profile branch up -d --wait` (slot script) on `127.0.0.1:3303`
+- [ ] 14.2 `curl -i http://127.0.0.1:3303/healthz` returns 200 and `{"status":"ok"}`; `curl -i http://127.0.0.1:3303/nope` returns 404 JSON with no stack trace; `curl -i -X POST http://127.0.0.1:3303/healthz` returns 404 or 405 JSON
+- [ ] 14.3 `curl -i --max-time 3 http://<host LAN address>:3303/healthz` (address from `ipconfig getifaddr en0`) is refused or times out, because the host port is bound to `127.0.0.1` only
+- [ ] 14.4 No POST, PUT or DELETE data endpoint exists, so no database restore is needed; confirm the database state is unchanged
+- [ ] 14.5 Stop the container, run `db:destroy`, document commands and responses in the report of group 13 (section "curl")
+
+## 15. E2E Testing with Playwright MCP (N/A in this change)
+
+- [ ] 15.1 Record N/A in the report: the skeleton has no user workflow (every route is an empty stub, the status bar has no slot). Playwright specs for the terminal are written by the feature changes (first P04 and P07) and run in wave 6 by P23, because no lane runs Playwright in parallel (`parallel-plan.md` section 1). Playwright traces must not hold credentials (Phase 1 lesson).
+- [ ] 15.2 Instead, run one manual smoke through the dev server: `npm run terminal:build`, serve `dist/terminal/browser` and `curl -s http://127.0.0.1:4203/ | grep -c 'Content-Security-Policy'` prints 1 (document the output)
+
+## 16. Update Technical Documentation (MANDATORY)
+
+- [ ] 16.1 Confirm `docs/dev-environment.md`, `docs/docker-slots.md`, `docs/terminal-ui-kit.md`, `docs/onboarding-lanes.md` and `CLAUDE.md` describe what was built (commands copy-pasted from a green run)
+- [ ] 16.2 Update `design.md` of this change where the build found a difference (Spike result, measured memory, resolved versions, the Node tag) and add the findings list for later changes (for example a vendored test that read outside `vendor/`)
+- [ ] 16.3 List in the report, for the orchestrator, the contracts and ports this change needed that no S-1 contract provides: none expected; the neutral handler type (OQ-E3-4) and the ownership file name (OQ-E3-1) are local decisions
+
+## 17. Phase A gate (orchestrator and reviewer)
+
+- [ ] 17.1 `npm run verify` green on the integration branch with the three siblings side by side; `check-shared-drift` exits 0
+- [ ] 17.2 Ionic decision recorded; `design.md` "Spike result" filled
+- [ ] 17.3 A reviewer reads the skeleton against `parallel-plan.md` section 3.1 (one row per extension point) before fan-out; findings become spec updates of this change
+- [ ] 17.4 Hand over to E5 (`pos-sync-upload-contract`) and E4 (`pos-terminal-store-contract`), which build on this skeleton in the same lane

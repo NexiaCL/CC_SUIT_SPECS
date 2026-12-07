@@ -1,0 +1,167 @@
+# Tasks: POS terminal store contract (E4)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. TDD throughout: failing test, then code, then refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane 0A, wave 0, after E3 `pos-terminal-scaffold` is merged into the lane branch.
+Reports go to `openspec/changes/pos-terminal-store-contract/reports/` of the specs workspace.
+Scenario ids: every conformance test gets a stable id `<block>.<kebab-scenario-title>` (for example `transactions.rollback-leaves-nothing`) and is listed in `CONFORMANCE_TEST_IDS`.
+No Docker is needed by this change except the final `verify`, which goes through `scripts/with-docker-slot.sh`. Jest runs with `--maxWorkers=2`. Tests that run `git` drop every `GIT_*` variable.
+Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the last commit.
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the branch of lane 0A that the factory worktree provides (E3 is already merged there); outside the factory create `feature/pos-terminal-store-contract` from the E3 branch. Do not create a second branch.
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [ ] 0.3 Confirm `vendor/k4/src/feed/canonical.ts` exists (E3 copied it) and `tsconfig.paths.json` has the aliases `@cc-suit/store-ports`, `@cc-suit/device-ports`, `@cc-suit/store-sqlite`
+
+## 1. device-ports base: types, errors, browser profile (no dependencies)
+
+- [ ] 1.1 Write failing tests in `packages/device-ports`: `parseIsoTimestamp` accepts only the UTC millisecond form; `DecimalString` and `Uuid` validators; `DevicePortError` has one of the 10 codes and serialises with the code and no body
+- [ ] 1.2 Implement `src/types.ts`, `src/errors.ts`, `src/index.ts`; add `tsconfig.browser.json` (`lib: ["ES2022"]`, `types: []`); make 1.1 pass and `tsc -p tsconfig.browser.json --noEmit` exit 0
+- [ ] 1.3 Write failing test for `containsCardData` with the 7 inputs of the guard-table scenario and `ref 4111 1111 1111 1111 ok`; implement (strip spaces and hyphens, digit runs of 13 to 19, Luhn); make pass
+- [ ] 1.4 Add a lint fixture test: `node:fs` import in `packages/device-ports/src` is rejected (rule in `eslint.boundaries.config.mjs` of E3, extend it for the two packages; this is lane 0A)
+
+## 2. device-ports: interfaces, fakes, scripted failures
+
+- [ ] 2.1 Write the type-level test for the 9 interfaces (the 8 of the first version and `HttpPort`; `KeyStorePort` has `getPublicKey` and `deleteKey`; global `fetch` is assignable to `HttpPort['fetch']`; export list, `dependencies` empty, no card property names in any exported declaration, `const n: number = weight.value` does not compile)
+- [ ] 2.2 Write the interfaces of design D8; make 2.1 pass
+- [ ] 2.3 Write the shared fake helper test (`failNext(code, count)`, `failOnCall(n, code)`) and implement `src/fakes/scripted-failures.ts`
+- [ ] 2.4 Printer: write failing contract tests (job recorded, bytes copied, scripted paper out, failure on call 3, status), implement `FakePrinter`
+- [ ] 2.5 Drawer: failing contract tests (count, scripted failure), implement `FakeDrawer`
+- [ ] 2.6 Scanner: failing contract tests (order and fan-out, unsubscribe, listener error isolated, dropped without listeners), implement `FakeScanner` with `emit(code)`
+- [ ] 2.7 Scale: failing contract tests (stable, unstable, timeout of 50 ms, decimal string), implement `FakeScale` with `setReading` and injected timer for the timeout (no real sleep beyond 50 ms)
+- [ ] 2.8 Payment terminal: failing contract tests (approved, declined, card text rejected, 64-character bound), implement `FakePaymentTerminal`
+- [ ] 2.9 Key store: failing contract tests (secret round trip with copies, signing key not exportable, signature verifies with WebCrypto ES256 and fails for altered data, JWK has exactly the 4 members and the signature is 64 bytes P1363, `jwkThumbprint` equals the RFC 7638 text, unknown alias, store down, `getPublicKey` returns the JWK or `null` for a missing alias and for a secret alias, `deleteKey` removes the signing key and is idempotent and leaves secrets alone, `getPublicKey` and `deleteKey` honour `failNext('KEY_STORE_UNAVAILABLE')`), implement `FakeKeyStore` over `globalThis.crypto.subtle` typed through a minimal local interface (no `any`)
+- [ ] 2.10 Secure random and clock: failing tests (seeded determinism, UUID v4 pattern, length bounds, clock advance by 1,500 ms), implement the two fakes
+- [ ] 2.11 HttpPort: failing contract tests (global `fetch` assignable, scripted response with case-insensitive header lookup and `json()`, `text()` and `arrayBuffer()` readers, responses served in order with a 503 resolving, scripted failure `failNext('TIMEOUT')` and `failOnCall(2, 'DEVICE_OFFLINE')`, aborted signal rejects and is not recorded, recorded request is a copy, no header value in error text), implement `FakeHttp` (`script`, `requests`) and the local `HttpRequestInit`, `HttpResponse` types
+- [ ] 2.12 Add `kind = 'FAKE'` to every fake and `isFake()` to the fakes entry point (`@cc-suit/device-ports/fakes`)
+- [ ] 2.13 Extract the 9 contract suites to `conformance/` (`runPrinterContract` ... `runClockContract`, `runHttpContract`); the fake tests now call them; add the 2 mutants (swallowing printer, always-stable scale) outside `src/` and the test that each fails at least 1 test
+- [ ] 2.14 Create `packages/device-ports/adapters/README.md` (change P22, lane L18, gates Q7 and PoC-4, contract rule) and the test that the folder holds only that file and no native dependency exists
+- [ ] 2.15 Refactor: remove duplicated scripted-failure code across fakes; run `typecheck`, `lint`, `test:unit` in the package
+
+## 3. store-ports base: types, errors, areas, canonical JSON
+
+- [ ] 3.1 Write failing tests: `STORE_ERROR_CODES` has exactly 18 unique `UPPER_SNAKE_CASE` codes (including `UNSYNCED_DATA`); `StoreError.details` accepts strings and numbers up to 128 characters and rejects objects
+- [ ] 3.2 Implement `src/errors.ts` and `src/types.ts` (re-export the value types from `device-ports`); make pass
+- [ ] 3.3 Write failing test for `AREAS` (7 entries, exact ranges, no overlap); implement `src/areas.ts`
+- [ ] 3.4 Write failing test: `canonicalJson` equals `vendor/k4` `canonicalJson` for 20 sample objects (this test file is the only importer of the vendor copy); implement `src/canonical.ts`
+- [ ] 3.5 Write failing test for `Sha256Hex` default (known vector: SHA-256 of `abc` is `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`); implement `src/hash.ts` over `globalThis.crypto.subtle` with a local minimal interface
+- [ ] 3.6 Add `tsconfig.browser.json` for `store-ports` and the lint fixture for `node:*` imports; make `tsc` exit 0
+
+## 4. LocalStore interface, in-memory skeleton and the conformance harness
+
+- [ ] 4.1 Write the interfaces of design D2 and D3 (types only: `LocalStore`, `Repositories`, the 9 repository interfaces and their record types, `ReplicaCursorState.appliedSeq`, `RoleDefinition`, `FiscalJournalEntry` with `IN_DOUBT`, and `LocalStore.wipe`); write a compile-only test that an object literal typed as `LocalStore` needs all members
+- [ ] 4.2 Write failing conformance tests of block `transactions` (rollback leaves nothing, sequence not consumed by rollback, writers are serialised with 50 calls, nested transaction, reads see committed state, closed store, restart keeps data); they call `runStoreConformance` with a factory for `createInMemoryStore`
+- [ ] 4.3 Implement `createInMemoryStore` with the transaction engine only (copy-on-begin, FIFO queue, nested guard, close); repositories are added in groups 5 to 13; the blocks of repositories not yet implemented are registered but listed in a temporary skip list that group 14 must empty (the task 14.1 test fails while the list is not empty)
+- [ ] 4.4 Implement `FaultPlan` (`failOnWriteNumber`, `failOnCommit`, `reset`) with failing tests of the four fault scenarios first
+- [ ] 4.5 Write the failing harness tests: every id of `CONFORMANCE_TEST_IDS` registered exactly once, a deleted id is caught, shuffled order passes (seeds 1 and 2); implement `CONFORMANCE_TEST_IDS` and the id check
+
+## 5. ReplicaRepository
+
+- [ ] 5.1 Write the failing conformance tests: applied sequence stored and survives restart, applied sequence required (missing, -1, 1.5 rejected), fresh store cursor is `null`, newer applies and equal or older is stale, tombstone blocks resurrection, page plus cursor atomic with a fault at write 250 of 500, barcode lookup, paging (120 records, pages 50, 50, 20), clear, limit bounds 0 and 1001
+- [ ] 5.2 Implement the in-memory `ReplicaRepository`; make 5.1 pass
+- [ ] 5.3 Write the failing test that a K4 `snapshotPage` fixture (`vendor/k4/contracts/k4/fixtures/snapshot-page.json`) maps to `ReplicaRecord` without loss (the mapping function is a test helper only; the real apply rule is P03)
+
+## 6. SaleRepository
+
+- [ ] 6.1 Write the failing conformance tests: 1,000 sequential drafts, terminals independent, cancelled number not reused, duplicate UUID, completing twice, completed sale immutable (4 methods), suspend and resume, counter recovery (40 then 57 then 10), unknown sale, crash between sequence and sale
+- [ ] 6.2 Implement the in-memory `SaleRepository`; make 6.1 pass
+- [ ] 6.3 Refactor: extract the shared "unique key plus counter" helper only if it is used by two repositories (pattern detection); otherwise leave
+
+## 7. TillRepository and TenderRepository
+
+- [ ] 7.1 Write the failing conformance tests for till (one open till per terminal, movements after close, ordered movement list with unreformatted decimals)
+- [ ] 7.2 Write the failing conformance tests for tender (reference text accepted, card number refused with details free of the text, 16-digit non-Luhn accepted, 65 characters refused, no update or delete member)
+- [ ] 7.3 Implement both in-memory repositories; make pass
+
+## 8. EventLogRepository
+
+- [ ] 8.1 Write the failing conformance tests: sequence and chain over 5 entries (chained true, false, true, true, false), first chained hash computed independently, tamper detection through `hooks.corruptEventPayload(3)`, ordered paging over 250 entries, no mutation members, duplicate event id (same content returns the first, different content throws)
+- [ ] 8.2 Implement the in-memory `EventLogRepository` with `sha256` from the options; make pass
+
+## 9. UploadQueueRepository
+
+- [ ] 9.1 Write the failing conformance tests: purge keeps unacknowledged entries (3, 1, 2, 1 setup), claim skips level-1 entries, branch ack rests the entry, quarantine keeps the level, list filters by level, retry time at level 1, retry returns an in-flight entry to pending (A-26), release keeps the retry time (A-26), retention respected, ack level cannot fall, claim order and retry time, release after crash, list order with exclusive `afterEnqueuedAt` and `entryId` ties, claim uses the list order, list limit, same key same body, same key different body, oldest pending, only `purgeAcknowledged` removes
+- [ ] 9.2 Implement the in-memory `UploadQueueRepository`; make pass
+
+## 10. Identity repositories
+
+- [ ] 10.1 Write the failing conformance tests for `DeviceCredentialRepository` (single record, E1 shape: generation at least 1, 43-character `deviceKeyJkt`, no private key or access token member, survives restart, secrets absent from errors)
+- [ ] 10.2 Write the failing conformance tests for `OperatorRepository` (atomic snapshot replacement with a failing 5th write, revocation list, attempt state, verifier absent from errors, role definitions stored and returned after restart, empty when none, replaced with the snapshot, atomic with a failing 5th write, invalid limit name or value rejected)
+- [ ] 10.3 Implement both in-memory repositories; make pass
+
+## 11. FiscalJournalRepository
+
+- [ ] 11.1 Write the failing conformance tests: create then existing (key order ignored), different payload under the same key, response once, unanswered list, found by sale, request exists before the response after reopen (state `REQUESTED`, `inDoubtAt` and `inDoubtReason` `null`), `markInDoubt` (marked, twice is a no-op, answered throws `RESPONSE_ALREADY_RECORDED`, unknown key throws `ENTRY_NOT_FOUND`, reason bounds 0 and 65, response recorded from `IN_DOUBT`, unanswered list holds both states in `requestedAt` order, survives restart)
+- [ ] 11.2 Implement the in-memory `FiscalJournalRepository` using `canonicalJson` string equality, with `markInDoubt`; make pass
+- [ ] 11.3 Write the failing conformance tests of `LocalStore.wipe` (block `transactions`): wipe of a synced store empties the 9 repositories and keeps `schemaInfo()`, an entry at level 0 or 1 blocks with `UNSYNCED_DATA`, a quarantined entry blocks, `allowUnsynced: true` wipes anyway, error details hold numbers only, closed store rejects with `STORE_CLOSED`, fake wipe is rolled back by a fault at write 2
+- [ ] 11.4 Implement `wipe` in the in-memory store; make 11.3 pass
+
+## 12. Mutants and self-test
+
+- [ ] 12.1 Write the failing self-test: for each of the 7 mutants the suite reports at least 1 failure and the failed ids contain the ids of the mutant's manifest
+- [ ] 12.2 Implement the 7 mutants in `conformance/mutants/` as decorators of the fake, each with a manifest of expected failing ids; make 12.1 pass
+- [ ] 12.3 Write the test that no file under `packages/store-ports/src` is in a `mutants` folder and that the terminal build output (E3 `terminal:build`) has no `NON_ATOMIC_TRANSACTION` string; wire the build part into `check:terminal-build` through a test-only argument (no edit of E3 scripts: add a separate `scripts/check-no-mutants-in-bundle.mjs` owned by this lane)
+
+## 13. Encryption port
+
+- [ ] 13.1 Write failing tests for `StoreKey` redaction (`String`, `JSON.stringify`, template literal, `util.inspect`), `keyId` derivation (32 bytes of `0x01`), and `reveal()` copies
+- [ ] 13.2 Implement `StoreKey` with the bytes in a private field; make pass
+- [ ] 13.3 Write failing tests for `assertEncryptionPolicy` (4 combinations) and for the status block of the conformance suite; implement
+- [ ] 13.4 Write failing tests for `createKeyStoreBackedEncryption` (created once, reused after restart, different stores, key store unavailable, wrong stored length, no file and no log); implement
+- [ ] 13.5 Write the failing scan test (hex, base64, base64url of 32 bytes of `0xAA` over every captured output of the success path and 3 failure paths) and its mutation case (a leaking logger is detected); make pass
+
+## 14. Close the conformance suite
+
+- [ ] 14.1 Empty the temporary skip list of task 4.3; run `runStoreConformance('in-memory', ...)`: 0 skipped, 0 failed
+- [ ] 14.2 Write the failing test that the suite run against the SQLite stub factory fails at least 1 test (kept out of `verify`, run by its own npm script `test:stub-fails`)
+- [ ] 14.3 Write `packages/store-ports/README.md` (how an adapter owner uses the suite, hooks, the sentence `cannot ship an adapter that fails`) and the docs test
+
+## 15. SQLite stubs and migration ranges
+
+- [ ] 15.1 Write failing tests for `createNotImplemented`: every method of the 9 stubs rejects with code `NOT_IMPLEMENTED`
+- [ ] 15.2 Implement `createNotImplemented` and the 9 `src/repositories/<aggregate>.sqlite.ts` stub files (not the adapters)
+- [ ] 15.3 Write the failing test for the wiring file (A-10): `packages/store-sqlite/src/adapter/repositories.ts` exists, has exactly 9 import lines, one per stub file, `tsc --noEmit` of the package exits 0, and a method of each wired factory rejects with `NOT_IMPLEMENTED`; then create the file, never to be edited again (P02 builds the adapter around it); record it in the README of `store-sqlite`
+- [ ] 15.4 Write failing tests for `scripts/check-store-migrations.mjs` (inside range, outside range, duplicate across areas, bad file name, empty folders); implement; add the 7 migration folders with `README.md` (range and owner lane)
+- [ ] 15.5 Wire `check:store-migrations` into the workspace `test:unit`
+
+## 16. Terminal wiring
+
+- [ ] 16.1 Write failing terminal tests (Vitest): the 10 tokens of `ports.tokens.ts` resolve from the root injector to objects for which `isFake()` is true; a feature provider overrides `PRINTER_PORT` while `ports.providers.ts` stays byte-identical
+- [ ] 16.2 Implement `ports.tokens.ts` and fill `ports.providers.ts` (E3 left an empty array); make pass
+- [ ] 16.3 Run `terminal:build` and `check:terminal-build`; confirm the cost and mutant checks still pass
+
+## 17. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 17.1 Confirm the E3 tests still pass (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update the workspace and alias tests only where this change legitimately adds files (new packages: none)
+- [ ] 17.2 Map every scenario id of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the missing ones
+- [ ] 17.3 Mutation spot check by hand: remove the rollback in the fake, change `>` to `>=` in `putIfNewer`, make purge delete level 1; the suite fails each time; restore
+
+## 18. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 18.1 Prepare: `npm run db:up` through the slot script; capture the baseline of the 3 application databases (0 user tables, 4 roles). This change creates no table; the check proves it
+- [ ] 18.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/device-ports`, `--workspace @cc-suit/store-ports`, `--workspace @cc-suit/store-sqlite`, `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
+- [ ] 18.3 Run the broader suite `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, `--runInBand` for db); record totals and runtime
+- [ ] 18.4 Verify the post-test database state equals the baseline; restore if not
+- [ ] 18.5 `npm run db:destroy`; confirm no container, volume or image of the project remains
+- [ ] 18.6 Create `openspec/changes/pos-terminal-store-contract/reports/YYYY-MM-DD-step-18-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`) with the counts: conformance tests registered, mutants caught (7 of 7), device mutants caught (2 of 2); the device contract suites run: 9
+- [ ] 18.7 Mark this step complete only after tests pass and the report exists
+
+## 19. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 19.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The ports are in-process interfaces. The only HTTP surface of the repository (`GET /healthz` of the branch server) is E3's and is not touched; run `curl -i http://127.0.0.1:3303/healthz` once after the build to prove it still answers 200 (start it through `scripts/compose.sh --profile branch`, slot script, stop it afterwards)
+
+## 20. E2E Testing with Playwright MCP (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 20.1 Record N/A in the report: the terminal has no user workflow yet, and no lane runs Playwright before wave 6 (`parallel-plan.md` section 1). The Vitest injection test of task 16.1 covers the only terminal change. Playwright specs that use these ports are written by P07 and P10 and run in P23. Playwright traces must not hold credentials.
+
+## 21. Update Technical Documentation (MANDATORY)
+
+- [ ] 21.1 Write `packages/store-ports/README.md` (ports, areas and ranges, suite usage), `packages/device-ports/README.md` (ports, Q7 default, adapters gate), `packages/store-sqlite/README.md` (stub rule, ranges, who owns which area)
+- [ ] 21.2 Add to `CLAUDE.md` of the repository (lane 0A owns it) one paragraph: "Persistence goes through `@cc-suit/store-ports`; an adapter passes `runStoreConformance`; devices go through `@cc-suit/device-ports`", and run the CLAUDE.md test of E3
+- [ ] 21.3 Update `design.md` of this change if the build found a difference (a method signature, a code), documents first (AGENTS.md section 7)
+- [ ] 21.4 In the report, list the contracts or ports this change needed that no S-1 contract provides: the `KeyStorePort` signing operations and algorithm (aligned with E1 D3, OQ-E4-2 closed) and the device credential field list (aligned with E1, OQ-E4-4 closed). Record the items resolved by S-1 amendments A-3 to A-10 (see the design section "Needed but not in an S-1 contract"). Record that the build order is E3, E4, E5 (OQ-E4-7 closed)
+
+## 22. Phase A gate input
+
+- [ ] 22.1 `node scripts/check-lane-ownership.mjs 0A --base <wave base>` exits 0
+- [ ] 22.2 E4 conformance green on the in-memory fakes (gate item of `parallel-plan.md` section 3.1); hand over to the reviewer of the skeleton

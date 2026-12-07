@@ -1,0 +1,1 @@
+../../ai-specs/agents/cc-tenant-admin-agent.md

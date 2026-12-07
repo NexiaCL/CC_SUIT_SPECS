@@ -1,0 +1,91 @@
+# Tasks: POS terminal checkout UI (P07)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. Strict TDD: failing test, then code, then refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane L7, wave 2. Reports go to `openspec/changes/pos-terminal-checkout-ui/reports/` of the specs workspace.
+No Docker. Component tests use Vitest through `ng test`; the SQLite run of the 200 sales and the timing run on SQLite use the Jest project `slow` of `apps/terminal` helpers (or of `packages/store-sqlite`, whichever the repository's scripts allow), `--maxWorkers=2`. Tests that run `git` drop every `GIT_*` variable. No real network: `fetch` is a spy that throws when the run says "network cut".
+All amounts are decimal strings and expected values are recomputed with `Decimal` of `@cc-suit/pos-domain` in the test.
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the branch of lane L7 that the factory worktree provides; outside the factory create `feature/pos-terminal-checkout-ui` from the wave 2 base. Do not create a second branch
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [ ] 0.3 Confirm the wave 1 outputs exist: `@cc-suit/pos-core` (sale, checkout catalogue, context contracts), `@cc-suit/store-sqlite` (adapter and `openSqliteStore`), `@cc-suit/replica-client` and `features/replica-status` (`REPLICA_CLIENT`, `ReplicaStatusService`), `features/enrolment` (`DEVICE_AUTH`, `createLanFetch`, `recoverLanAuth`), `formatDecimal` and `format-vectors.json` of P01, and `@cc-suit/sync-core/conformance` (in-memory server and reference driver). If one is missing, stop and report
+
+## 1. Pure helpers and the keymap
+
+- [ ] 1.1 Write the failing parity test: every case of `packages/pos-core/conformance/sale/format-vectors.json` run against `formatDecimal` imported from `@cc-suit/pos-core`, plus the spec examples through the screens' import and the static test (no formatter file, no `Number(`, `parseFloat`, `toFixed` on amounts in `features/checkout/**`); do NOT implement a formatter (P01 owns it, amendment A-14); make pass by importing it
+- [ ] 1.2 Write failing tests for `parseCodeInput` (prefix forms `3*`, `1.5*`, `1,5*`, `99999*` refused, no prefix, empty); implement; make pass
+- [ ] 1.3 Write failing tests for `CHECKOUT_KEYMAP` (data shape, no `F1`, `F5`, `F11`, `F12`, no duplicate key, reserved `F4`, `F6`, `F7`, `COMMAND_KEY_CONFLICT`); implement `checkout.keymap.ts` and `checkout.commands.ts` (`CHECKOUT_COMMANDS`); make pass
+
+## 2. `CheckoutService` (specs/checkout-scan-and-lines)
+
+- [ ] 2.1 Write failing tests: first line creates the draft with sequence 1 and an empty screen creates none; a write failure keeps the cart and shows `checkout.error.notSaved`; a burst of 20 scans in one tick gives 20 lines in order (FIFO queue)
+- [ ] 2.2 Implement the operation queue, publish-after-commit, and `submitCode` for the plain scan; make pass
+- [ ] 2.3 Write failing tests for the prefix (3 packs gives `0.750000`), prefix on a price-embedded code refused, unknown code (event log 1, queue 1 `AUDIT_EVENT`, focus kept), the 300-character code, scanner port and keyboard on the same path; implement; make pass
+- [ ] 2.4 Write failing tests for weighted items (stable 1.500 gives gross 3735, unstable twice then stable with 3 reads, scale offline gives typed-weight mode, `1.502` refused and `1.505` accepted); implement with `ScalePort`; make pass
+- [ ] 2.5 Write failing tests for quantity edit (to 4 gives gross 7960, `2.5` refused), void line (confirm, cancel, above the limit with approval null and with an approval, voided line hidden and counted) and the commands that call P01 and `ApprovalRequester`; implement; make pass
+- [ ] 2.6 Write failing tests for search through `CatalogueCache.search` (`F2` then arrows then Enter, `/` inside a code inserts a character, no results) and implement the overlay; make pass
+- [ ] 2.7 Write failing tests for draft recovery (reload with 2 lines resumes the same sale id, 3 empty drafts cancelled silently, discard keeps the sequence used, a draft with body state `TENDERING` and one with `AWAITING_DOCUMENT` navigate to `checkout/pay` with the sale id and are not loaded into the cart, the contract P10 relies on) and for go-to-pay (`TENDERING` saved, one navigation on a double press, empty cart disabled); implement; make pass
+
+## 3. Components and accessibility (specs/checkout-accessibility-and-i18n)
+
+- [ ] 3.1 Write failing Vitest tests for the page: grid roles and `aria-rowcount` 4 for 3 lines and 1 void, `aria-selected`, polite and assertive regions with the texts of the spec, focus returns to the scan field after every dialog, buttons mirror keys with 44 by 44 targets, loading state, load failure with retry, disabled buttons while running, double press runs once
+- [ ] 3.2 Implement `checkout-page`, `scan-input`, `cart-grid`, `totals-panel`, `search-overlay`, `quantity-editor`, `confirm-dialog`, `draft-recovery-dialog` with the `checkout.*` strings in both catalogues (only the key `checkout`); run `npm run check:i18n`; make pass
+- [ ] 3.3 Write the failing static test: no template text outside the catalogue (except key labels from the keymap); make pass
+- [ ] 3.4 Run the Tailwind contrast check used by the shell on the new colour classes (no new colour value); record the result
+
+## 4. Gate and wiring (specs/checkout-start-gate-and-wiring)
+
+- [ ] 4.1 Write failing tests for `CheckoutGate` (reason order, default closed, sale in progress not blocked, `WARN` allowed, stale block with the policy, ignored scans counted, `role="alert"`); implement the gate and `BlockedBannerComponent`; make pass
+- [ ] 4.2 Write failing tests for `checkout.providers.ts` (base URL choice with `createLanFetch` for the branch server, trigger cadence 11 calls over ten 15 s ticks, `Retry-After` 59, auth recovery once, cache refresh after apply, no credential builds nothing, the static no-own-LAN-proof test); implement; make pass
+- [ ] 4.3 Write the static test that no `provide: OperatorContext`, `TillContext`, `SaleStartGate`, `ApprovalRequester` exists in the feature and every `inject` of them passes `{ optional: true }`; add a test with all four provided that selling is allowed and the operator name shows; make pass
+- [ ] 4.4 Write failing tests for `CHECKOUT_COMMANDS` extension (an extra command on `F6` shows a button and runs; two on one key fail at start); make pass
+
+## 5. Speed and the 200 offline sales (specs/checkout-speed-and-offline-run)
+
+- [ ] 5.1 Build `testing/catalogue-fixture.ts` (50,000 presentations, 100,000 price entries, the butter and weighted fixtures of P01) and `testing/complete-with-test-signer.ts` with its order test (tender, `appendRequest`, `sign`, `recordResponse`, `completeSale`) and the bundle exclusion check
+- [ ] 5.2 Write the failing timing test (200 scans, in-memory and SQLite Node adapter, print `p50`, `p95`, `max`, bound `p95` at most 50 ms, a store slowed by 10 ms per write gives `p50` at least 10 ms); make pass; copy the numbers to the report with the labels of the spec
+- [ ] 5.3 Write the failing script generator test (seed 20261204 gives 66, 20 (4 approved), 28, 100) and the 200-sale run on the in-memory store (counts, sequences 1 to 200, chain, 200 pending keys, stamps, butter `0.750000`, 200 `MATCH`, 0 fetch calls); make pass
+- [ ] 5.4 Write the failing drain test (reference driver into the in-memory server: 200 items, second drain 200 `ALREADY_KNOWN`, high-water mark 200, restart in the middle gives equal counts); make pass
+- [ ] 5.5 Repeat 5.3 and 5.4 on the Node SQLite adapter (if the driver takes only the in-memory store, copy the entries as the design says and record that in the report); make pass; record the elapsed times
+- [ ] 5.6 Run `npm run terminal:build` and `check:terminal-build`: no `features/checkout/testing` module, no test-signer module, no cost module in the bundle
+
+## 6. Mutation spot checks
+
+- [ ] 6.1 By hand: publish the line before the write, drop the FIFO queue, let the gate block a sale in progress, apply the prefix to a price-embedded code, drop the unknown-code event; the suite fails each time; restore
+
+## 7. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 7.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
+- [ ] 7.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
+- [ ] 7.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+
+## 8. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 8.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows)
+- [ ] 8.2 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
+- [ ] 8.3 Run targeted tests: `npm run test:slow --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
+- [ ] 8.4 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
+- [ ] 8.5 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
+- [ ] 8.6 Create `openspec/changes/pos-terminal-checkout-ui/reports/YYYY-MM-DD-step-8-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 7.2
+- [ ] 8.7 Mark this step complete only after the tests pass and the report exists
+
+## 9. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 9.1 Record N/A in the report: this change adds no HTTP endpoint or server. The terminal is an HTTP client of the master and the branch server, tested with injected fetch stubs. No `curl` is run
+
+## 10. E2E Testing with Playwright MCP (written here, run in P23)
+
+- [ ] 10.1 List in the report the Playwright scenarios this change needs (one line per screen scenario, by name from `specs/*/spec.md`); write the spec files under `apps/terminal/e2e/` only if that folder is inside the lane's owned paths, otherwise leave them to P23. No lane runs Playwright before wave 6 (`parallel-plan.md` section 1)
+- [ ] 10.2 Record in the report that the specs are written but not run, and that traces must not hold credentials (the PIN and the credential are never typed into a recorded step; use the fake enrolment)
+
+## 11. Update Technical Documentation (MANDATORY)
+
+- [ ] 11.1 Write `apps/terminal/src/app/features/checkout/README.md`: key map, commands token, gate reasons, providers, the testing folder, how to run the 200-sale and timing tests
+- [ ] 11.2 List in the report the Playwright scenarios of design D10 for P23
+- [ ] 11.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+
+## 12. Lane gate
+
+- [ ] 12.1 `node scripts/check-lane-ownership.mjs L7 --base <wave base>` exits 0; paste its output in the report
+- [ ] 12.2 List in the report any contract, port or path this change needed that no S-1 contract or section 6 row provides (the "Resolved by S-1 amendments and remaining notes" list of `design.md`, updated with what the build found)

@@ -1,0 +1,85 @@
+# Tasks: POS sync sale events K5 (P13)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. TDD throughout: failing test, then code, then refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane L5 (order P12, P05, P13, P16), wave 2, after P12 is merged into the lane branch (the `onAccepted` hook of `createPgSyncReceiver`).
+Reports go to `openspec/changes/pos-sync-sale-events-k5/reports/` of the specs workspace.
+Docker: POS container, database `pos_sync`, through `scripts/with-docker-slot.sh`; Jest `--maxWorkers=2`, database tests `--runInBand`. Tests that run `git` drop every `GIT_*` variable. No dependency is added.
+Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the last commit.
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the branch of lane L5 that the factory worktree provides; outside the factory create `feature/pos-sync-sale-events-k5` from the P12 branch. Do not create a second branch
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm green
+- [ ] 0.3 Confirm `createPgSyncReceiver` accepts `onAccepted(tx, items)` and that `services/sync/src/core/compose.ts` is the composition point; record the names
+
+## 1. Contract files (`contracts/k5/`)
+
+- [ ] 1.1 Write failing tests for the four schemas (envelope and the three event types: the 3 valid examples pass, the 6 invalid examples fail naming the member, decimals as strings, bounds 0 and 501 lines, 11 tenders, key string bounds 80 pass and 79 fail, the return needs `originalSale`) and for the privacy scan
+- [ ] 1.2 Write the schemas and examples (the return schema and `README.md` document the A-28 sign convention in the `description` of `lineTotal`, `total` and `tenders[].amount`; the golden return example uses `410.00`, `410.00`, `-410.00`; a test reads those descriptions); make 1.1 pass; write `README.md` (events, ids, ordering statement "at-least-once, no ordering promise", idempotency on `eventId` and `keyString`)
+- [ ] 1.3 Write failing tests for `eventIdOf` (vectors 1, 2 and 3, tenant change) and implement it in `services/sync/src/events/event-id.ts` with `node:crypto`
+- [ ] 1.4 Write `sale-body-expectation.json` (root `kind`, the three `RETURN`-only reference paths, `payload.symbology` optional) and the failing test that compares the mapper's read paths with it (red until 3.2); add a test that builds a sale body and a return body and an unknown-code body with the P01 builders exported by `@cc-suit/pos-core` (`buildSaleUploadBody`, `recordUnknownCodeScan`; if a name differs record it and use the P01 conformance fixtures) and checks every required path of this file, so P01 and this change agree on one file
+- [ ] 1.5 Write the two consumer expectation files and the verifier test, including the `exact: true` failure case
+- [ ] 1.6 Write `schema-hashes.json` with the generator step and the drift test (one-character change fails)
+- [ ] 1.7 Arithmetic test of the golden sale example with the vendored decimal library (2000.00)
+
+## 2. Outbox table (failing DB test, changeset, harness registration)
+
+- [ ] 2.1 Write failing DB tests for `k5_outbox` (columns, unique `(tenant_id, event_id)`, partial index used by the relay query, RLS forced, cross-tenant read 0 rows, immutable payload trigger, retention delete rule 31 versus 29 days)
+- [ ] 2.2 Add `services/sync/db/changelog/events/0300-k5-outbox.sql` from the template with the trigger and rollback; register the table in the isolation harness
+- [ ] 2.3 Write failing tests for `k5_tenants_with_pending(limit)` (3 uuids and nothing else, direct select without tenant returns 0 rows) and add it to the same changeset or `0301-k5-pending-function.sql`
+- [ ] 2.4 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit green
+
+## 3. Mapper and hook
+
+- [ ] 3.1 Write failing tests for the mapper over fixtures: complete sale, complete return (kind branch, signs unchanged per amendment A-28: positive `lineTotal` and `total` and negative tender amounts copied byte for byte, no abs or negate, a body with other signs copied as it is, `originalSale`), missing or `REFUND` kind, return without reference, absent `symbology` becomes null, missing `total`, wrong `quantityBase` type, voided lines absent, `referenceText` not copied, strings copied unchanged, identity from the item, unknown-code body, other types ignored
+- [ ] 3.2 Implement `src/events/mapper.ts` reading paths only through the expectation file loader; make 3.1 and 1.4 pass
+- [ ] 3.3 Write failing DB tests for the hook through the real receiver of P12: atomic with the item (fault on the second insert), replay creates no second row, a sale and a return in one batch give one event of each type, TILL and SIGNING items and rejected sales produce nothing, `UNMAPPABLE` rows are accepted with reason
+- [ ] 3.4 Implement `src/events/outbox-writer.ts` (`onAccepted`) with `ON CONFLICT DO NOTHING` and wire it in `src/core/compose.ts`; make 3.3 pass
+- [ ] 3.5 Log test: the unmappable log line has the key string and reason and no body text
+- [ ] 3.6 Refactor: one helper for path reading and type checks
+
+## 4. Relay and fake consumer
+
+- [ ] 4.1 Write failing tests for `publishPending` with in-memory fakes (ordered publish, stop at the first failure, failed mark repeats the same id) and implement `src/events/relay.ts`
+- [ ] 4.2 Write failing DB tests for the PostgreSQL outbox store (per-tenant fetch, mark, attempts, retention 1,000 per pass, 20 tenants per pass) and implement `src/events/pg-outbox-store.ts`
+- [ ] 4.3 Write failing tests for the fake consumer (idempotent, duplicates counted, invalid envelope refused) and implement it
+- [ ] 4.4 Write the end-to-end test: 200 scripted sales through the chaos transport into the PostgreSQL receiver, relay with a publisher failing every 7th call, fake consumer holds exactly 200 distinct events
+- [ ] 4.5 Add the `k5Relay` function (`rate(1 minute)`) to `serverless.yml`, the handler `src/handlers/k5-relay.ts`, the `k5:relay` script of the service and tests (limits, backlog age log, no payload in logs); `serverless package` still succeeds without credentials
+- [ ] 4.6 Refactor: remove duplication between the in-memory and PostgreSQL stores
+
+## 5. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 5.1 Run the unit tests of every workspace this change touches and of the E3 skeleton tests (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update only the stub tests that this change legitimately outdates (a stub that became real), never a frozen contract test
+- [ ] 5.2 Map every scenario of `specs/*/spec.md` of this change to a test (table in the report: scenario, test file, test name); add the missing tests before the code is considered done
+- [ ] 5.3 Mutation spot check by hand for the three rules with the highest risk named in `design.md` (change the rule, see a test fail, restore)
+
+## 6. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 6.1 Prepare: `npm run db:up` through `scripts/with-docker-slot.sh` (project `COMPOSE_PROJECT_NAME=027-cc-suit-pos`); capture the baseline of the databases this change touches (user table count, row counts of its tables, role list)
+- [ ] 6.2 Run targeted tests (`npm run test:unit --workspace <workspace>` with `--maxWorkers=2`, database tests with `--runInBand`); record passed, failed, skipped (0 skipped expected)
+- [ ] 6.3 Run the broader suite `npm run verify` (Docker steps through the slot script); record totals and runtime
+- [ ] 6.4 Verify the post-test database state equals the baseline (test data is removed by the tests; no leftover rows); restore if not
+- [ ] 6.5 `npm run db:destroy`; confirm `docker ps` and `docker volume ls` list nothing of the project
+- [ ] 6.6 Create `openspec/changes/pos-sync-sale-events-k5/reports/YYYY-MM-DD-step-6-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
+- [ ] 6.7 Mark this step complete only after the tests pass and the report exists
+
+## 7. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 7.1 Record N/A in the report: this change adds no HTTP route (the relay is a scheduled function and a CLI). Instead run `npm run k5:relay` against the local database after uploading 3 sales through `curl -X POST http://127.0.0.1:3300/sync/v1/uploads` (route of P12) with a test token, and record the counts printed and the outbox rows; restore the database state afterwards
+
+## 8. E2E Testing with Playwright (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 8.1 Record N/A in the report: this change has no UI or screen. Playwright runs in wave 6 only
+
+## 9. Update Technical Documentation (MANDATORY)
+
+- [ ] 9.1 Add the K5 section to `services/sync/README.md` and `contracts/k5/README.md` (events, ids, outbox, relay, retention, the sale body expectation and who must satisfy it)
+- [ ] 9.2 In the report record: the vectors checked, the 200-sale result, the count of `UNMAPPABLE` rows seen with the P01 fixtures if P01 is merged, and the answers to findings F-1 and F-2 (to be handed to P01 and P07)
+- [ ] 9.3 If the build finds a difference with `design.md` (a route, a number, a name), update the OpenSpec artifacts first (AGENTS.md section 7), name the change in the report and continue only after the orchestrator confirms the edit touches no frozen contract
+- [ ] 9.4 In the report list every input this change needed that no frozen contract provides (the list in `design.md` "Needed but not in a frozen input") and what was done about each
+
+## 10. Lane gate
+
+- [ ] 10.1 `node scripts/check-lane-ownership.mjs L5 --base <wave base>` exits 0 (only the owned paths of `proposal.md` were written; no `vendor/**`, no lockfile)
+- [ ] 10.2 `npm run verify:fast` green; `git status` shows no secret, certificate, key or token file
+

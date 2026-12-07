@@ -13,14 +13,557 @@
       "worktrees": {
         "dte-sii-bridge": "../.factory-worktrees/001-dte-sii-bridge-typescript/dte-sii-bridge"
       },
-      "stage": "build",
-      "round": 3,
-      "reviews": {},
+      "stage": "done",
+      "round": 5,
+      "reviews": {
+        "code": "PASS",
+        "domain": "PASS",
+        "security": "PASS",
+        "ux": "n/a"
+      },
       "createdAt": "2026-11-21T01:07:53Z",
-      "updatedAt": "2026-11-22T13:17:53Z",
-      "qa": "pending",
-      "note": "rework authorised by user beyond maxReviewRounds=2"
+      "updatedAt": "2026-11-23T12:06:46Z",
+      "qa": "PASS",
+      "note": "merged into dte-sii-bridge main at 5d9d57c (--no-ff). SII-unverified: U-1..U-11 open. Leftover untracked dir in worktree path (node_modules, coverage) not removed."
+    },
+    {
+      "id": "002-pos-product-master-analysis",
+      "feature": "Analysis: feasibility of reusing the existing product master (SAP B1 mirror) for the POS with wholesale tier discounts, retail price and pack discounts",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suite-services",
+        "cc-frontend"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "needs-human",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-11-25T22:11:21Z",
+      "updatedAt": "2026-11-25T22:20:00Z",
+      "note": "Analysis only. architecture.md written; awaiting user answers to open questions before spec/build."
+    },
+    {
+      "id": "003-pos-platform-discovery",
+      "feature": "Discovery and design: multichannel offline-first multi-tenant POS platform (market analysis, architecture, Phase 1 product master model, roadmap). Documents only, no code.",
+      "kind": "improvement",
+      "targetRepos": [],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 1,
+      "reviews": {},
+      "createdAt": "2026-12-01T13:27:56Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Discovery done; Phase 1 (1.0-1.7), Serverless v3 alignment, three Angular consoles and round-1 security fixes built and merged by jobs 004-026.",
+      "qa": "CHANGES->fixed (F1-F8), not re-run"
+    },
+    {
+      "id": "004-pos-platform-dev-environment",
+      "feature": "Build OpenSpec change pos-platform-dev-environment: scaffold, Docker PostgreSQL, Liquibase, tenant isolation harness",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin",
+        "cc-suit-maestra",
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {
+        "cc-suit-admin": "factory/004-pos-platform-dev-environment",
+        "cc-suit-maestra": "factory/004-pos-platform-dev-environment",
+        "cc-suit-tenant-admin": "factory/004-pos-platform-dev-environment"
+      },
+      "worktrees": {
+        "cc-suit-admin": "../.factory-worktrees/004-pos-platform-dev-environment/CC_SUIT_ADMIN",
+        "cc-suit-maestra": "../.factory-worktrees/004-pos-platform-dev-environment/CC_SUIT_MAESTRA",
+        "cc-suit-tenant-admin": "../.factory-worktrees/004-pos-platform-dev-environment/CC_SUIT_TENANT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "005-pos-admin-tenant-lifecycle",
+      "feature": "Build OpenSpec change pos-admin-tenant-lifecycle",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin"
+      ],
+      "branches": {
+        "cc-suit-admin": "factory/005-pos-admin-tenant-lifecycle"
+      },
+      "worktrees": {
+        "cc-suit-admin": "../.factory-worktrees/005-pos-admin-tenant-lifecycle/CC_SUIT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "006-pos-tenant-admin-store-registry",
+      "feature": "Build OpenSpec change pos-tenant-admin-store-registry",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "007-pos-master-tenant-store-registry",
+      "feature": "Build OpenSpec change pos-master-tenant-store-registry",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "008-pos-master-catalog-core",
+      "feature": "Build OpenSpec change pos-master-catalog-core",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "009-pos-tenant-admin-terminal-registry",
+      "feature": "Build OpenSpec change pos-tenant-admin-terminal-registry",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "010-pos-fleet-status-contract",
+      "feature": "Build OpenSpec change pos-fleet-status-contract",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "011-pos-master-barcodes",
+      "feature": "Build OpenSpec change pos-master-barcodes",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "012-pos-master-price-engine",
+      "feature": "Build OpenSpec change pos-master-price-engine",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "013-pos-master-audit",
+      "feature": "Build OpenSpec change pos-master-audit",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "014-pos-tenant-admin-fleet-dashboard",
+      "feature": "Build OpenSpec change pos-tenant-admin-fleet-dashboard",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "015-pos-master-costs",
+      "feature": "Build OpenSpec change pos-master-costs",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "016-pos-master-terminal-feed",
+      "feature": "Build OpenSpec change pos-master-terminal-feed",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "Built, merged --no-ff into main, worktree removed.",
+      "qa": "PASS"
+    },
+    {
+      "id": "017a-maestra-ports",
+      "feature": "Ports refactor for CC_SUIT_MAESTRA",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {
+        "cc-suit-maestra": "factory/017a-maestra-ports"
+      },
+      "worktrees": {
+        "cc-suit-maestra": "../.factory-worktrees/017a-maestra-ports/CC_SUIT_MAESTRA"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T14:40:00Z",
+      "note": "Merged into main (reconciled from git history). Merged 12-03 08:34."
+    },
+    {
+      "id": "017b-tadmin-ports",
+      "feature": "Ports refactor for CC_SUIT_TENANT_ADMIN",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {
+        "cc-suit-tenant-admin": "factory/017b-tadmin-ports"
+      },
+      "worktrees": {
+        "cc-suit-tenant-admin": "../.factory-worktrees/017b-tadmin-ports/CC_SUIT_TENANT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T14:40:00Z",
+      "note": "Merged into main (reconciled from git history). Merged 12-03 08:34."
+    },
+    {
+      "id": "018-serverless-v3-admin",
+      "feature": "Serverless v3 for CC_SUIT_ADMIN",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin"
+      ],
+      "branches": {
+        "cc-suit-admin": "factory/018-serverless-v3-admin"
+      },
+      "worktrees": {
+        "cc-suit-admin": "../.factory-worktrees/018-serverless-v3-admin/CC_SUIT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T14:40:00Z",
+      "note": "Merged into main (reconciled from git history). Merged 12-03 13:28."
+    },
+    {
+      "id": "019-serverless-v3-tenant-admin",
+      "feature": "Serverless v3 for CC_SUIT_TENANT_ADMIN",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {
+        "cc-suit-tenant-admin": "factory/019-serverless-v3-tenant-admin"
+      },
+      "worktrees": {
+        "cc-suit-tenant-admin": "../.factory-worktrees/019-serverless-v3-tenant-admin/CC_SUIT_TENANT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T14:40:00Z",
+      "note": "Merged into main (reconciled from git history). Merged 12-03 13:28."
+    },
+    {
+      "id": "020-pos-admin-console-web",
+      "feature": "Admin console web (ADMIN)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin"
+      ],
+      "branches": {
+        "cc-suit-admin": "factory/020-pos-admin-console-web"
+      },
+      "worktrees": {
+        "cc-suit-admin": "../.factory-worktrees/020-pos-admin-console-web/CC_SUIT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T17:50:00Z",
+      "note": "Merged into main (reconciled from git: 0 commits ahead). Last commit 14:51."
+    },
+    {
+      "id": "021-pos-tenant-admin-console-web",
+      "feature": "Tenant admin console web (TENANT_ADMIN)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {
+        "cc-suit-tenant-admin": "factory/021-pos-tenant-admin-console-web"
+      },
+      "worktrees": {
+        "cc-suit-tenant-admin": "../.factory-worktrees/021-pos-tenant-admin-console-web/CC_SUIT_TENANT_ADMIN"
+      },
+      "stage": "done",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T14:40:00Z",
+      "updatedAt": "2026-12-03T17:50:00Z",
+      "note": "Merged into main (reconciled from git: 0 commits ahead). Last commit 15:38."
+    },
+    {
+      "id": "022-serverless-v3-maestra",
+      "feature": "Move CC_SUIT_MAESTRA to Serverless Framework 3.40 with per-stage params",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-maestra"
+      ],
+      "branches": {
+        "cc-suit-maestra": "factory/022-serverless-v3-maestra"
+      },
+      "worktrees": {
+        "cc-suit-maestra": "../.factory-worktrees/022-serverless-v3-maestra/cc-suit-maestra"
+      },
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T17:50:00Z",
+      "updatedAt": "2026-12-03T17:50:00Z",
+      "note": "Reconciled from git. 3 commits ahead of main, latest 17:47; 5 uncommitted files in worktree. Not merged."
+    },
+    {
+      "id": "023-security-fixes-tenant-admin",
+      "feature": "Security fixes for tenant-admin from round-1 review (atomic enrolment attempts, global PIN cap, M-1..M-3)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-tenant-admin"
+      ],
+      "branches": {
+        "cc-suit-tenant-admin": "factory/023-security-fixes-tenant-admin"
+      },
+      "worktrees": {
+        "cc-suit-tenant-admin": "../.factory-worktrees/023-security-fixes-tenant-admin/cc-suit-tenant-admin"
+      },
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T17:50:00Z",
+      "updatedAt": "2026-12-03T17:50:00Z",
+      "note": "Reconciled from git. 3 commits ahead of main, latest 17:45; 10 uncommitted files in worktree. Not merged."
+    },
+    {
+      "id": "024-security-fixes-admin",
+      "feature": "Security fixes for admin from round-1 review (sign-in throttling, token checks, per-function environment; M-4)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin"
+      ],
+      "branches": {
+        "cc-suit-admin": "factory/024-security-fixes-admin"
+      },
+      "worktrees": {
+        "cc-suit-admin": "../.factory-worktrees/024-security-fixes-admin/cc-suit-admin"
+      },
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-03T17:50:00Z",
+      "updatedAt": "2026-12-03T17:50:00Z",
+      "note": "Reconciled from git. 5 commits ahead of main, latest 17:43; worktree clean. Not merged."
+    },
+    {
+      "id": "018-026-alignment-security-web",
+      "feature": "Serverless v3 alignment (018,019,022), Angular consoles (020,021,025), security fixes (023,024), shared config (017a,017b,026)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin",
+        "cc-suit-tenant-admin",
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "done",
+      "round": 1,
+      "qa": "PASS (final-integration-qa.md after job 026 fixes)",
+      "reviews": {
+        "security": "CHANGES -> fixed (round-1-security-review.md)"
+      },
+      "createdAt": "2026-12-03T13:00:00Z",
+      "updatedAt": "2026-12-04T06:00:00Z",
+      "note": "All merged into main."
+    },
+    {
+      "id": "027-phase2-pos-and-signing",
+      "feature": "Phase 2: supermarket POS (2.1-2.11) and Signing Module MFL (2S.1-2S.10): architecture, parallel plan, OpenSpec changes, parallel build",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-pos",
+        "cc-suit-mfl",
+        "cc-suit-admin",
+        "cc-suit-tenant-admin",
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-04T07:00:00Z",
+      "updatedAt": "2026-12-07T12:45:00Z",
+      "note": "Umbrella. Specs done (48 changes, validate --strict green, S-0..S-3 done, round 7 accepted). Build runs as lane jobs 027a, 027b, 027c, then wave 1+ lanes (create jobs when reached). Protocol: factory/jobs/027-phase2-pos-and-signing/build-protocol.md, plan: delivery-plan.md. Tiers A and B first."
+    },
+    {
+      "id": "027a-wave0-pos-skeleton",
+      "feature": "Wave 0 lane 0A: CC_SUIT_POS skeleton and contracts (E3 pos-terminal-scaffold, E4 pos-terminal-store-contract, E5 pos-sync-upload-contract)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-pos"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-07T12:45:00Z",
+      "updatedAt": "2026-12-07T12:45:00Z",
+      "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0A.md. Parent: 027-phase2-pos-and-signing."
+    },
+    {
+      "id": "027b-wave0-mfl-contracts",
+      "feature": "Wave 0 lane 0B: CC_SUIT_MFL skeleton, fiscal port v1 and admin API contracts (E6, E7, E7b)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-mfl"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-07T12:45:00Z",
+      "updatedAt": "2026-12-07T12:45:00Z",
+      "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0B.md. Parent: 027-phase2-pos-and-signing."
+    },
+    {
+      "id": "027c-wave0-platform-identity",
+      "feature": "Wave 0 lane 0C: Phase 1 close-out and device credential K2 extension (E0, E1)",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-admin",
+        "cc-suit-tenant-admin",
+        "cc-suit-maestra"
+      ],
+      "branches": {},
+      "worktrees": {},
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-07T12:45:00Z",
+      "updatedAt": "2026-12-07T12:45:00Z",
+      "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0C.md. Parent: 027-phase2-pos-and-signing."
     }
   ],
-  "lastUpdated": "2026-11-22T13:17:53Z"
+  "lastUpdated": "2026-12-07T12:45:00Z"
 }

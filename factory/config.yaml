@@ -59,6 +59,47 @@ repos:
     kind: backend
     stack: [node, typescript, serverless, aws-lambda, sqs, sns, s3, xmldsig, sii-dte]
 
+  # ---- POS platform repos (job 003-pos-platform-discovery). Created empty by the owner.
+  # Docs of record: docs/pos-platform/. Local environment: PostgreSQL in Docker + Liquibase.
+  # Round 6 (2026-12-03): Serverless Framework ^3.40.0 (frameworkVersion '3', nodejs22.x); Angular 21 catalogue
+  # console in web/ (change pos-master-catalogue-web). Packaging: pos-serverless-v3-alignment.
+  - name: cc-suit-maestra
+    path: CC_SUIT_MAESTRA
+    agent: cc-maestra-agent
+    kind: backend
+    stack: [node, typescript, serverless, 'serverless@3', aws-lambda, postgresql, liquibase, docker, jest, angular]
+
+  # Round 6: the lane app is Angular (+ Ionic/Capacitor). Unlike the three consoles it is not planned as a
+  # web/ folder; where the app lives in this repo is decided by its own Phase 2 change (open question).
+  - name: cc-suit-pos
+    path: CC_SUIT_POS
+    agent: cc-pos-agent
+    kind: frontend          # lane UI; also holds branch server and signing module client/server
+    stack: [angular, ionic, typescript, sqlite, node, docker, jest]
+
+  - name: cc-suit-mfl
+    path: CC_SUIT_MFL
+    agent: cc-mfl-agent
+    kind: backend        # also holds the Angular fiscal console under web/
+    stack: [node, typescript, express, docker, serverless@3, aws-lambda, postgresql, liquibase, jest, xmldsig, sii-dte, angular]
+
+  # ADMIN = platform administration for vendor support/sales staff (confirmed 2026-12-03).
+  # Round 6: Serverless Framework ^3.40.0; Angular 21 platform console in web/ (change pos-admin-console-web).
+  - name: cc-suit-admin
+    path: CC_SUIT_ADMIN
+    agent: cc-admin-agent
+    kind: backend
+    stack: [node, typescript, serverless, 'serverless@3', aws-lambda, postgresql, liquibase, docker, jest, angular]
+
+  # TENANT_ADMIN = customer-facing self-service console; owns the store registry (D-R1, confirmed 2026-12-03).
+  # Round 6: Node backend (jest, Serverless Framework ^3.40.0) at the repo root and an Angular 21 console in web/
+  # (Vitest, Tailwind v4; change pos-tenant-admin-console-web). The jest and vitest runners do not overlap.
+  - name: cc-suit-tenant-admin
+    path: CC_SUIT_TENANT_ADMIN
+    agent: cc-tenant-admin-agent
+    kind: frontend
+    stack: [angular, typescript, tailwindcss, vitest, node, serverless, 'serverless@3', aws-lambda, postgresql, liquibase, docker, jest]
+
 # --------------------------------------------------------------------------
 # Base branch per repo. Confirm with the user before the FIRST merge.
 # Never assume main — repos may use master, develop, release, qa, etc.
@@ -71,6 +112,11 @@ baseBranches:
   cc-frontend: master
   dte-ftn-sii: main
   dte-sii-bridge: main
+  cc-suit-maestra: main
+  cc-suit-pos: main
+  cc-suit-admin: main
+  cc-suit-tenant-admin: main
+  cc-suit-mfl: main
 
 # --------------------------------------------------------------------------
 # Cross-repo contracts.
@@ -83,7 +129,7 @@ sharedContracts:
   - name: dte-bridge-invocation
     type: lambda-invoke
     owners: [dte-sii-bridge]
-    consumers: []
+    consumers: [cc-suit-mfl]   # signing module (K8): envelope signed in the cloud, dispatch, status
 
   # Superseded by dte-sii-bridge once every document type has run in production
   # (openspec/changes/dte-sii-bridge-typescript, migration plan step 9).
@@ -91,6 +137,52 @@ sharedContracts:
     type: api
     owners: [dte-ftn-sii]
     consumers: []
+
+  # POS platform contracts (docs/pos-platform/02-technical-architecture.md, K1..K8).
+  - name: pos-tenant-lifecycle-and-entitlements   # K1
+    type: events
+    owners: [cc-suit-admin]
+    consumers: [cc-suit-maestra, cc-suit-pos, cc-suit-tenant-admin, cc-suit-mfl]
+  - name: pos-token-issuer-and-claims             # K2
+    type: api
+    owners: [cc-suit-admin]
+    consumers: [cc-suit-maestra, cc-suit-pos, cc-suit-tenant-admin, cc-suit-mfl]
+  - name: pos-store-events                        # K3
+    type: events
+    owners: [cc-suit-tenant-admin]    # store registry lives in tenant admin (D-R1 decided 2026-12-03)
+    consumers: [cc-suit-maestra, cc-suit-admin, cc-suit-pos]
+  - name: pos-terminal-events                     # K3 terminal events (created, changed, retired)
+    type: events
+    owners: [cc-suit-tenant-admin]
+    consumers: [cc-suit-pos, cc-suit-admin]
+  - name: pos-fleet-status                        # K9 heartbeat/socket, schema owned by tenant admin
+    type: socket-and-api
+    owners: [cc-suit-tenant-admin]
+    consumers: [cc-suit-pos]
+  - name: pos-fiscal-port                         # terminal <-> MFL signing API (E7)
+    type: api
+    owners: [cc-suit-mfl]
+    consumers: [cc-suit-pos]
+  - name: dte-signing-profile                     # signing library extracted from the bridge (M01)
+    type: library-copy
+    owners: [dte-sii-bridge]
+    consumers: [cc-suit-mfl]
+  - name: pos-sync-upload                         # terminal/branch -> cloud sales upload (E5)
+    type: api
+    owners: [cc-suit-pos]
+    consumers: [cc-suit-pos]
+  - name: pos-catalogue-and-price-feed            # K4 and K7
+    type: api
+    owners: [cc-suit-maestra]
+    consumers: [cc-suit-pos]
+  - name: pos-sale-events                         # K5
+    type: events
+    owners: [cc-suit-pos]
+    consumers: [cc-suit-maestra]
+  - name: pos-support-access-grants               # K6
+    type: signed-grant
+    owners: [cc-suit-admin]
+    consumers: [cc-suit-maestra, cc-suit-pos, cc-suit-tenant-admin]
 
 # --------------------------------------------------------------------------
 # Reviewer rules — injected into factory-security-reviewer and factory-ux-reviewer.

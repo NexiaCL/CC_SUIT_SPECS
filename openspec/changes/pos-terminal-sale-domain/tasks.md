@@ -1,0 +1,139 @@
+# Tasks: POS terminal sale domain (P01)
+
+Requirements live in `specs/*/spec.md`, rationale in `design.md`. Strict TDD: failing test, then code, then refactor. One small step at a time.
+Target repo `../CC_SUIT_POS`, agent `cc-pos-agent`, lane L1, wave 1. Reports go to `openspec/changes/pos-terminal-sale-domain/reports/` of the specs workspace.
+No Docker, no SQLite, no network: the tests run against `createInMemoryStore` of `@cc-suit/store-ports`. Jest runs with `--maxWorkers=2`. Tests that run `git` drop every `GIT_*` variable.
+Money and quantities are decimal strings everywhere. Every example number is recomputed in the test with `Decimal` from `@cc-suit/pos-domain`.
+
+## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
+
+- [ ] 0.1 Use the branch of lane L1 that the factory worktree provides; outside the factory create `feature/pos-terminal-sale-domain` from the wave 1 base. Do not create a second branch
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [ ] 0.3 Confirm the frozen inputs exist: `packages/store-ports` (E4, conformance green), `contracts/sync-v1/vectors/keys.json` (E5), `vendor/pos-domain`, `vendor/k4`, `vendor/fiscal-port` (E7 copy, with `test-signer`), the amended E4 members this change reads (`ReplicaCursorState.appliedSeq`, `OperatorSnapshot.roleDefinitions` only through the type of `RoleDefinition` used by tests) and the E5 fixture `saleKindValidator` with `SALE_BODY_KINDS`, `contracts/k5/sale-body-expectation.json` (owned by P13, the single source of the sale body paths; frozen input of task 6.3, if missing stop and report), and `apps/terminal` is not touched by this change. If `vendor/fiscal-port` is missing, stop and report: the totals check cannot be built
+
+## 1. Boundaries and shared types (no behaviour yet)
+
+- [ ] 1.1 Write failing tests: the four areas (`sale`, `checkout`, `idempotency`, `permissions`) import nothing from `node:*`, `window`, `document`, `fetch`, `setTimeout`, `Date.now`, `Math.random`; `@cc-suit/pos-domain/cost` is not imported; the static amount check of the spec scenario "No floating point" runs
+- [ ] 1.2 Create `SaleDomainError` (code, no body in `details`), `SALE_STATES`, `SaleBody`, `SaleLine`, `Approval`, `DocumentState` types (design D3, D4); make 1.1 pass
+- [ ] 1.3 Write failing test for `SALE_BODY_VERSION_UNSUPPORTED` (versions 2 and missing); implement `readSaleBody`
+
+## 2. State machine (specs/sale-state-machine)
+
+- [ ] 2.1 Write the failing exhaustive test of the 36 ordered pairs (9 succeed, 27 `ILLEGAL_TRANSITION`) and the six condition scenarios
+- [ ] 2.2 Implement `ALLOWED_TRANSITIONS`, `transitionSale`, `storeStatusOf`; make 2.1 pass
+- [ ] 2.3 Write failing test: a store round trip `DRAFT`, `SUSPENDED`, `DRAFT`, `TENDERING` keeps `status` equal to `storeStatusOf(body.state)` (uses `createDraft`, `updateDraft`, `suspend`, `resume`)
+- [ ] 2.4 Implement the thin store functions `startSale`, `saveSale`, `suspendSale`, `resumeSale`, `cancelSale` over `SaleRepository`; make 2.3 pass
+- [ ] 2.5 Write failing tests for `SALE_IMMUTABLE` on completed and cancelled sales (4 functions) and for the sequence after a cancelled draft (7 then 8); make pass
+- [ ] 2.6 Size test of a `MAX_LINES` cart (canonical JSON at most 262,144 bytes); if it fails, lower `MAX_LINES`, record the number in the report
+
+## 3. Catalogue reader (specs/catalogue-reader)
+
+- [ ] 3.1 Write failing test with the records of `vendor/k4/contracts/k4/fixtures/snapshot-page.json` loaded into `createInMemoryStore().repositories.replica` (counts: 2 price entries, 1 profile, 1 tax category, 1 tax rate, 1 presentation)
+- [ ] 3.2 Implement `createCatalogueCache` (paged read, mapping of K4 `data` fields to the library types, `profile()`, `masterVersion()` from `getCursorState().appliedSeq` as decimal text, or `"0"` when the cursor state is null; no reserved record); make 3.1 pass
+- [ ] 3.2a Write failing tests for `masterVersion()` (cursor state with `appliedSeq` 123 gives `"123"`, null cursor state gives `"0"`, spy shows no read of an entity type starting `REPLICA_`); make pass
+- [ ] 3.3 Write failing tests: barcode lookup with no repository call after build (spy counts 0), retired barcode, unknown code, empty replica gives `NO_PRICE`
+- [ ] 3.4 Implement `replicaPort()` and `pricingSnapshot()`; make pass
+- [ ] 3.5 Write the failing concurrency test (1,000 lookups during `refresh()`), implement the whole-map swap; make pass
+- [ ] 3.5a Write failing tests for `search` (accents and case, ranking order, retired and unsellable excluded, short query, limit 20 and 51, 100 two-token queries on the large catalogue under 50 ms with no repository call); implement the token index at build and refresh; make pass
+- [ ] 3.5b Write failing tests for `resolvePresentation` (butter equals the scanned line, unknown, retired and unsellable give null); implement; make pass
+- [ ] 3.6 Write the budget test (50,000 presentations, 60,000 barcodes, 100,000 price entries); make pass; record the elapsed time in the report
+
+## 4. Lines and stamps (specs/checkout-lines-and-stamps)
+
+- [ ] 4.1 Write failing tests for the butter case (3 packs, base quantity `"0.750000"`, gross 5,970, net 5,017, tax 953, stamps present) using a fixture catalogue built in the test
+- [ ] 4.2 Implement `addLineFromResolution` for FIXED presentations; make 4.1 pass
+- [ ] 4.3 Write failing tests for the weighted line (`"1.500"` kg, gross 3,735, net 3,139, tax 596), the scale-embedded code (`"0.640"`) and the three quantity errors plus the seven-decimals case
+- [ ] 4.4 Implement VARIABLE and scale-code handling and the error wrapping (library code kept); make 4.3 pass
+- [ ] 4.5 Write failing tests for `changeQuantity` and `voidLine` (totals after void 3,735 / 3,139 / 596, last line voided gives null totals, line numbers stable, `LINE_VOIDED`, `CART_FULL` at line 201)
+- [ ] 4.6 Implement `changeQuantity`, `voidLine`, `MAX_LINES`; make 4.5 pass
+- [ ] 4.7 Write failing tests for manual discount (10 percent on butter: 1,791.0000 / 5,373 / 4,515 / 858; worse than a promotion; survives quantity edit to 4 giving 7,164.0000; removal restores 1,990.0000; value bounds; `APPROVAL_REQUIRED`)
+- [ ] 4.8 Implement `applyManualDiscount` and `removeManualDiscount` with the synthetic override of design D5; make 4.7 pass
+- [ ] 4.9 Write failing test: a replica change between two edits re-stamps both lines and the body; implement the re-pricing rule; make pass
+- [ ] 4.9a Write failing tests for `buildSuspendSummary` (two lines, 41 lines gives null items, 40 lines at most 4,096 bytes, label cleaned) and `markSuspendPublished` (current and stale) and for `suspend.count` in the state machine; implement; make pass
+- [ ] 4.10 Refactor: one pricing helper used by add, change and discount; no duplicated rounding or conversion code
+
+## 5. Totals and the port check (specs/sale-totals-and-port-check)
+
+- [ ] 5.1 Write failing tests for `computeTotals` (9,705 / 8,156 / 1,549 for the two lines; zero active lines gives null)
+- [ ] 5.2 Implement `computeTotals`; make pass
+- [ ] 5.3 Write failing tests for `buildDocumentDraft` (two-line draft validates against the vendored `sign.request.schema.json`; voided line renumbering; document-level rounding allocation; `MIXED_TAX_MODES`; `REFERENCE_REQUIRED`)
+- [ ] 5.4 Implement `buildDocumentDraft` and the allocation function (isolated in its own file so the Chile plug-in can replace it); make pass
+- [ ] 5.5 Write failing tests for `verifyDocumentAgainstSale` (match through `createTestSigner().port.sign`, one unit off, numerically equal text, three differences, port `TOTALS_MISMATCH` path)
+- [ ] 5.6 Implement `verifyDocumentAgainstSale`; make pass
+- [ ] 5.7 Write the seeded generator `conformance/sale/baskets.mjs` with a test of determinism (same seed equal, other seed different)
+- [ ] 5.8 Write the failing 1,000-basket test (500 line-rounding profile, 500 document-rounding profile, expected sums recomputed with `Decimal`, five port equalities, test signer, comparison) and the mutant that rounds half-down (it must fail the test)
+- [ ] 5.9 Make 5.8 pass; record the elapsed time and the counts (1,000 match, 0 mismatch) in the report
+
+## 6. Keys, completion, recovery (specs/sale-idempotency-and-completion)
+
+- [ ] 6.1 Write failing tests for `saleKeyString` (80 and 81 characters, vectors of `keys.json`, bad parts) and `signingKeyOf` (alphabet, length 80 and 95, 10,000 distinct, never equal to a sale key, return differs from sale)
+- [ ] 6.2 Implement both functions; make pass
+- [ ] 6.3 Write failing tests for `buildSaleUploadBody` (paths and types of the two-line sale with a cash tender of 10,000, voided line moves to `voids`, stamps present, root member `kind` `SALE` and `RETURN` accepted by `saleKindValidator`, `REFUND` throws `UPLOAD_BODY_KIND_INVALID`; the frozen-input test: every path of `contracts/k5/sale-body-expectation.json` is present with its type in the body of a sale and of a return, including the return-only `reference.originalSaleKey.{terminalId,sequence,uuid}` and the root `kind`, `reference` is `null` for a sale; the file missing fails the test; a return body has positive line amounts and `total` and negative tender amounts); implement it; make pass
+- [ ] 6.3a Write failing tests for `completeSale` (happy path, fault at write 1, 2 and 3, completing twice, precondition failures, queue body equals the projection, size, tenders read in the same transaction)
+- [ ] 6.4 Implement `completeSale` in one `store.transaction`; make pass
+- [ ] 6.4a Write failing tests for `recordUploadedEvent` and `recordUnknownCodeScan` (key rule, fault at either write, three kinds consecutive, payload limits, absent `symbology` omitted from the payload, deterministic `eventId` idempotence and its collision case); implement (both the store form and the `...In(tx, ...)` form, and `deterministicEventId`); make pass
+- [ ] 6.5 Write the failing 200-completions test (200 pending entries, 200 distinct keys, chain verified) and make it pass
+- [ ] 6.6 Write failing tests for `recoverSequenceFloor` (40 to 57 gives next 58 and one event; mark 31 changes nothing; fault leaves the floor)
+- [ ] 6.7 Implement `recoverSequenceFloor`; make pass
+
+## 7. Permissions (specs/permission-evaluation)
+
+- [ ] 7.1 Write failing tests for the three decisions, union and maximum of roles, decimal boundary (`"20000"` and `"20000.01"`), the unknown and empty role cases, and `approval.grant` not approvable
+- [ ] 7.2 Implement `evaluatePermission` and the types; make pass
+- [ ] 7.3 Write failing tests for `DEFAULT_POLICY_TABLE` as the fail-closed default only (values, `isPlaceholder`, manager has all 15 permissions), for a tenant table passed in from `policyTableFrom`-shaped data (default not consulted, role `CASHIER` is `DENY UNKNOWN_ROLE` against the default) and the import-restriction test (no module imports the constant except through a function parameter)
+- [ ] 7.4 Implement the table and `recordApproval` (`APPROVAL_SELF`, `APPROVAL_PERMISSION_MISMATCH`); make pass
+
+## 7b. Context contracts (specs/terminal-context-contracts)
+
+- [ ] 7b.1 Write failing tests: each abstract class has the members of design D12, each default object satisfies its class shape (compile-time and run-time), `pos-core` has no `@angular` import, `UNAVAILABLE_FISCAL_GATEWAY.sign` returns `NO_INSTANCE` without calling anything
+- [ ] 7b.2 Implement `checkout/context.ts` with the five classes, the types `ReadSignal`, `OperatorView`, `StartBlockReason`, `ApprovalRequest` (in `permissions`) and the five defaults; make pass
+- [ ] 7b.3 Write the failing Vitest-free test with a minimal DI container stand-in: providing a class token with a value and injecting it optional resolves the value, and without a provider the default is used by the helper `orDefault(token, provided)`; implement the helper; make pass
+
+## 7c. Amount formatting (specs/amount-formatting, amendment A-14)
+
+- [ ] 7c.1 Write `conformance/sale/format-vectors.json` with the 24 value cases and 14 error cases of the spec, and the failing test that runs every case against `formatDecimal` and checks the counts and unique ids (do not implement yet)
+- [ ] 7c.2 Write failing tests for the rules: half away from zero with carry, negative zero without sign, padding, 4-digit grouping in both locales, integer part above 2^53, error codes with messages that do not echo the input
+- [ ] 7c.3 Implement `FormatDecimalError` and `formatDecimal` in `packages/pos-core/src/checkout/format.ts` with string arithmetic only; export both from `checkout/index.ts`; make 7c.1 and 7c.2 pass
+- [ ] 7c.4 Write the failing static test (no `Number(`, `parseFloat`, `toFixed`, `Intl`, `BigInt` in `format.ts`) and the barrel test (`formatDecimal` resolves from `@cc-suit/pos-core`, `src/index.ts` unchanged); make pass
+- [ ] 7c.5 Document in the report that P07 and P09 must run `format-vectors.json` against their own re-export (their parity tests) and that P09 does not own `payments/format.ts`
+
+## 8. Golden fixtures and conformance folder
+
+- [ ] 8.1 Write the failing test that the generator output equals the committed fixtures (`sale-completed-butter.json`, `sale-completed-weighted.json`, `sale-with-discount.json`, `sale-voided-line.json`)
+- [ ] 8.2 Implement the generator script in `conformance/sale/` and commit the fixtures; make pass
+- [ ] 8.3 Add a test that `conformance/sale/**` is not reachable from any `src/index.ts` (never bundled)
+- [ ] 8.4 Check the barrels: `packages/pos-core/src/index.ts` is unchanged (`git diff` shows only files inside the four areas, `checkout/format.ts` and `conformance/sale/` (including `format-vectors.json`))
+
+## 9. Review and Update Existing Unit Tests (MANDATORY)
+
+- [ ] 9.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
+- [ ] 9.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
+- [ ] 9.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+
+## 10. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
+
+- [ ] 10.1 Prepare: no database is used by this change; record that fact. The Docker slot script is not needed
+- [ ] 10.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/pos-core`; record passed, failed, skipped (0 skipped expected)
+- [ ] 10.3 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
+- [ ] 10.4 Verify the post-test state equals the baseline (no change under `vendor/**`, no leftover process); restore if not
+- [ ] 10.5 Create `openspec/changes/pos-terminal-sale-domain/reports/YYYY-MM-DD-step-10-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 9.2
+- [ ] 10.6 Mark this step complete only after the tests pass and the report exists
+
+## 11. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
+
+- [ ] 11.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The domain functions are in-process. No `curl` is run
+
+## 12. E2E Testing with Playwright MCP (N/A with reason)
+
+- [ ] 12.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6
+
+## 13. Update Technical Documentation (MANDATORY)
+
+- [ ] 13.1 Write `packages/pos-core/conformance/sale/README.md` (inside the owned path; the package `README.md` belongs to lane 0A): public functions of the four areas, error codes, the placeholder policy table, how to run the 1,000-basket test and regenerate the fixtures, and `formatDecimal` with its vector file
+- [ ] 13.2 Add the list of `SaleDomainError` codes to the report
+- [ ] 13.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+
+## 14. Lane gate
+
+- [ ] 14.1 `node scripts/check-lane-ownership.mjs L1 --base <wave base>` exits 0; paste its output in the report
+- [ ] 14.2 List in the report any contract, port or path this change needed that no S-1 contract or section 6 row provides (the "Still open" list of `design.md` section "Resolved by S-1 amendment, and findings for other changes", updated with what the build found)
