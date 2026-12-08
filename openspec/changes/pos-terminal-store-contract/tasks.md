@@ -9,51 +9,64 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane 0A that the factory worktree provides (E3 is already merged there); outside the factory create `feature/pos-terminal-store-contract` from the E3 branch. Do not create a second branch.
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
-- [ ] 0.3 Confirm `vendor/k4/src/feed/canonical.ts` exists (E3 copied it) and `tsconfig.paths.json` has the aliases `@cc-suit/store-ports`, `@cc-suit/device-ports`, `@cc-suit/store-sqlite`
+- [x] 0.1 Use the branch of lane 0A that the factory worktree provides (E3 is already merged there); outside the factory create `feature/pos-terminal-store-contract` from the E3 branch. Do not create a second branch.
+- [x] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [x] 0.3 Confirm `vendor/k4/src/feed/canonical.ts` exists (E3 copied it) and `tsconfig.paths.json` has the aliases `@cc-suit/store-ports`, `@cc-suit/device-ports`, `@cc-suit/store-sqlite`
+  - Build note (S4): `tsconfig.paths.json` has no alias for `@cc-suit/store-ports/fakes` (E3 shared file); the fakes entry is `packages/store-ports/src/fakes/index.ts`, imported by relative path until an alias is added.
 
 ## 1. device-ports base: types, errors, browser profile (no dependencies)
 
-- [ ] 1.1 Write failing tests in `packages/device-ports`: `parseIsoTimestamp` accepts only the UTC millisecond form; `DecimalString` and `Uuid` validators; `DevicePortError` has one of the 10 codes and serialises with the code and no body
-- [ ] 1.2 Implement `src/types.ts`, `src/errors.ts`, `src/index.ts`; add `tsconfig.browser.json` (`lib: ["ES2022"]`, `types: []`); make 1.1 pass and `tsc -p tsconfig.browser.json --noEmit` exit 0
-- [ ] 1.3 Write failing test for `containsCardData` with the 7 inputs of the guard-table scenario and `ref 4111 1111 1111 1111 ok`; implement (strip spaces and hyphens, digit runs of 13 to 19, Luhn); make pass
-- [ ] 1.4 Add a lint fixture test: `node:fs` import in `packages/device-ports/src` is rejected (rule in `eslint.boundaries.config.mjs` of E3, extend it for the two packages; this is lane 0A)
+- [x] 1.1 Write failing tests in `packages/device-ports`: `parseIsoTimestamp` accepts only the UTC millisecond form; `DecimalString` and `Uuid` validators; `DevicePortError` has one of the 10 codes and serialises with the code and no body
+  - Build note (S4): value types are plain `string` aliases (not branded) to keep call sites free of casts; the validators return the same text. `parseIsoTimestamp` and the other validators throw `InvalidArgumentError` (code `INVALID_ARGUMENT`), a class of device-ports that is not one of the 10 `DevicePortError` codes.
+- [x] 1.2 Implement `src/types.ts`, `src/errors.ts`, `src/index.ts`; add `tsconfig.browser.json` (`lib: ["ES2022"]`, `types: []`); make 1.1 pass and `tsc -p tsconfig.browser.json --noEmit` exit 0
+  - Build note (S4): jest does not type-check (`isolatedModules`), so the type-level tests (2.1, 4.1) are enforced by `npm run typecheck` (tsc over `src/**`).
+- [x] 1.3 Write failing test for `containsCardData` with the 7 inputs of the guard-table scenario and `ref 4111 1111 1111 1111 ok`; implement (strip spaces and hyphens, digit runs of 13 to 19, Luhn); make pass
+- [x] 1.4 Add a lint fixture test: `node:fs` import in `packages/device-ports/src` is rejected (rule in `eslint.boundaries.config.mjs` of E3, extend it for the two packages; this is lane 0A)
+  - Build note (S4): the rule is the `browserSafeBlock` of `eslint.boundaries.config.mjs` (node built-ins and `node:*`, `window`, `document`, `process`, `Buffer`, vendor, pos-core; device-ports also bans every `@cc-suit/*`); `*.test.ts` files are exempt.
 
 ## 2. device-ports: interfaces, fakes, scripted failures
 
-- [ ] 2.1 Write the type-level test for the 9 interfaces (the 8 of the first version and `HttpPort`; `KeyStorePort` has `getPublicKey` and `deleteKey`; global `fetch` is assignable to `HttpPort['fetch']`; export list, `dependencies` empty, no card property names in any exported declaration, `const n: number = weight.value` does not compile)
-- [ ] 2.2 Write the interfaces of design D8; make 2.1 pass
-- [ ] 2.3 Write the shared fake helper test (`failNext(code, count)`, `failOnCall(n, code)`) and implement `src/fakes/scripted-failures.ts`
-- [ ] 2.4 Printer: write failing contract tests (job recorded, bytes copied, scripted paper out, failure on call 3, status), implement `FakePrinter`
-- [ ] 2.5 Drawer: failing contract tests (count, scripted failure), implement `FakeDrawer`
-- [ ] 2.6 Scanner: failing contract tests (order and fan-out, unsubscribe, listener error isolated, dropped without listeners), implement `FakeScanner` with `emit(code)`
-- [ ] 2.7 Scale: failing contract tests (stable, unstable, timeout of 50 ms, decimal string), implement `FakeScale` with `setReading` and injected timer for the timeout (no real sleep beyond 50 ms)
-- [ ] 2.8 Payment terminal: failing contract tests (approved, declined, card text rejected, 64-character bound), implement `FakePaymentTerminal`
-- [ ] 2.9 Key store: failing contract tests (secret round trip with copies, signing key not exportable, signature verifies with WebCrypto ES256 and fails for altered data, JWK has exactly the 4 members and the signature is 64 bytes P1363, `jwkThumbprint` equals the RFC 7638 text, unknown alias, store down, `getPublicKey` returns the JWK or `null` for a missing alias and for a secret alias, `deleteKey` removes the signing key and is idempotent and leaves secrets alone, `getPublicKey` and `deleteKey` honour `failNext('KEY_STORE_UNAVAILABLE')`), implement `FakeKeyStore` over `globalThis.crypto.subtle` typed through a minimal local interface (no `any`)
-- [ ] 2.10 Secure random and clock: failing tests (seeded determinism, UUID v4 pattern, length bounds, clock advance by 1,500 ms), implement the two fakes
-- [ ] 2.11 HttpPort: failing contract tests (global `fetch` assignable, scripted response with case-insensitive header lookup and `json()`, `text()` and `arrayBuffer()` readers, responses served in order with a 503 resolving, scripted failure `failNext('TIMEOUT')` and `failOnCall(2, 'DEVICE_OFFLINE')`, aborted signal rejects and is not recorded, recorded request is a copy, no header value in error text), implement `FakeHttp` (`script`, `requests`) and the local `HttpRequestInit`, `HttpResponse` types
-- [ ] 2.12 Add `kind = 'FAKE'` to every fake and `isFake()` to the fakes entry point (`@cc-suit/device-ports/fakes`)
-- [ ] 2.13 Extract the 9 contract suites to `conformance/` (`runPrinterContract` ... `runClockContract`, `runHttpContract`); the fake tests now call them; add the 2 mutants (swallowing printer, always-stable scale) outside `src/` and the test that each fails at least 1 test
-- [ ] 2.14 Create `packages/device-ports/adapters/README.md` (change P22, lane L18, gates Q7 and PoC-4, contract rule) and the test that the folder holds only that file and no native dependency exists
-- [ ] 2.15 Refactor: remove duplicated scripted-failure code across fakes; run `typecheck`, `lint`, `test:unit` in the package
+- [x] 2.1 Write the type-level test for the 9 interfaces (the 8 of the first version and `HttpPort`; `KeyStorePort` has `getPublicKey` and `deleteKey`; global `fetch` is assignable to `HttpPort['fetch']`; export list, `dependencies` empty, no card property names in any exported declaration, `const n: number = weight.value` does not compile)
+  - Build note (S4): `AbortSignalLike` repeats the members of the DOM `AbortSignal`, with `onabort` typed `any` under one eslint-disable: only then is `fetch` assignable to `HttpPort['fetch']` and a real `AbortSignal` assignable to `HttpRequestInit.signal`.
+- [x] 2.2 Write the interfaces of design D8; make 2.1 pass
+- [x] 2.3 Write the shared fake helper test (`failNext(code, count)`, `failOnCall(n, code)`) and implement `src/fakes/scripted-failures.ts`
+- [x] 2.4 Printer: write failing contract tests (job recorded, bytes copied, scripted paper out, failure on call 3, status), implement `FakePrinter`
+- [x] 2.5 Drawer: failing contract tests (count, scripted failure), implement `FakeDrawer`
+- [x] 2.6 Scanner: failing contract tests (order and fan-out, unsubscribe, listener error isolated, dropped without listeners), implement `FakeScanner` with `emit(code)`
+- [x] 2.7 Scale: failing contract tests (stable, unstable, timeout of 50 ms, decimal string), implement `FakeScale` with `setReading` and injected timer for the timeout (no real sleep beyond 50 ms)
+- [x] 2.8 Payment terminal: failing contract tests (approved, declined, card text rejected, 64-character bound), implement `FakePaymentTerminal`
+  - Build note (S4): a `referenceText` of 65 characters rejects with `InvalidArgumentError` (`INVALID_ARGUMENT`); a call with nothing scripted rejects with `INJECTED_FAULT`.
+- [x] 2.9 Key store: failing contract tests (secret round trip with copies, signing key not exportable, signature verifies with WebCrypto ES256 and fails for altered data, JWK has exactly the 4 members and the signature is 64 bytes P1363, `jwkThumbprint` equals the RFC 7638 text, unknown alias, store down, `getPublicKey` returns the JWK or `null` for a missing alias and for a secret alias, `deleteKey` removes the signing key and is idempotent and leaves secrets alone, `getPublicKey` and `deleteKey` honour `failNext('KEY_STORE_UNAVAILABLE')`), implement `FakeKeyStore` over `globalThis.crypto.subtle` typed through a minimal local interface (no `any`)
+- [x] 2.10 Secure random and clock: failing tests (seeded determinism, UUID v4 pattern, length bounds, clock advance by 1,500 ms), implement the two fakes
+- [x] 2.11 HttpPort: failing contract tests (global `fetch` assignable, scripted response with case-insensitive header lookup and `json()`, `text()` and `arrayBuffer()` readers, responses served in order with a 503 resolving, scripted failure `failNext('TIMEOUT')` and `failOnCall(2, 'DEVICE_OFFLINE')`, aborted signal rejects and is not recorded, recorded request is a copy, no header value in error text), implement `FakeHttp` (`script`, `requests`) and the local `HttpRequestInit`, `HttpResponse` types
+  - Build note (S4): `FakeHttp` rejects an aborted signal with an `Error` named `AbortError`; a failed or aborted call is not recorded; the fourth call with nothing scripted rejects with `DevicePortError` `INJECTED_FAULT`.
+- [x] 2.12 Add `kind = 'FAKE'` to every fake and `isFake()` to the fakes entry point (`@cc-suit/device-ports/fakes`)
+- [x] 2.13 Extract the 9 contract suites to `conformance/` (`runPrinterContract` ... `runClockContract`, `runHttpContract`); the fake tests now call them; add the 2 mutants (swallowing printer, always-stable scale) outside `src/` and the test that each fails at least 1 test
+  - Build note (S4): the suites are exposed as case lists (`printerContractCases` ...) plus `runXContract`, so the mutant self-test runs them without Jest registration (`runContractCases`). The contract factories return the fake (they need its failure script); adapters of P22 extend the subject interfaces.
+- [x] 2.14 Create `packages/device-ports/adapters/README.md` (change P22, lane L18, gates Q7 and PoC-4, contract rule) and the test that the folder holds only that file and no native dependency exists
+- [x] 2.15 Refactor: remove duplicated scripted-failure code across fakes; run `typecheck`, `lint`, `test:unit` in the package
 
 ## 3. store-ports base: types, errors, areas, canonical JSON
 
-- [ ] 3.1 Write failing tests: `STORE_ERROR_CODES` has exactly 18 unique `UPPER_SNAKE_CASE` codes (including `UNSYNCED_DATA`); `StoreError.details` accepts strings and numbers up to 128 characters and rejects objects
-- [ ] 3.2 Implement `src/errors.ts` and `src/types.ts` (re-export the value types from `device-ports`); make pass
-- [ ] 3.3 Write failing test for `AREAS` (7 entries, exact ranges, no overlap); implement `src/areas.ts`
-- [ ] 3.4 Write failing test: `canonicalJson` equals `vendor/k4` `canonicalJson` for 20 sample objects (this test file is the only importer of the vendor copy); implement `src/canonical.ts`
-- [ ] 3.5 Write failing test for `Sha256Hex` default (known vector: SHA-256 of `abc` is `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`); implement `src/hash.ts` over `globalThis.crypto.subtle` with a local minimal interface
-- [ ] 3.6 Add `tsconfig.browser.json` for `store-ports` and the lint fixture for `node:*` imports; make `tsc` exit 0
+- [x] 3.1 Write failing tests: `STORE_ERROR_CODES` has exactly 18 unique `UPPER_SNAKE_CASE` codes (including `UNSYNCED_DATA`); `StoreError.details` accepts strings and numbers up to 128 characters and rejects objects
+  - Build note (S4): `StoreError` throws `TypeError` for a detail value that is not a finite number or a string, or longer than 128 characters.
+- [x] 3.2 Implement `src/errors.ts` and `src/types.ts` (re-export the value types from `device-ports`); make pass
+- [x] 3.3 Write failing test for `AREAS` (7 entries, exact ranges, no overlap); implement `src/areas.ts`
+- [x] 3.4 Write failing test: `canonicalJson` equals `vendor/k4` `canonicalJson` for 20 sample objects (this test file is the only importer of the vendor copy); implement `src/canonical.ts`
+- [x] 3.5 Write failing test for `Sha256Hex` default (known vector: SHA-256 of `abc` is `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`); implement `src/hash.ts` over `globalThis.crypto.subtle` with a local minimal interface
+- [x] 3.6 Add `tsconfig.browser.json` for `store-ports` and the lint fixture for `node:*` imports; make `tsc` exit 0
 
 ## 4. LocalStore interface, in-memory skeleton and the conformance harness
 
-- [ ] 4.1 Write the interfaces of design D2 and D3 (types only: `LocalStore`, `Repositories`, the 9 repository interfaces and their record types, `ReplicaCursorState.appliedSeq`, `RoleDefinition`, `FiscalJournalEntry` with `IN_DOUBT`, and `LocalStore.wipe`); write a compile-only test that an object literal typed as `LocalStore` needs all members
-- [ ] 4.2 Write failing conformance tests of block `transactions` (rollback leaves nothing, sequence not consumed by rollback, writers are serialised with 50 calls, nested transaction, reads see committed state, closed store, restart keeps data); they call `runStoreConformance` with a factory for `createInMemoryStore`
-- [ ] 4.3 Implement `createInMemoryStore` with the transaction engine only (copy-on-begin, FIFO queue, nested guard, close); repositories are added in groups 5 to 13; the blocks of repositories not yet implemented are registered but listed in a temporary skip list that group 14 must empty (the task 14.1 test fails while the list is not empty)
-- [ ] 4.4 Implement `FaultPlan` (`failOnWriteNumber`, `failOnCommit`, `reset`) with failing tests of the four fault scenarios first
-- [ ] 4.5 Write the failing harness tests: every id of `CONFORMANCE_TEST_IDS` registered exactly once, a deleted id is caught, shuffled order passes (seeds 1 and 2); implement `CONFORMANCE_TEST_IDS` and the id check
+- [x] 4.1 Write the interfaces of design D2 and D3 (types only: `LocalStore`, `Repositories`, the 9 repository interfaces and their record types, `ReplicaCursorState.appliedSeq`, `RoleDefinition`, `FiscalJournalEntry` with `IN_DOUBT`, and `LocalStore.wipe`); write a compile-only test that an object literal typed as `LocalStore` needs all members
+- [x] 4.2 Write failing conformance tests of block `transactions` (rollback leaves nothing, sequence not consumed by rollback, writers are serialised with 50 calls, nested transaction, reads see committed state, closed store, restart keeps data); they call `runStoreConformance` with a factory for `createInMemoryStore`
+  - Build note (S4): the nested-transaction guard has no async context in a browser-safe package: a `transaction` call made synchronously from inside `work` (before its first await) rejects with `NESTED_TRANSACTION`; calls from other callers queue. The suite makes the nested call as the first statement of `work`.
+- [x] 4.3 Implement `createInMemoryStore` with the transaction engine only (copy-on-begin, FIFO queue, nested guard, close); repositories are added in groups 5 to 13; the blocks of repositories not yet implemented are registered but listed in a temporary skip list that group 14 must empty (the task 14.1 test fails while the list is not empty)
+  - Build note (S4): `createInMemoryStore` returns `InMemoryStore` (a `LocalStore` plus `reopen()`); sale and till carry only what the `transactions` block needs, the other methods and repositories are placeholders that reject naming the task that implements them (`src/fakes/placeholder.ts`). `PENDING_BLOCKS` is the skip list; `pending-blocks.test.ts` uses `it.failing` and must become `it` in task 14.1. `READ_METHODS` in `src/fakes/registry.ts` must list every read method of each repository.
+- [x] 4.4 Implement `FaultPlan` (`failOnWriteNumber`, `failOnCommit`, `reset`) with failing tests of the four fault scenarios first
+  - Build note (S4): `StoreHooks` gains `faults: FaultPlan` (additive to D7): the scenarios of the repository blocks need fault injection through the store under test.
+- [x] 4.5 Write the failing harness tests: every id of `CONFORMANCE_TEST_IDS` registered exactly once, a deleted id is caught, shuffled order passes (seeds 1 and 2); implement `CONFORMANCE_TEST_IDS` and the id check
+  - Build note (S4): `conformance/ids.ts` is a literal list that each later section extends with the ids of its block; the conformance entry references the Jest and Node declarations by path so the E3 alias check (`types: []`) still compiles.
 
 ## 5. ReplicaRepository
 
