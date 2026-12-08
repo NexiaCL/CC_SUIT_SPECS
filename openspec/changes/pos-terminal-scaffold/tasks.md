@@ -8,41 +8,41 @@ Frozen inputs are read only: the sibling repositories, and (by name) changes `po
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the feature branch the factory worktree provides (`factory/027-0A`); outside the factory create `feature/pos-terminal-scaffold` from `main` of `../CC_SUIT_POS`. Do not create a second branch.
-- [ ] 0.2 Verify `git branch --show-current` and a clean `git status`
-- [ ] 0.3 Confirm the siblings are present and on `main`: `../CC_SUIT_MAESTRA`, `../CC_SUIT_ADMIN`, `../CC_SUIT_TENANT_ADMIN` (record the three commit ids in `docs/dev-environment.md` later, task 11.3). `../CC_SUIT_MFL` is not required in this change.
-- [ ] 0.4 Run `docker ps` and confirm no container of another POS lane runs; confirm ports 55435, 56435, 4203 and 3300 to 3303 are free (`nc -z 127.0.0.1 <port>` fails). The script `check-ports-free.mjs` does this from task 4.5 on.
+- [x] 0.1 Use the feature branch the factory worktree provides (`factory/027-0A`); outside the factory create `feature/pos-terminal-scaffold` from `main` of `../CC_SUIT_POS`. Do not create a second branch.
+- [x] 0.2 Verify `git branch --show-current` and a clean `git status`
+- [x] 0.3 Confirm the siblings are present and on `main`: `../CC_SUIT_MAESTRA`, `../CC_SUIT_ADMIN`, `../CC_SUIT_TENANT_ADMIN` (record the three commit ids in `docs/dev-environment.md` later, task 11.3). `../CC_SUIT_MFL` is not required in this change.
+- [x] 0.4 Run `docker ps` and confirm no container of another POS lane runs; confirm ports 55435, 56435, 4203 and 3300 to 3303 are free (`nc -z 127.0.0.1 <port>` fails). The script `check-ports-free.mjs` does this from task 4.5 on.
 
 ## 1. Root manifest, strictness and fixed scripts
 
-- [ ] 1.1 Write failing test `tests/scaffold/workspaces.test.ts`: `npm query .workspace` lists exactly the 14 workspaces of the spec; a temporary 15th workspace needs no root edit
-- [ ] 1.2 Write failing test `tests/scaffold/scripts.test.ts`: the 27 script names exist and are non-empty
-- [ ] 1.3 Write failing test `tests/scaffold/strictness.test.ts`: TS7006 on implicit any; unchecked index access is an error
-- [ ] 1.4 Write `package.json` (private, workspaces globs, `engines`, `packageManager npm@10.9.x`), `.nvmrc` (copy of `../CC_SUIT_MAESTRA/.nvmrc`), `.gitignore` (`node_modules`, `dist*`, `coverage`, `.env`, `apps/terminal/dist`), `.env.example` skeleton (filled in task 4.2); make 1.1 to 1.3 pass
-- [ ] 1.5 Write failing test for the Node-major guard (`scripts/check-node-major.mjs` is not in the shared set: copy it and its test from `../CC_SUIT_MAESTRA`; it exits 1 naming 22 under Node major 18); wire it as the first step of `verify`
-- [ ] 1.6 Refactor: remove duplication between root and workspace configs; run `typecheck`, `lint`, `test:unit`
+- [x] 1.1 Write failing test `tests/scaffold/workspaces.test.ts`: `npm query .workspace` lists exactly the 14 workspaces of the spec; a temporary 15th workspace needs no root edit
+- [x] 1.2 Write failing test `tests/scaffold/scripts.test.ts`: the 27 script names exist and are non-empty
+- [x] 1.3 Write failing test `tests/scaffold/strictness.test.ts`: TS7006 on implicit any; unchecked index access is an error
+- [x] 1.4 Write `package.json` (private, workspaces globs, `engines`, `packageManager npm@10.9.x`), `.nvmrc` (copy of `../CC_SUIT_MAESTRA/.nvmrc`), `.gitignore` (`node_modules`, `dist*`, `coverage`, `.env`, `apps/terminal/dist`), `.env.example` skeleton (filled in task 4.2); make 1.1 to 1.3 pass
+- [x] 1.5 Write failing test for the Node-major guard (`scripts/check-node-major.mjs` is not in the shared set: copy it and its test from `../CC_SUIT_MAESTRA`; it exits 1 naming 22 under Node major 18); wire it as the first step of `verify`
+- [x] 1.6 Refactor: remove duplication between root and workspace configs; run `typecheck`, `lint`, `test:unit`
 
 ## 2. Shared files, hooks and secret scan
 
-- [ ] 2.1 Write failing test `tests/scaffold/shared-files.test.ts`: every file of the shared set (`test-support/tenant-isolation/**`, `scripts/check-commit-msg.mjs`, `check-secrets.sh`, `check-changelog.mjs`, `tsconfig.base.json`, `eslint.config.mjs`, `jest.config.base.cjs`, `.githooks/*`) exists and `bash scripts/check-shared-drift.sh ../CC_SUIT_MAESTRA ../CC_SUIT_ADMIN ../CC_SUIT_TENANT_ADMIN` exits 0 and prints `identical to` 3 times
-- [ ] 2.2 Copy the shared set byte-identical from `../CC_SUIT_MAESTRA` (use `cp -p`, never an editor); copy `scripts/check-shared-drift.sh`; run `bash scripts/check-shared-drift.sh --write`; make 2.1 pass
-- [ ] 2.3 Write failing tests: a changed byte in `tsconfig.base.json` is reported (exit 1, file named); a missing sibling is a warning and exit 0
-- [ ] 2.4 Write failing hook test (temporary git repository, `GIT_*` dropped): a staged failing unit test makes the pre-commit refuse; `npm run prepare` sets `core.hooksPath` to `.githooks` (copy `scripts/install-hooks.mjs`)
-- [ ] 2.5 Write failing secret-scan tests with fixtures built at run time (AWS key shape, PEM header; clean tree); the shared script already passes them, so this task proves the copy works in POS; wire `check:secrets` into `verify` and `.githooks/pre-commit`
+- [x] 2.1 Write failing test `tests/scaffold/shared-files.test.ts`: every file of the shared set (`test-support/tenant-isolation/**`, `scripts/check-commit-msg.mjs`, `check-secrets.sh`, `check-changelog.mjs`, `tsconfig.base.json`, `eslint.config.mjs`, `jest.config.base.cjs`, `.githooks/*`) exists and `bash scripts/check-shared-drift.sh ../CC_SUIT_MAESTRA ../CC_SUIT_ADMIN ../CC_SUIT_TENANT_ADMIN` exits 0 and prints `identical to` 3 times
+- [x] 2.2 Copy the shared set byte-identical from `../CC_SUIT_MAESTRA` (use `cp -p`, never an editor); copy `scripts/check-shared-drift.sh`; run `bash scripts/check-shared-drift.sh --write`; make 2.1 pass
+- [x] 2.3 Write failing tests: a changed byte in `tsconfig.base.json` is reported (exit 1, file named); a missing sibling is a warning and exit 0
+- [x] 2.4 Write failing hook test (temporary git repository, `GIT_*` dropped): a staged failing unit test makes the pre-commit refuse; `npm run prepare` sets `core.hooksPath` to `.githooks` (copy `scripts/install-hooks.mjs`)
+- [x] 2.5 Write failing secret-scan tests with fixtures built at run time (AWS key shape, PEM header; clean tree); the shared script already passes them, so this task proves the copy works in POS; wire `check:secrets` into `verify` and `.githooks/pre-commit`
 
 ## 3. Stubs, aliases and pos-core areas
 
-- [ ] 3.1 Write failing test `tests/scaffold/stubs.test.ts`: each of the 13 package and service workspaces has `package.json` named `@cc-suit/<dir>`, `tsconfig.json`, `README.md`, `src/index.ts`; backend workspaces have `jest.config.cjs`; services have `.env.example`
-- [ ] 3.2 Write failing test `tests/scaffold/paths.test.ts`: every alias of `tsconfig.paths.json` resolves to an existing `src/index.ts` (vendor aliases resolve once group 7 is done)
-- [ ] 3.2a Extend the paths test: the 4 conformance and fakes subpath aliases (`@cc-suit/sync-core/conformance`, `@cc-suit/store-ports/conformance`, `@cc-suit/device-ports/conformance`, `@cc-suit/device-ports/fakes`) resolve to existing stub files and a fixture importing all four type-checks
-- [ ] 3.3 Generate the 13 stubs with a throwaway script (do not commit the script), write `tsconfig.paths.json` (with the 4 subpath aliases and their `export {}` stub targets) and `tsconfig.json` files extending `tsconfig.base.json` and `tsconfig.paths.json`; make 3.1, 3.2 and 3.2a pass
-- [ ] 3.4 Write failing test `packages/pos-core/src/index.test.ts`: the root barrel has 11 `export * from` lines and a probe export added to `sale/index.ts` is importable from `@cc-suit/pos-core` without editing the root barrel
-- [ ] 3.5 Create the 11 area folders and the root barrel; make 3.4 pass
-- [ ] 3.6 Add one stub test per backend workspace (imports its barrel) so `test:unit` runs at least 1 test in each
-- [ ] 3.7 Write failing test that `jest` scripts carry `--maxWorkers=2` (and `--runInBand` for database scripts); implement the root `test:unit` as `npm run test:unit --workspaces --if-present -- --maxWorkers=2`
-- [ ] 3.8 Install the known dependencies listed in design D1, including `@noble/hashes` in `apps/terminal` and `packages/pos-core` and `jose` in `services/branch-server` and `services/sync` (A-22; failing test of the `dependencies` first) (record exact resolved versions in `docs/dev-environment.md`); run `npm install` once at the root and commit the lockfile (this lane is allowed to)
-- [ ] 3.9 Write failing test `npm ci --dry-run` exits 0 with no lockfile change; make it pass
-- [ ] 3.10 Refactor: share one `jest.config.cjs` helper between workspaces if more than 3 files repeat the same 8 lines (pattern detection); run `typecheck`, `lint`, `test:unit`
+- [x] 3.1 Write failing test `tests/scaffold/stubs.test.ts`: each of the 13 package and service workspaces has `package.json` named `@cc-suit/<dir>`, `tsconfig.json`, `README.md`, `src/index.ts`; backend workspaces have `jest.config.cjs`; services have `.env.example`
+- [x] 3.2 Write failing test `tests/scaffold/paths.test.ts`: every alias of `tsconfig.paths.json` resolves to an existing `src/index.ts` (vendor aliases resolve once group 7 is done)
+- [x] 3.2a Extend the paths test: the 4 conformance and fakes subpath aliases (`@cc-suit/sync-core/conformance`, `@cc-suit/store-ports/conformance`, `@cc-suit/device-ports/conformance`, `@cc-suit/device-ports/fakes`) resolve to existing stub files and a fixture importing all four type-checks
+- [x] 3.3 Generate the 13 stubs with a throwaway script (do not commit the script), write `tsconfig.paths.json` (with the 4 subpath aliases and their `export {}` stub targets) and `tsconfig.json` files extending `tsconfig.base.json` and `tsconfig.paths.json`; make 3.1, 3.2 and 3.2a pass
+- [x] 3.4 Write failing test `packages/pos-core/src/index.test.ts`: the root barrel has 11 `export * from` lines and a probe export added to `sale/index.ts` is importable from `@cc-suit/pos-core` without editing the root barrel
+- [x] 3.5 Create the 11 area folders and the root barrel; make 3.4 pass
+- [x] 3.6 Add one stub test per backend workspace (imports its barrel) so `test:unit` runs at least 1 test in each
+- [x] 3.7 Write failing test that `jest` scripts carry `--maxWorkers=2` (and `--runInBand` for database scripts); implement the root `test:unit` as `npm run test:unit --workspaces --if-present -- --maxWorkers=2`
+- [x] 3.8 Install the known dependencies listed in design D1, including `@noble/hashes` in `apps/terminal` and `packages/pos-core` and `jose` in `services/branch-server` and `services/sync` (A-22; failing test of the `dependencies` first) (record exact resolved versions in `docs/dev-environment.md`); run `npm install` once at the root and commit the lockfile (this lane is allowed to)
+- [x] 3.9 Write failing test `npm ci --dry-run` exits 0 with no lockfile change; make it pass
+- [x] 3.10 Refactor: share one `jest.config.cjs` helper between workspaces if more than 3 files repeat the same 8 lines (pattern detection); run `typecheck`, `lint`, `test:unit`
 
 ## 4. Docker environment, ports, project name and slots
 

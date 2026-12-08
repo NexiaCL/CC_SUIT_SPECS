@@ -9,40 +9,40 @@ Key hygiene: no certificate, private key, CAF or `.env` is committed. Test helpe
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the feature branch the factory worktree provides (`factory/027-0B`); outside the factory create `feature/pos-mfl-scaffold` from `main` of `../CC_SUIT_MFL`. Do not create a second branch.
-- [ ] 0.2 Verify `git branch --show-current` and a clean `git status`
-- [ ] 0.3 Confirm the siblings are present and on `main`: `../CC_SUIT_MAESTRA`, `../CC_SUIT_ADMIN`, `../CC_SUIT_TENANT_ADMIN` (record the three commit ids for `docs/dev-environment.md`, task 12.3). `../CC_SUIT_POS` is optional (slot script identity, task 5.4)
-- [ ] 0.4 Run `docker ps` and confirm no container of another MFL lane runs; confirm ports 55436, 56436, 3400 to 3403 and 4204 are free (`nc -z 127.0.0.1 <port>` fails). `check-ports-free.mjs` does this from task 5.5 on
+- [x] 0.1 Use the feature branch the factory worktree provides (`factory/027-0B`); outside the factory create `feature/pos-mfl-scaffold` from `main` of `../CC_SUIT_MFL`. Do not create a second branch.
+- [x] 0.2 Verify `git branch --show-current` and a clean `git status`
+- [x] 0.3 Confirm the siblings are present and on `main`: `../CC_SUIT_MAESTRA`, `../CC_SUIT_ADMIN`, `../CC_SUIT_TENANT_ADMIN` (record the three commit ids for `docs/dev-environment.md`, task 12.3). `../CC_SUIT_POS` is optional (slot script identity, task 5.4)
+- [x] 0.4 Run `docker ps` and confirm no container of another MFL lane runs; confirm ports 55436, 56436, 3400 to 3403 and 4204 are free (`nc -z 127.0.0.1 <port>` fails). `check-ports-free.mjs` does this from task 5.5 on
 
 ## 1. Root manifest, strictness and fixed scripts
 
-- [ ] 1.1 Write failing test `tests/scaffold/workspaces.test.ts`: `npm query .workspace` lists exactly the 11 workspaces of the spec; a temporary 12th workspace needs no root edit; no result starts with `web`
-- [ ] 1.2 Write failing test `tests/scaffold/scripts.test.ts`: the 29 script names exist and are non-empty
-- [ ] 1.3 Write failing test `tests/scaffold/strictness.test.ts`: TS7006 on implicit any; unchecked index access is an error
-- [ ] 1.4 Write `package.json` (private, workspaces `packages/*` and `services/*`, `engines`, `packageManager npm@10.9.x`), `.nvmrc` (copy of `../CC_SUIT_MAESTRA/.nvmrc`), `.gitignore` (`node_modules`, `dist*`, `coverage`, `.env`, `web/dist`, `web/node_modules`), `.env.example` skeleton (filled in task 5.2); make 1.1 to 1.3 pass
-- [ ] 1.5 Write failing test for the Node-major guard (`scripts/check-node-major.mjs` is not in the shared set: copy it and its test from `../CC_SUIT_MAESTRA`; it exits 1 naming 22 under Node major 18); wire it as the first step of `verify`
-- [ ] 1.6 Refactor: remove duplication between root and workspace configs; run `typecheck`, `lint`, `test:unit`
+- [x] 1.1 Write failing test `tests/scaffold/workspaces.test.ts`: `npm query .workspace` lists exactly the 11 workspaces of the spec; a temporary 12th workspace needs no root edit; no result starts with `web`
+- [x] 1.2 Write failing test `tests/scaffold/scripts.test.ts`: the 29 script names exist and are non-empty
+- [x] 1.3 Write failing test `tests/scaffold/strictness.test.ts`: TS7006 on implicit any; unchecked index access is an error
+- [x] 1.4 Write `package.json` (private, workspaces `packages/*` and `services/*`, `engines`, `packageManager npm@10.9.x`), `.nvmrc` (copy of `../CC_SUIT_MAESTRA/.nvmrc`), `.gitignore` (`node_modules`, `dist*`, `coverage`, `.env`, `web/dist`, `web/node_modules`), `.env.example` skeleton (filled in task 5.2); make 1.1 to 1.3 pass
+- [x] 1.5 Write failing test for the Node-major guard (`scripts/check-node-major.mjs` is not in the shared set: copy it and its test from `../CC_SUIT_MAESTRA`; it exits 1 naming 22 under Node major 18); wire it as the first step of `verify`
+- [x] 1.6 Refactor: remove duplication between root and workspace configs; run `typecheck`, `lint`, `test:unit`
 
 ## 2. Shared files, hooks and secret scan
 
-- [ ] 2.1 Write failing test `tests/scaffold/shared-files.test.ts`: every file of the shared set (`test-support/tenant-isolation/**`, `scripts/check-commit-msg.mjs`, `check-secrets.sh`, `check-changelog.mjs`, `tsconfig.base.json`, `eslint.config.mjs`, `jest.config.base.cjs`, `.githooks/*`) exists and `bash scripts/check-shared-drift.sh ../CC_SUIT_MAESTRA ../CC_SUIT_ADMIN ../CC_SUIT_TENANT_ADMIN` exits 0 and prints `identical to` 3 times; the `check:shared-drift` script passes exactly those three paths
-- [ ] 2.2 Copy the shared set byte-identical from `../CC_SUIT_MAESTRA` (use `cp -p`, never an editor); copy `scripts/check-shared-drift.sh`; run `bash scripts/check-shared-drift.sh --write`; make 2.1 pass
-- [ ] 2.3 Write failing tests: a changed byte in `tsconfig.base.json` is reported (exit 1, file named); a missing sibling is a warning and exit 0
-- [ ] 2.4 Write failing hook test (temporary git repository, `GIT_*` dropped): a staged failing unit test makes the pre-commit refuse; `npm run prepare` sets `core.hooksPath` to `.githooks` (copy `scripts/install-hooks.mjs`)
-- [ ] 2.5 Write failing secret-scan tests with fixtures built at run time (AWS key shape, PEM header; clean tree); the shared script already passes them, so this task proves the copy works in MFL; wire `check:secrets` into `verify` and `.githooks/pre-commit`
+- [x] 2.1 Write failing test `tests/scaffold/shared-files.test.ts`: every file of the shared set (`test-support/tenant-isolation/**`, `scripts/check-commit-msg.mjs`, `check-secrets.sh`, `check-changelog.mjs`, `tsconfig.base.json`, `eslint.config.mjs`, `jest.config.base.cjs`, `.githooks/*`) exists and `bash scripts/check-shared-drift.sh ../CC_SUIT_MAESTRA ../CC_SUIT_ADMIN ../CC_SUIT_TENANT_ADMIN` exits 0 and prints `identical to` 3 times; the `check:shared-drift` script is `bash scripts/check-shared-drift.sh` with no argument (its default siblings are exactly those three paths; `check-secrets.sh` rejects `../` in `package.json`)
+- [x] 2.2 Copy the shared set byte-identical from `../CC_SUIT_MAESTRA` (use `cp -p`, never an editor); copy `scripts/check-shared-drift.sh`; run `bash scripts/check-shared-drift.sh --write`; make 2.1 pass
+- [x] 2.3 Write failing tests: a changed byte in `tsconfig.base.json` is reported (exit 1, file named); a missing sibling is a warning and exit 0
+- [x] 2.4 Write failing hook test (temporary git repository, `GIT_*` dropped): a staged failing unit test makes the pre-commit refuse; `npm run prepare` sets `core.hooksPath` to `.githooks` (copy `scripts/install-hooks.mjs`)
+- [x] 2.5 Write failing secret-scan tests with fixtures built at run time (AWS key shape, PEM header; clean tree); the shared script already passes them, so this task proves the copy works in MFL; wire `check:secrets` into `verify` and `.githooks/pre-commit`
 
 ## 3. Stubs, aliases and mfl-core areas
 
-- [ ] 3.1 Write failing test `tests/scaffold/stubs.test.ts`: each of the 11 workspaces has `package.json` with the name of design D1 (`@cc-suit/<dir>`, and `@cc-suit/mfl-signing-cl` for `signing-cl`), `tsconfig.json`, `jest.config.cjs`, `README.md`, `src/index.ts`; services have `.env.example` and `openapi/.gitkeep`
-- [ ] 3.2 Write failing test `tests/scaffold/paths.test.ts`: every alias of `tsconfig.paths.json` resolves to an existing `src/index.ts`; no vendor alias exists
-- [ ] 3.3 Generate the 11 stubs with a throwaway script (do not commit the script), write `tsconfig.paths.json` and `tsconfig.json` files extending `tsconfig.base.json` and `tsconfig.paths.json`; make 3.1 and 3.2 pass
-- [ ] 3.4 Write failing test `packages/mfl-core/src/index.test.ts`: the root barrel has 7 `export * from` lines and a probe export added to `engine/index.ts` is importable from `@cc-suit/mfl-core` without editing the root barrel
-- [ ] 3.5 Create the 7 area folders (the `ports` folder content is group 4) and the root barrel; make 3.4 pass
-- [ ] 3.6 Add one stub test per workspace (imports its barrel) so `test:unit` runs at least 1 test in each
-- [ ] 3.7 Write failing test that `jest` scripts carry `--maxWorkers=2` (and `--runInBand` for database scripts); implement the root `test:unit` as `npm run test:unit --workspaces --if-present -- --maxWorkers=2`
-- [ ] 3.8 Install the known dependencies (same versions as `../CC_SUIT_MAESTRA/package.json` for jest, ts-jest, typescript, eslint, ajv, ajv-formats, yaml; `express ^5`, `@types/express ^5`, `supertest ^7`, `serverless ^3.40.0`, `@apidevtools/swagger-parser ^13`, `picomatch`); record exact resolved versions in `docs/dev-environment.md` (task 12.3); run `npm install` once at the root and commit the lockfile (this lane is allowed to)
-- [ ] 3.9 Write failing test `npm ci --dry-run` exits 0 with no lockfile change at the root and in `web/`; make it pass (the `web/` part waits for group 10)
-- [ ] 3.10 Refactor: share one `jest.config.cjs` helper between workspaces if more than 3 files repeat the same 8 lines; run `typecheck`, `lint`, `test:unit`
+- [x] 3.1 Write failing test `tests/scaffold/stubs.test.ts`: each of the 11 workspaces has `package.json` with the name of design D1 (`@cc-suit/<dir>`, and `@cc-suit/mfl-signing-cl` for `signing-cl`), `tsconfig.json`, `jest.config.cjs`, `README.md`, `src/index.ts`; services have `.env.example` and `openapi/.gitkeep`
+- [x] 3.2 Write failing test `tests/scaffold/paths.test.ts`: every alias of `tsconfig.paths.json` resolves to an existing `src/index.ts`; no vendor alias exists
+- [x] 3.3 Generate the 11 stubs with a throwaway script (do not commit the script), write `tsconfig.paths.json` and `tsconfig.json` files extending `tsconfig.base.json` and `tsconfig.paths.json`; make 3.1 and 3.2 pass
+- [x] 3.4 Write failing test `packages/mfl-core/src/index.test.ts`: the root barrel has 7 `export * from` lines and a probe export added to `engine/index.ts` is importable from `@cc-suit/mfl-core` without editing the root barrel
+- [x] 3.5 Create the 7 area folders (the `ports` folder content is group 4) and the root barrel; make 3.4 pass
+- [x] 3.6 Add one stub test per workspace (imports its barrel) so `test:unit` runs at least 1 test in each
+- [x] 3.7 Write failing test that `jest` scripts carry `--maxWorkers=2` (and `--runInBand` for database scripts); implement the root `test:unit` as `npm run test:unit --workspaces --if-present -- --maxWorkers=2`
+- [x] 3.8 Install the known dependencies (same versions as `../CC_SUIT_MAESTRA/package.json` for jest, ts-jest, typescript, eslint, ajv, ajv-formats, yaml; `express ^5`, `@types/express ^5`, `supertest ^7`, `serverless ^3.40.0`, `@apidevtools/swagger-parser ^13`, `picomatch`); record exact resolved versions in `docs/dev-environment.md` (task 12.3); run `npm install` once at the root and commit the lockfile (this lane is allowed to)
+- [x] 3.9 Write failing test `npm ci --dry-run` exits 0 with no lockfile change at the root and in `web/`; make it pass (the `web/` part waits for group 10)
+- [x] 3.10 Refactor: share one `jest.config.cjs` helper between workspaces if more than 3 files repeat the same 8 lines; run `typecheck`, `lint`, `test:unit`
 
 ## 4. Instance ports, fakes and the SigningStore conformance suite
 

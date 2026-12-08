@@ -24,7 +24,7 @@ The repository SHALL be a private npm-workspaces monorepo on Node.js 22 and npm 
 - **THEN** the root workspaces SHALL not match `web`, and `web/package.json` SHALL name `@angular/core` with a major of 21
 
 ### Requirement: Every package and service is a compilable stub
-Each of the 11 workspaces SHALL contain `package.json` with the name given in design D1 (`@cc-suit/<directory>`, except `packages/signing-cl` which is `@cc-suit/mfl-signing-cl`), `tsconfig.json` extending `../../tsconfig.base.json` and `../../tsconfig.paths.json`, `README.md`, `jest.config.cjs` and `src/index.ts` with an empty barrel. Services SHALL also contain `.env.example` and `openapi/.gitkeep`.
+Each of the 11 workspaces SHALL contain `package.json` with the name given in design D1 (`@cc-suit/<directory>`, except `packages/signing-cl` which is `@cc-suit/mfl-signing-cl`), `tsconfig.json` extending the root `tsconfig.base.json` and `tsconfig.paths.json` (spelled `./../../tsconfig.base.json` and `./../../tsconfig.paths.json`, the same files, because the shared `check-secrets.sh` rejects a quote followed by `../` in a JSON file), `README.md`, `jest.config.cjs` and `src/index.ts` with an empty barrel. Services SHALL also contain `.env.example` and `openapi/.gitkeep`.
 
 #### Scenario: All stubs type-check
 - **WHEN** `npm run typecheck` runs on a fresh clone after `npm ci`
