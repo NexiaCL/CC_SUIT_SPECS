@@ -81,16 +81,16 @@ Key hygiene: no certificate, private key, CAF or `.env` is committed. Test helpe
 
 ## 6. Local instance (Express, Docker image)
 
-- [ ] 6.1 Write failing unit tests for `services/local-instance/src/config.ts` (defaults 3401 and `127.0.0.1`, invalid `abc`, `70000`, `0`, frozen result, message names only `LOCAL_INSTANCE_PORT`)
-- [ ] 6.2 Implement the loader; make 6.1 pass
-- [ ] 6.3 Write failing tests with `supertest`: `GET /healthz` 200 `{"status":"ok"}` with no version or tenant data, unknown route 404 JSON without a stack
-- [ ] 6.4 Implement `src/server.ts`, `src/main.ts`, `src/routes/health.ts`; make 6.3 pass
-- [ ] 6.5 Write failing tests for `src/http/express-adapter.ts` (status, headers, body mapped; rejection gives 500 `{"error":"INTERNAL"}`; body never logged at `debug`); implement; make pass
-- [ ] 6.6 Write failing tests for the extension composition (task 7.4 shares the fixtures): a probe registrar in `extensions/standby/index.ts` mounts `GET /probe` with `server.ts` byte-identical; order `standby`, `registry-client`, `provisioning`; a capability added by a registrar is on the host
-- [ ] 6.7 Implement `src/extensions/{standby,registry-client,provisioning}/index.ts` (empty registrars) and `src/extensions/index.ts` with `registerExtensions`; wire the host into `server.ts`; make 6.6 pass
-- [ ] 6.8 Write failing script test for `scripts/check-image.sh` (called by `check:image`): first `check-ports-free.mjs LOCAL_INSTANCE_PORT`, builds the image, runs it on `127.0.0.1:${LOCAL_INSTANCE_PORT:-3401}:3401`, waits up to 30 s for 200, checks `id -u` is 10001, scans layers and files with `scripts/lib/scan-artifacts.mjs` (task 9.6), removes container and image, runs through the slot script
-- [ ] 6.9 Write `Dockerfile` (multi-stage, non-root user 10001, `HEALTHCHECK`, `EXPOSE 3401`) and `.dockerignore`; choose and record the Node 22 Alpine tag of the `.nvmrc` minor (OQ-E6-8); make `check:image` pass
-- [ ] 6.10 Run `check:image` twice in a row and confirm `docker ps -a` and `docker images` show no leftovers
+- [x] 6.1 Write failing unit tests for `services/local-instance/src/config.ts` (defaults 3401 and `127.0.0.1`, invalid `abc`, `70000`, `0`, frozen result, message names only `LOCAL_INSTANCE_PORT`)
+- [x] 6.2 Implement the loader; make 6.1 pass
+- [x] 6.3 Write failing tests with `supertest`: `GET /healthz` 200 `{"status":"ok"}` with no version or tenant data, unknown route 404 JSON without a stack
+- [x] 6.4 Implement `src/server.ts`, `src/main.ts`, `src/routes/health.ts`; make 6.3 pass
+- [x] 6.5 Write failing tests for `src/http/express-adapter.ts` (status, headers, body mapped; rejection gives 500 `{"error":"INTERNAL"}`; body never logged at `debug`); implement; make pass
+- [x] 6.6 Write failing tests for the extension composition (task 7.4 shares the fixtures): a probe registrar in `extensions/standby/index.ts` mounts `GET /probe` with `server.ts` byte-identical; order `standby`, `registry-client`, `provisioning`; a capability added by a registrar is on the host (build note: the extension host is mfl-core's recording host `createFakeExtensionHost`; `createServer` returns `{ app, host }` and accepts injected registrars)
+- [x] 6.7 Implement `src/extensions/{standby,registry-client,provisioning}/index.ts` (empty registrars) and `src/extensions/index.ts` with `registerExtensions`; wire the host into `server.ts`; make 6.6 pass
+- [x] 6.8 Write failing script test for `scripts/check-image.sh` (called by `check:image`): first `check-ports-free.mjs LOCAL_INSTANCE_PORT`, builds the image, runs it on `127.0.0.1:${LOCAL_INSTANCE_PORT:-3401}:3401`, waits up to 30 s for 200, checks `id -u` is 10001, scans layers and files with `scripts/lib/scan-artifacts.mjs` (task 9.6), removes container and image, runs through the slot script (build note: a core `scripts/lib/scan-artifacts.mjs` (names, markers, `--ignore`, `--layers`, `--profile image`) was created here with tests in `tests/docker/scan-artifacts.test.ts`; 9.6 extends it. Spec text vs code: the image profile flags private-key PEM blocks (design D5 form), not any `-----BEGIN `, because the base image CA bundle and the node binary hold public `-----BEGIN CERTIFICATE-----`; base-image public paths (`etc/ssl/`, `usr/local/bin/node`, npm docs, CA dirs) are ignored)
+- [x] 6.9 Write `Dockerfile` (multi-stage, non-root user 10001, `HEALTHCHECK`, `EXPOSE 3401`) and `.dockerignore`; choose and record the Node 22 Alpine tag of the `.nvmrc` minor (OQ-E6-8); make `check:image` pass (Node tag `node:22.22-alpine` (OQ-E6-8, minor of .nvmrc 22.22.3); build note: `express` moved from root devDependencies to a dependency of `services/local-instance` (lockfile regenerated), `tsconfig.build.json` compiles the service and mfl-core, the runtime stage installs the compiled mfl-core as a real package; `check:image` wired through the slot script)
+- [x] 6.10 Run `check:image` twice in a row and confirm `docker ps -a` and `docker images` show no leftovers (two consecutive runs exit 0; no container or image of the check remains)
 
 ## 7. Serverless stubs and the cloud extension folders
 
