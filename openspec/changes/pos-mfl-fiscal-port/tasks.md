@@ -12,56 +12,56 @@ Counts that tests must assert: 5 operations, 32 error codes, 63 port cases, 13 p
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 In `../CC_SUIT_MFL`, create `feature/pos-mfl-fiscal-port-backend` from `main` (in the Software Factory this is satisfied by the worktree branch `factory/027-<lane>`)
-- [ ] 0.2 Verify the branch and a clean working tree
-- [ ] 0.3 Confirm E6 merged: `packages/fiscal-port` and `packages/test-signer` stubs exist with `package.json`, `tsconfig.json`, `jest.config.cjs`, `src/index.ts`; `npm run verify` is green
-- [ ] 0.4 Record the E6 file names of the Jest config, the TypeScript base config and the lint boundary file (used in 11.1) in the lane report
+- [x] 0.1 In `../CC_SUIT_MFL`, create `feature/pos-mfl-fiscal-port-backend` from `main` (in the Software Factory this is satisfied by the worktree branch `factory/027-<lane>`)
+- [x] 0.2 Verify the branch and a clean working tree
+- [x] 0.3 Confirm E6 merged: `packages/fiscal-port` and `packages/test-signer` stubs exist with `package.json`, `tsconfig.json`, `jest.config.cjs`, `src/index.ts`; `npm run verify` is green
+- [x] 0.4 Record the E6 file names of the Jest config, the TypeScript base config and the lint boundary file (used in 11.1) in the lane report Recorded: Jest config `jest.config.base.cjs` (projects) and `jest.workspace.cjs` (per-workspace unit project, `jest.config.cjs` in each package), TypeScript base `tsconfig.base.json` (+ `tsconfig.paths.json`), lint boundary file `eslint.boundaries.config.mjs`.
 
 ## 1. Package skeleton and shared types
 
-- [ ] 1.1 Write failing test `tests/package.test.ts`: `package.json` name is `@cc-suit/fiscal-port`, version `1.0.0`; `CONTRACT.json` has `contract: "pos-fiscal-port"`, `version`, `apiVersions: ["1"]`, `caseCounts`, `errorCodeCount`; the versions in `package.json`, `CONTRACT.json` and `packages/test-signer/package.json` are equal
-- [ ] 1.2 Add `CONTRACT.json` (counts 63, 13, 32, and `terminalApi` `{version: "1.0.0", operations: 7}`), create `packages/fiscal-port/terminal-api/README.md` (the JSON file is written by E7b), set versions, add `CHANGELOG.md` with the `1.0.0` entry (level MAJOR, reason: first release), add empty `RELEASES.json` (`{}`)
-- [ ] 1.3 Write failing tests for `src/types.ts` brands and patterns: `Decimal`, `IsoDateTime` (exactly three fraction digits), `Currency`, `Sha256Hex`, `SigningKey` (16 to 128 characters), `RequestId`, `PositiveInt` with accepted and rejected samples from `design.md` D3
-- [ ] 1.4 Implement `schemas/v1/common.schema.json` with the D3 definitions and `src/types.ts` (TypeScript types, no runtime dependency)
-- [ ] 1.5 Write a failing test that every file under `schemas/v1/` is valid draft 2020-12, has `$id` of the form `https://cc-suit.example/fiscal-port/v1/<file>` (placeholder host, no network use), and that request schemas set `additionalProperties: false` while response schemas do not set it to false
-- [ ] 1.6 Implement the schema-loading helper in `conformance/validators.ts` (Ajv `^8.20.0` strict mode and `ajv-formats` `^3.0.1`, as devDependencies of the package)
+- [x] 1.1 Write failing test `tests/package.test.ts`: `package.json` name is `@cc-suit/fiscal-port`, version `1.0.0`; `CONTRACT.json` has `contract: "pos-fiscal-port"`, `version`, `apiVersions: ["1"]`, `caseCounts`, `errorCodeCount`; the versions in `package.json`, `CONTRACT.json` and `packages/test-signer/package.json` are equal
+- [x] 1.2 Add `CONTRACT.json` (counts 63, 13, 32, and `terminalApi` `{version: "1.0.0", operations: 7}`), create `packages/fiscal-port/terminal-api/README.md` (the JSON file is written by E7b), set versions, add `CHANGELOG.md` with the `1.0.0` entry (level MAJOR, reason: first release), add empty `RELEASES.json` (`{}`) Assumption: `caseCounts` is `{ "port": 63, "plugin": 13 }` (the vendoring spec names port 63, plug-in 13); `RELEASES.json` stays `{}` until the freeze.
+- [x] 1.3 Write failing tests for `src/types.ts` brands and patterns: `Decimal`, `IsoDateTime` (exactly three fraction digits), `Currency`, `Sha256Hex`, `SigningKey` (16 to 128 characters), `RequestId`, `PositiveInt` with accepted and rejected samples from `design.md` D3
+- [x] 1.4 Implement `schemas/v1/common.schema.json` with the D3 definitions and `src/types.ts` (TypeScript types, no runtime dependency) Note: exporting `DocumentKind` and `Environment` made two `@ts-expect-error` directives of `packages/mfl-core/src/ports/conformance/fiscal-port-parity.test.ts` unused (typecheck error); the four directives for those two types were removed (the test stays skipped, the `Lease` ones go in task 18.1 after section 6).
+- [x] 1.5 Write a failing test that every file under `schemas/v1/` is valid draft 2020-12, has `$id` of the form `https://cc-suit.example/fiscal-port/v1/<file>` (placeholder host, no network use), and that request schemas set `additionalProperties: false` while response schemas do not set it to false Note: the list of the twelve schema files is asserted in section 4 (`tests/error-schema.test.ts`) once the last schema exists.
+- [x] 1.6 Implement the schema-loading helper in `conformance/validators.ts` (Ajv `^8.20.0` strict mode and `ajv-formats` `^3.0.1`, as devDependencies of the package)
 
 ## 2. Canonical JSON and payload hash (D5)
 
-- [ ] 2.1 Write failing tests for `canonicalJson`: key order, nesting, arrays, `null`, skipped `undefined`, escaped quote, non-ASCII text, integers; the eight vectors of `examples/v1/canonical-vectors.json` (write the vectors first, computed with the reference implementation of `CC_SUIT_MAESTRA/src/feed/canonical.ts` run once by hand; record the method in the file header)
-- [ ] 2.2 Implement `src/canonical.ts` (`canonicalJson`, `payloadHashOf(document, sha256Hex)`) with no import of `node:crypto`
-- [ ] 2.3 Write failing test: the vectors give the same bytes in Node and in a bare `vm` context; `payloadHashOf` throws `TypeError` on a non-integer JSON number inside the document
-- [ ] 2.4 Refactor: one `assertIntegerOnly` helper, no duplicate traversal
+- [x] 2.1 Write failing tests for `canonicalJson`: key order, nesting, arrays, `null`, skipped `undefined`, escaped quote, non-ASCII text, integers; the eight vectors of `examples/v1/canonical-vectors.json` (write the vectors first, computed with the reference implementation of `CC_SUIT_MAESTRA/src/feed/canonical.ts` run once by hand; record the method in the file header) Note: ten vectors (design asks for at least eight); `canonical-vectors.json` header field `_method` records the method (transpile and run `CC_SUIT_MAESTRA/src/feed/canonical.ts`, then SHA-256 with `node:crypto`).
+- [x] 2.2 Implement `src/canonical.ts` (`canonicalJson`, `payloadHashOf(document, sha256Hex)`) with no import of `node:crypto` Assumption: `undefined` as an array element or at the root is written as `null` (JSON semantics); the reference leaves it undefined.
+- [x] 2.3 Write failing test: the vectors give the same bytes in Node and in a bare `vm` context; `payloadHashOf` throws `TypeError` on a non-integer JSON number inside the document
+- [x] 2.4 Refactor: one `assertIntegerOnly` helper, no duplicate traversal
 
 ## 3. Schemas and golden examples, one operation at a time (D4)
 
-- [ ] 3.1 Write failing tests for `sign.request.schema.json` using `examples/v1/sign.request.*.json` (receipt inclusive, invoice with receiver, credit note with reference, exclusive mode) and negative examples (unknown property, JSON number for an amount, missing `lines`, 1001 lines, `inDoubt` non-boolean, `signingKey` of 15 characters, `reference` null for a credit note, invoice with null receiver)
-- [ ] 3.2 Write `sign.request.schema.json` and `DocumentDraft`, `Line`, `Totals`, `TaxLine`, `Receiver`, `CorrectionReference` types. The conditional rules (invoice needs receiver, credit note needs reference, other kinds need null reference) are `if/then` in the schema
-- [ ] 3.3 Write failing tests for `sign.response.schema.json` using signed and replayed examples and negatives (`result` unknown, `nonFiscal` missing, `number` 0); write the schema, `SignResponse`, `SignedDocumentView` and `FiscalRepresentation` types
-- [ ] 3.4 Write failing tests, then schemas and types, for `consult.request` and `consult.response` (three statuses with their extra fields required by `if/then`)
-- [ ] 3.5 Write failing tests, then schemas and types, for `folio-status.request` and `folio-status.response` (invariants: `lease` null if and only if `leaseState` is `none`; `available` 0 and `nextNumber` null unless `active`)
-- [ ] 3.6 Write failing tests, then schemas and types, for `reconcile.request` (0 to 500 entries, 501 rejected, the order `windowStart` not after `windowEnd` cannot be expressed in JSON Schema, so the instance enforces it with `VALIDATION_ERROR` and rule `window_order`, tested in 8.6) and `reconcile.response`
-- [ ] 3.7 Write failing tests, then schemas and types, for `submission-status.request` (1 to 100 keys) and `submission-status.response` (nine statuses; `not_found` has nulls and `attempts: 0`)
-- [ ] 3.8 Write failing test: every example file under `examples/v1/` is referenced by at least one test, and a schema change without a changed example fails (hash of each schema stored in `examples/v1/schema-hashes.json`, the K9 pattern)
-- [ ] 3.9 Implement the arithmetic checker `src/totals.ts` (exact decimal arithmetic on BigInt scaled by 10^6; the five checks of D4.2) with tests: each check broken alone, sums with six decimals, `exclusive` mode, no floating point (a test that `0.1 + 0.2` style inputs give exact results)
-- [ ] 3.10 Refactor: share `Decimal` parsing between `totals.ts` and the schema patterns
+- [x] 3.1 Write failing tests for `sign.request.schema.json` using `examples/v1/sign.request.*.json` (receipt inclusive, invoice with receiver, credit note with reference, exclusive mode) and negative examples (unknown property, JSON number for an amount, missing `lines`, 1001 lines, `inDoubt` non-boolean, `signingKey` of 15 characters, `reference` null for a credit note, invoice with null receiver) Note: negatives are built by mutating a golden example inside the test, not stored as files. Type files: shapes live in `src/types.ts` (the D1 layout has no other file for types).
+- [x] 3.2 Write `sign.request.schema.json` and `DocumentDraft`, `Line`, `Totals`, `TaxLine`, `Receiver`, `CorrectionReference` types. The conditional rules (invoice needs receiver, credit note needs reference, other kinds need null reference) are `if/then` in the schema
+- [x] 3.3 Write failing tests for `sign.response.schema.json` using signed and replayed examples and negatives (`result` unknown, `nonFiscal` missing, `number` 0); write the schema, `SignResponse`, `SignedDocumentView` and `FiscalRepresentation` types
+- [x] 3.4 Write failing tests, then schemas and types, for `consult.request` and `consult.response` (three statuses with their extra fields required by `if/then`) Assumption: `lastError.code` in `submission-status.response` is an open string pattern, not an enum (D11: later profiles add submission codes in a minor release). The `nonFiscal` rule (true if and only if `instance.kind` is `test`) is an `if/then` pair in every response schema.
+- [x] 3.5 Write failing tests, then schemas and types, for `folio-status.request` and `folio-status.response` (invariants: `lease` null if and only if `leaseState` is `none`; `available` 0 and `nextNumber` null unless `active`)
+- [x] 3.6 Write failing tests, then schemas and types, for `reconcile.request` (0 to 500 entries, 501 rejected, the order `windowStart` not after `windowEnd` cannot be expressed in JSON Schema, so the instance enforces it with `VALIDATION_ERROR` and rule `window_order`, tested in 8.6) and `reconcile.response`
+- [x] 3.7 Write failing tests, then schemas and types, for `submission-status.request` (1 to 100 keys) and `submission-status.response` (nine statuses; `not_found` has nulls and `attempts: 0`)
+- [x] 3.8 Write failing test: every example file under `examples/v1/` is referenced by at least one test, and a schema change without a changed example fails (hash of each schema stored in `examples/v1/schema-hashes.json`, the K9 pattern) Note: set `UPDATE_SCHEMA_HASHES=1` when running `tests/examples.test.ts` to rewrite `schema-hashes.json` after a deliberate schema change.
+- [x] 3.9 Implement the arithmetic checker `src/totals.ts` (exact decimal arithmetic on BigInt scaled by 10^6; the five checks of D4.2) with tests: each check broken alone, sums with six decimals, `exclusive` mode, no floating point (a test that `0.1 + 0.2` style inputs give exact results)
+- [x] 3.10 Refactor: share `Decimal` parsing between `totals.ts` and the schema patterns
 
 ## 4. Error catalogue and envelope (D7)
 
-- [ ] 4.1 Write failing tests for `catalogue/errors.v1.json`: 32 codes exactly (list in `specs/fiscal-port-errors/spec.md`), every entry has `code`, `httpStatus` (number or null), `origin`, `retryHint`, `detailKeys`; origins `submission` and `client` have null status; rows 1 to 21 and 22 follow D7.2
-- [ ] 4.2 Write the catalogue and `src/errors.ts` (`ErrorCode` union, `PortError`, `errorFor(code, details)` that fills status, hint and a standard message of at most 200 characters)
-- [ ] 4.3 Write failing test: the `ErrorCode` union, the JSON file and `CONTRACT.json.errorCodeCount` list the same codes (type-level check through a `satisfies` table plus a runtime comparison)
-- [ ] 4.4 Write `schemas/v1/error.schema.json` and failing tests on examples for each code with details (`TOTALS_MISMATCH` check 1 to 5, `LEASE_EXPIRED` both reasons, `KEY_SIGNED_ELSEWHERE`, `UNSUPPORTED_API_VERSION`, `NO_INSTANCE` with `tried`)
-- [ ] 4.5 Write a failing test that compares ten code names with `../DTE-SII-BRIDGE/docs/api-spec.yml` (`components.schemas.ErrorCode`) when the sibling exists and prints a warning and skips when it does not
-- [ ] 4.6 Write failing tests for `assertFiscalGrade(response)` (returns `NON_FISCAL_DOCUMENT` for `nonFiscal: true` or `instance.kind: "test"`, passes otherwise) and for the composed-result helper `noInstance(tried)`; implement both
+- [x] 4.1 Write failing tests for `catalogue/errors.v1.json`: 32 codes exactly (list in `specs/fiscal-port-errors/spec.md`), every entry has `code`, `httpStatus` (number or null), `origin`, `retryHint`, `detailKeys`; origins `submission` and `client` have null status; rows 1 to 21 and 22 follow D7.2
+- [x] 4.2 Write the catalogue and `src/errors.ts` (`ErrorCode` union, `PortError`, `errorFor(code, details)` that fills status, hint and a standard message of at most 200 characters) Assumption: a catalogue entry has `origin` as a single string (`NO_INSTANCE` is `client` with `alsoFrom: ["relay"]`) and a `message` (the standard text). `errorFor` rejects a detail key not listed in `detailKeys`.
+- [x] 4.3 Write failing test: the `ErrorCode` union, the JSON file and `CONTRACT.json.errorCodeCount` list the same codes (type-level check through a `satisfies` table plus a runtime comparison)
+- [x] 4.4 Write `schemas/v1/error.schema.json` and failing tests on examples for each code with details (`TOTALS_MISMATCH` check 1 to 5, `LEASE_EXPIRED` both reasons, `KEY_SIGNED_ELSEWHERE`, `UNSUPPORTED_API_VERSION`, `NO_INSTANCE` with `tried`) Assumption: `error.schema.json` requires `details` (an object, `{}` when none) and closes the detail keys of each catalogue code with an `if/then` per code; an unknown code keeps free details.
+- [x] 4.5 Write a failing test that compares ten code names with `../DTE-SII-BRIDGE/docs/api-spec.yml` (`components.schemas.ErrorCode`) when the sibling exists and prints a warning and skips when it does not Note: the sibling is looked up at `$DTE_SII_BRIDGE_DIR`, next to the repo, and three levels up (factory worktree layout).
+- [x] 4.6 Write failing tests for `assertFiscalGrade(response)` (returns `NON_FISCAL_DOCUMENT` for `nonFiscal: true` or `instance.kind: "test"`, passes otherwise) and for the composed-result helper `noInstance(tried)`; implement both
 
 ## 5. HTTP binding and client (D2, D4, D7.3)
 
-- [ ] 5.1 Write failing tests for the route table (five routes), `statusOf(code)`, `encodeRequest`, `decodeResponse(status, headers, body)`: 2xx success, catalogue error, 413, 426, 429 with `Retry-After`, a non-envelope error body giving `INVALID_RESPONSE`
-- [ ] 5.2 Implement `src/http.ts` (pure helpers, no IO)
-- [ ] 5.3 Write failing tests for `createHttpFiscalPort` with a scripted `fetch`: success; timeout giving `REQUEST_TIMEOUT` (use an injected abort controller, no real timer longer than 50 ms); network failure giving `TRANSPORT_ERROR`; invalid body giving `INVALID_RESPONSE` with `violations`; headers injected; no retry (one `fetch` call per method call)
-- [ ] 5.4 Implement `createHttpFiscalPort` in `src/http.ts`
-- [ ] 5.5 Write failing test: no file under `src/` imports `node:*` modules or a package other than TypeScript types (dependency-free rule of D1)
+- [x] 5.1 Write failing tests for the route table (five routes), `statusOf(code)`, `encodeRequest`, `decodeResponse(status, headers, body)`: 2xx success, catalogue error, 413, 426, 429 with `Retry-After`, a non-envelope error body giving `INVALID_RESPONSE`
+- [x] 5.2 Implement `src/http.ts` (pure helpers, no IO)
+- [x] 5.3 Write failing tests for `createHttpFiscalPort` with a scripted `fetch`: success; timeout giving `REQUEST_TIMEOUT` (use an injected abort controller, no real timer longer than 50 ms); network failure giving `TRANSPORT_ERROR`; invalid body giving `INVALID_RESPONSE` with `violations`; headers injected; no retry (one `fetch` call per method call) Assumption: no schema library in `src/`; the client checks the common shape itself and accepts an injected `validate(operation, body)` for full schema validation (used by the harness, task 7.4). A caller abort answers `TRANSPORT_ERROR`. `encodeErrorResponse` (server side, pure) was added for the handler of section 9.
+- [x] 5.4 Implement `createHttpFiscalPort` in `src/http.ts`
+- [x] 5.5 Write failing test: no file under `src/` imports `node:*` modules or a package other than TypeScript types (dependency-free rule of D1)
 
 ## 6. Plug-in interfaces (D8)
 
