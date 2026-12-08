@@ -299,14 +299,24 @@ Docker and ports (slot script, project name, ports table, 6 GB budget), Security
 
 ## Spike result
 
-Not run yet. Task 5.5 writes the outcome here and in `docs/terminal-ui-kit.md`.
+Run on 2026-12-08 (task group 9, lane 0A session S3) in a throwaway copy of `apps/terminal` made with `mktemp -d` under the session scratchpad, Node 22.22.3, npm 10.9, macOS. The copy had its own `node_modules`, so nothing came from the root hoisting. Decision: **`ionic-adopted`**, with Capacitor pinned to major 8.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Install | pass | `npm install @ionic/angular @capacitor/core @capacitor/cli @capacitor/android` exit 0, no force flags; `npm ls` exit 0 with 0 invalid or missing peers. Resolved: `@angular/core` 21.2.27, `@angular/build` 21.2.32, `@ionic/angular` 9.0.15 (peers `@angular/* >=18`), `@capacitor/*` 9.1.1 in the first run, 8.6.3 in the final one |
+| Build | pass | `ng build --configuration production` exit 0 with a standalone component importing `IonButton`. First attempt failed with `Could not resolve "@ionic/angular/standalone"`: `@ionic/angular` 9 has no `standalone` entry point, each component has its own (`@ionic/angular/ion-button`). That is an API change of Ionic 9, not an Angular 21 incompatibility; the import was corrected and the build passed |
+| Test | pass | one Vitest test through `ng test` renders `<ion-button>`, 1 passed, 0 `console.error` calls |
+| Platform | pass with Capacitor 8 | With `@capacitor/cli` 9.1.1: `npx cap add android` and `npx cap sync` exit 1, first error line `[fatal] The Capacitor CLI requires NodeJS >=24.0.0`. The repository is pinned to Node 22 (`engines >=22 <23`, `.nvmrc`, base image), so Capacitor 9 cannot run here. With `@capacitor/*` 8.6.3 (`engines node >=22`): `cap add android` exit 0 and `cap sync` exit 0 |
+
+Finding for later changes: the dependency `@capacitor/*` `^9.1.1` written by the manifest task of this change was not usable on Node 22. `apps/terminal/package.json` now uses `^8.6.3` for `@capacitor/core`, `@capacitor/cli` and `@capacitor/android`. Moving to Capacitor 9 needs a decision to move the whole repository to Node 24 (an all-repo change, not made here).
+`@ionic/angular` is a dependency of `apps/terminal`; `shared/ui` may wrap `ion-*` components imported per component (`@ionic/angular/ion-button`). The first Ionic component of the shell is only the render test; no screen uses Ionic yet.
 
 ## Open questions
 
 | Id | Question | Default taken | If the answer differs |
 |---|---|---|---|
 | OQ-E3-1 | File name of the ownership list (`ownership.json` of plan section 2, `lanes.json` of plan 3.1) | `ownership.json` | Rename one file and the script argument default |
-| OQ-E3-2 | Ionic outcome | Decided by the spike; fallback Tailwind and Capacitor | Only `shared/ui` changes |
+| OQ-E3-2 | Ionic outcome | Decided by the spike; fallback Tailwind and Capacitor | Only `shared/ui` changes. Answered on 2026-12-08: `ionic-adopted` with Capacitor 8 (see Spike result) |
 | OQ-E3-3 | Liquibase `mem_limit` 512m and `-Xmx256m` (plan proposal [U]) | Keep; measure peak with `docker stats --no-stream` during one `db:migrate`. If the run exits 137, raise to 768m and `-Xmx384m` and update `parallel-plan.md` section 1 by a spec update | One line in `compose.yaml` |
 | OQ-E3-4 | Where the transport-neutral handler type lives (`cloud-kit` is created by P12) | Local type inside `services/branch-server/src/http/neutral.ts` | P12 may move it; branch server imports it afterwards |
 | OQ-E3-5 | Should `with-docker-slot.sh` join the shared set so the two copies cannot drift | Not now (changing the shared set means changing five repos together). The hash is recorded in both reports | A later all-repo change |
