@@ -103,9 +103,9 @@ Key hygiene: no certificate, private key, CAF or `.env` is committed. Test helpe
 
 ## 8. OpenAPI folders and lint
 
-- [ ] 8.1 Write failing tests for `scripts/lint-openapi.mjs` with fixtures built at run time (every scenario of the spec: valid, invalid OpenAPI, missing `operationId`, duplicate `operationId` across two files, `privateKey` property, allow-listed property with and without a reason of 20 characters, allow-listed request schema reachable from a response, `application/x-pkcs12`, no files)
-- [ ] 8.2 Implement the lint with `@apidevtools/swagger-parser` and `yaml`; create `scripts/openapi-keyword-allowlist.json` as an empty list with its schema; make 8.1 pass
-- [ ] 8.3 Wire `check:openapi` over `services/*/openapi/*.yaml` (0 files is a pass and prints `0 files checked`); confirm the four `openapi/.gitkeep` exist
+- [x] 8.1 Write failing tests for `scripts/lint-openapi.mjs` with fixtures built at run time (every scenario of the spec: valid, invalid OpenAPI, missing `operationId`, duplicate `operationId` across two files, `privateKey` property, allow-listed property with and without a reason of 20 characters, allow-listed request schema reachable from a response, `application/x-pkcs12`, no files)
+- [x] 8.2 Implement the lint with `@apidevtools/swagger-parser` and `yaml`; create `scripts/openapi-keyword-allowlist.json` as an empty list with its schema; make 8.1 pass (build note: the allow list is a JSON array (`[]`) with `scripts/openapi-keyword-allowlist.schema.json`; the lint also accepts `--allowlist <file>` for tests)
+- [x] 8.3 Wire `check:openapi` over `services/*/openapi/*.yaml` (0 files is a pass and prints `0 files checked`); confirm the four `openapi/.gitkeep` exist (build note: `check:openapi` is `node scripts/lint-openapi.mjs --all`, which discovers the files itself (`--root` for tests); prints `0 files checked` today)
 
 ## 9. Key guard, import boundaries and the scan helper
 
