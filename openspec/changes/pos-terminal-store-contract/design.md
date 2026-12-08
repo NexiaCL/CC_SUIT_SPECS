@@ -63,7 +63,7 @@ All methods are asynchronous. A method that violates a rule throws `StoreError` 
 | `UploadQueueRepository` | queue 500-599 | `enqueue(entry)`, `claimBatch({now, limit})`, `markAcknowledged(entryId, level, at)`, `scheduleRetry(entryId, {attempts, nextRetryAt})`, `quarantine(entryId, reason, at)`, `releaseInFlight()`, `purgeAcknowledged({olderThan})`, `list(state, {afterEnqueuedAt?, limit, ackLevel?})` (order `enqueuedAt` ascending, ties `entryId` ascending, `afterEnqueuedAt` exclusive; `claimBatch` uses the same order), `counts()` returns `{pending, inFlight, awaitingCloud, quarantined, acknowledged}`, `oldestPendingAt()` |
 | `DeviceCredentialRepository` | identity 600-699 | `get()`, `put(record)`, `clear()` |
 | `OperatorRepository` | identity 600-699 | `replaceSnapshot(snapshot)`, `getSnapshotMeta()`, `getOperator(operatorId)`, `listOperators()`, `getRoleDefinitions()`, `isRevoked(operatorId)`, `getAttemptState(operatorId)`, `recordFailedAttempt(operatorId, {at, lockedUntil})`, `clearAttempts(operatorId)` |
-| `FiscalJournalRepository` | fiscal 700-799 | `appendRequest(input)`, `markInDoubt(idempotencyKey, {at, reason})`, `recordResponse(idempotencyKey, input)`, `get(idempotencyKey)`, `findBySale(saleId)`, `listUnanswered()` (`REQUESTED` and `IN_DOUBT`, oldest `requestedAt` first) |
+| `FiscalJournalRepository` | fiscal 700-799 | `appendRequest(input)`, `markInDoubt(idempotencyKey, {at, reason})`, `recordResponse(idempotencyKey, input)`, `get(idempotencyKey)`, `findBySale(saleId)` (every entry of the sale, an array, oldest `requestedAt` first: the spec scenario "Found by sale" expects 2), `listUnanswered()` (`REQUESTED` and `IN_DOUBT`, oldest `requestedAt` first) |
 
 Key shapes (fields beyond these belong to the lane that writes the body):
 

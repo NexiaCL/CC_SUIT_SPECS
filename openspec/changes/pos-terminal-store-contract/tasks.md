@@ -70,50 +70,62 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
 
 ## 5. ReplicaRepository
 
-- [ ] 5.1 Write the failing conformance tests: applied sequence stored and survives restart, applied sequence required (missing, -1, 1.5 rejected), fresh store cursor is `null`, newer applies and equal or older is stale, tombstone blocks resurrection, page plus cursor atomic with a fault at write 250 of 500, barcode lookup, paging (120 records, pages 50, 50, 20), clear, limit bounds 0 and 1001
-- [ ] 5.2 Implement the in-memory `ReplicaRepository`; make 5.1 pass
-- [ ] 5.3 Write the failing test that a K4 `snapshotPage` fixture (`vendor/k4/contracts/k4/fixtures/snapshot-page.json`) maps to `ReplicaRecord` without loss (the mapping function is a test helper only; the real apply rule is P03)
+- [x] 5.1 Write the failing conformance tests: applied sequence stored and survives restart, applied sequence required (missing, -1, 1.5 rejected), fresh store cursor is `null`, newer applies and equal or older is stale, tombstone blocks resurrection, page plus cursor atomic with a fault at write 250 of 500, barcode lookup, paging (120 records, pages 50, 50, 20), clear, limit bounds 0 and 1001
+- [x] 5.2 Implement the in-memory `ReplicaRepository`; make 5.1 pass
+  - Build note (S5): `count()` counts every held row, tombstones included; a `STALE` result consumes no write number; `list` looks one row ahead so `next` is `null` on an exact last page. Validation: `appliedSeq`, `rowVersion`, `limit` raise `INVALID_ARGUMENT`.
+- [x] 5.3 Write the failing test that a K4 `snapshotPage` fixture (`vendor/k4/contracts/k4/fixtures/snapshot-page.json`) maps to `ReplicaRecord` without loss (the mapping function is a test helper only; the real apply rule is P03)
+  - Build note (S5): the fixture carries two `PRICE_ENTRY` versions of one id (row versions 8 and 9); the test applies both in order (both `APPLIED`) and expects the replica to hold version 9.
 
 ## 6. SaleRepository
 
-- [ ] 6.1 Write the failing conformance tests: 1,000 sequential drafts, terminals independent, cancelled number not reused, duplicate UUID, completing twice, completed sale immutable (4 methods), suspend and resume, counter recovery (40 then 57 then 10), unknown sale, crash between sequence and sale
-- [ ] 6.2 Implement the in-memory `SaleRepository`; make 6.1 pass
-- [ ] 6.3 Refactor: extract the shared "unique key plus counter" helper only if it is used by two repositories (pattern detection); otherwise leave
+- [x] 6.1 Write the failing conformance tests: 1,000 sequential drafts, terminals independent, cancelled number not reused, duplicate UUID, completing twice, completed sale immutable (4 methods), suspend and resume, counter recovery (40 then 57 then 10), unknown sale, crash between sequence and sale
+- [x] 6.2 Implement the in-memory `SaleRepository`; make 6.1 pass
+  - Build note (S5): the spec fixes only the completed case; an operation that does not fit the state of a not-completed sale (for example `suspend` of a `CANCELLED` sale, `complete` of a `SUSPENDED` one) throws `INVALID_ARGUMENT` with details `{field: 'status', status}`. `updateDraft` and `suspend` need `DRAFT`, `resume` needs `SUSPENDED`, `cancel` accepts `DRAFT` or `SUSPENDED`, `complete` needs `DRAFT`. One extra scenario id, `sale.update-draft-replaces-the-body`.
+- [x] 6.3 Refactor: extract the shared "unique key plus counter" helper only if it is used by two repositories (pattern detection); otherwise leave
+  - Build note (S5): not extracted. The only 'unique key plus counter' user is the sale repository; the event log counter is `entries.length + 1` and the queue and journal have no counter. The pattern that did repeat (same key and same canonical body returns the existing row, a different body throws `KEY_REUSED_DIFFERENT_PAYLOAD`) is two lines in each of tender, event log, queue and journal and differs in what is compared; left inline.
 
 ## 7. TillRepository and TenderRepository
 
-- [ ] 7.1 Write the failing conformance tests for till (one open till per terminal, movements after close, ordered movement list with unreformatted decimals)
-- [ ] 7.2 Write the failing conformance tests for tender (reference text accepted, card number refused with details free of the text, 16-digit non-Luhn accepted, 65 characters refused, no update or delete member)
-- [ ] 7.3 Implement both in-memory repositories; make pass
+- [x] 7.1 Write the failing conformance tests for till (one open till per terminal, movements after close, ordered movement list with unreformatted decimals)
+- [x] 7.2 Write the failing conformance tests for tender (reference text accepted, card number refused with details free of the text, 16-digit non-Luhn accepted, 65 characters refused, no update or delete member)
+- [x] 7.3 Implement both in-memory repositories; make pass
+  - Build note (S5): the autocommit repositories of `store.repositories` are now plain objects with exactly the members of the real repository (the E4 section 4 `Proxy` answered to any name, so the 'no update or delete member' scenarios could not be checked). `TenderRepository.record` with a known `tenderId` returns the stored record for equal content and throws `KEY_REUSED_DIFFERENT_PAYLOAD` otherwise (an extra scenario). `CARD_DATA_REJECTED` carries no details at all.
 
 ## 8. EventLogRepository
 
-- [ ] 8.1 Write the failing conformance tests: sequence and chain over 5 entries (chained true, false, true, true, false), first chained hash computed independently, tamper detection through `hooks.corruptEventPayload(3)`, ordered paging over 250 entries, no mutation members, duplicate event id (same content returns the first, different content throws)
-- [ ] 8.2 Implement the in-memory `EventLogRepository` with `sha256` from the options; make pass
+- [x] 8.1 Write the failing conformance tests: sequence and chain over 5 entries (chained true, false, true, true, false), first chained hash computed independently, tamper detection through `hooks.corruptEventPayload(3)`, ordered paging over 250 entries, no mutation members, duplicate event id (same content returns the first, different content throws)
+- [x] 8.2 Implement the in-memory `EventLogRepository` with `sha256` from the options; make pass
+  - Build note (S5): `append` counts one write; a replay of a known `eventId` compares `type` and canonical `payload` only (as the spec says). `hooks.corruptEventPayload` of the in-memory factory calls `InMemoryStore.corruptEventPayload`, a fake-only member. `readFrom` requires `seq >= 1` and a limit of 1 to 1000.
 
 ## 9. UploadQueueRepository
 
-- [ ] 9.1 Write the failing conformance tests: purge keeps unacknowledged entries (3, 1, 2, 1 setup), claim skips level-1 entries, branch ack rests the entry, quarantine keeps the level, list filters by level, retry time at level 1, retry returns an in-flight entry to pending (A-26), release keeps the retry time (A-26), retention respected, ack level cannot fall, claim order and retry time, release after crash, list order with exclusive `afterEnqueuedAt` and `entryId` ties, claim uses the list order, list limit, same key same body, same key different body, oldest pending, only `purgeAcknowledged` removes
-- [ ] 9.2 Implement the in-memory `UploadQueueRepository`; make pass
+- [x] 9.1 Write the failing conformance tests: purge keeps unacknowledged entries (3, 1, 2, 1 setup), claim skips level-1 entries, branch ack rests the entry, quarantine keeps the level, list filters by level, retry time at level 1, retry returns an in-flight entry to pending (A-26), release keeps the retry time (A-26), retention respected, ack level cannot fall, claim order and retry time, release after crash, list order with exclusive `afterEnqueuedAt` and `entryId` ties, claim uses the list order, list limit, same key same body, same key different body, oldest pending, only `purgeAcknowledged` removes
+- [x] 9.2 Implement the in-memory `UploadQueueRepository`; make pass
+  - Build note (S5): decisions where the spec is silent. `claimBatch` and `list` limits are 1 to 1000. `markAcknowledged` at the same level is accepted and sets `acknowledgedAt` again. `scheduleRetry` on a `QUARANTINED` entry stores the values and keeps the state; on any `IN_FLIGHT` entry it returns it to `PENDING`. `quarantine` of an already quarantined entry is a no-op; the reason is 1 to 128 characters. `list` with `afterEntryId` but no `afterEnqueuedAt` is `INVALID_ARGUMENT`. An `entryId` already used under another `idempotencyKey` is `INVALID_ARGUMENT`. `inFlight` counts `IN_FLIGHT` at any level; `acknowledged` counts level 2 entries that are not quarantined.
 
 ## 10. Identity repositories
 
-- [ ] 10.1 Write the failing conformance tests for `DeviceCredentialRepository` (single record, E1 shape: generation at least 1, 43-character `deviceKeyJkt`, no private key or access token member, survives restart, secrets absent from errors)
-- [ ] 10.2 Write the failing conformance tests for `OperatorRepository` (atomic snapshot replacement with a failing 5th write, revocation list, attempt state, verifier absent from errors, role definitions stored and returned after restart, empty when none, replaced with the snapshot, atomic with a failing 5th write, invalid limit name or value rejected)
-- [ ] 10.3 Implement both in-memory repositories; make pass
+- [x] 10.1 Write the failing conformance tests for `DeviceCredentialRepository` (single record, E1 shape: generation at least 1, 43-character `deviceKeyJkt`, no private key or access token member, survives restart, secrets absent from errors)
+- [x] 10.2 Write the failing conformance tests for `OperatorRepository` (atomic snapshot replacement with a failing 5th write, revocation list, attempt state, verifier absent from errors, role definitions stored and returned after restart, empty when none, replaced with the snapshot, atomic with a failing 5th write, invalid limit name or value rejected)
+- [x] 10.3 Implement both in-memory repositories; make pass
+  - Build note (S5): `replaceSnapshot` counts one write per operator, per revoked id, per role definition and one for the meta, so a fault at write 5 interrupts it half way (the scenarios use 12 to 8 operators and 4 operators plus 2 roles). `put` refuses any member outside the 12 of the E1 shape (`d`, `accessToken`, ...). Errors name the field only. Attempt state survives `replaceSnapshot`.
 
 ## 11. FiscalJournalRepository
 
-- [ ] 11.1 Write the failing conformance tests: create then existing (key order ignored), different payload under the same key, response once, unanswered list, found by sale, request exists before the response after reopen (state `REQUESTED`, `inDoubtAt` and `inDoubtReason` `null`), `markInDoubt` (marked, twice is a no-op, answered throws `RESPONSE_ALREADY_RECORDED`, unknown key throws `ENTRY_NOT_FOUND`, reason bounds 0 and 65, response recorded from `IN_DOUBT`, unanswered list holds both states in `requestedAt` order, survives restart)
-- [ ] 11.2 Implement the in-memory `FiscalJournalRepository` using `canonicalJson` string equality, with `markInDoubt`; make pass
-- [ ] 11.3 Write the failing conformance tests of `LocalStore.wipe` (block `transactions`): wipe of a synced store empties the 9 repositories and keeps `schemaInfo()`, an entry at level 0 or 1 blocks with `UNSYNCED_DATA`, a quarantined entry blocks, `allowUnsynced: true` wipes anyway, error details hold numbers only, closed store rejects with `STORE_CLOSED`, fake wipe is rolled back by a fault at write 2
-- [ ] 11.4 Implement `wipe` in the in-memory store; make 11.3 pass
+- [x] 11.1 Write the failing conformance tests: create then existing (key order ignored), different payload under the same key, response once, unanswered list, found by sale, request exists before the response after reopen (state `REQUESTED`, `inDoubtAt` and `inDoubtReason` `null`), `markInDoubt` (marked, twice is a no-op, answered throws `RESPONSE_ALREADY_RECORDED`, unknown key throws `ENTRY_NOT_FOUND`, reason bounds 0 and 65, response recorded from `IN_DOUBT`, unanswered list holds both states in `requestedAt` order, survives restart)
+  - Spec bug found (S5): the interface said `findBySale(saleId): Promise<FiscalJournalEntry | null>` while the scenario `Found by sale` expects 2 entries. Design table D3 edited first (`findBySale` returns an array, oldest `requestedAt` first), then `FiscalJournalRepository.findBySale` returns `readonly FiscalJournalEntry[]`. Extra scenario id `fiscal-journal.entries-are-copies`.
+- [x] 11.2 Implement the in-memory `FiscalJournalRepository` using `canonicalJson` string equality, with `markInDoubt`; make pass
+- [x] 11.3 Write the failing conformance tests of `LocalStore.wipe` (block `transactions`): wipe of a synced store empties the 9 repositories and keeps `schemaInfo()`, an entry at level 0 or 1 blocks with `UNSYNCED_DATA`, a quarantined entry blocks, `allowUnsynced: true` wipes anyway, error details hold numbers only, closed store rejects with `STORE_CLOSED`, fake wipe is rolled back by a fault at write 2
+- [x] 11.4 Implement `wipe` in the in-memory store; make 11.3 pass
+  - Build note (S5): `wipe` runs through the writer queue as one transaction; each of the 9 aggregates counts one write (a fault at write 2 rolls it back). `UNSYNCED_DATA` details are `{blocking, quarantined}`: the entries not at level 2 or quarantined, and the quarantined ones. The sale sequence counters are reset with the sales. The in-memory store has no `reopen` after `close`, as before.
 
 ## 12. Mutants and self-test
 
-- [ ] 12.1 Write the failing self-test: for each of the 7 mutants the suite reports at least 1 failure and the failed ids contain the ids of the mutant's manifest
-- [ ] 12.2 Implement the 7 mutants in `conformance/mutants/` as decorators of the fake, each with a manifest of expected failing ids; make 12.1 pass
-- [ ] 12.3 Write the test that no file under `packages/store-ports/src` is in a `mutants` folder and that the terminal build output (E3 `terminal:build`) has no `NON_ATOMIC_TRANSACTION` string; wire the build part into `check:terminal-build` through a test-only argument (no edit of E3 scripts: add a separate `scripts/check-no-mutants-in-bundle.mjs` owned by this lane)
+- [x] 12.1 Write the failing self-test: for each of the 7 mutants the suite reports at least 1 failure and the failed ids contain the ids of the mutant's manifest
+- [x] 12.2 Implement the 7 mutants in `conformance/mutants/` as decorators of the fake, each with a manifest of expected failing ids; make 12.1 pass
+  - Build note (S5): the mutants decorate the fake through `InMemoryStoreOptions.decorate(repositories, data)`, a seam that sees the data of each transaction (the other 6 mutants need to alter data); `NON_ATOMIC_TRANSACTION` wraps the store instead. `conformance/mutants/index.ts` holds the 7 definitions with their manifests; `createInMemoryUnderTestWith(options)` is the factory.
+- [x] 12.3 Write the test that no file under `packages/store-ports/src` is in a `mutants` folder and that the terminal build output (E3 `terminal:build`) has no `NON_ATOMIC_TRANSACTION` string; wire the build part into `check:terminal-build` through a test-only argument (no edit of E3 scripts: add a separate `scripts/check-no-mutants-in-bundle.mjs` owned by this lane)
+  - Build note (S5): `scripts/check-no-mutants-in-bundle.mjs [--dir <build output>]` scans every emitted file for the 7 mutant names and fails on a missing folder. NOT wired into the root scripts: E3 pins the root scripts (`tests/scaffold/scripts.test.ts`: 27 fixed names, `tests/docs/verify-chain.test.ts`: 17 verify steps, `tests/terminal/build-script.test.ts`: `check:terminal-build` is one command) and the task forbids editing E3 scripts, so a new script name, a `verify` step or a second command all break E3 tests. Instead `packages/store-ports/src/mutants-outside-src.test.ts` runs the script on the real `apps/terminal/dist/terminal/browser` whenever it exists, and the lane gate session runs `node scripts/check-no-mutants-in-bundle.mjs` once after `terminal:build`. Open for the orchestrator: if a hard `verify` gate is wanted, one import of `findMutantMarkers` in E3's `check-terminal-build.mjs` is the smallest change.
 
 ## 13. Encryption port
 
