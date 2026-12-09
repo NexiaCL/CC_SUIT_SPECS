@@ -192,7 +192,7 @@ Scope: the only HTTP endpoint served by a process of this change is `GET /health
 
 ## 18. Phase A gate (orchestrator and reviewer)
 
-- [ ] 18.1 After E7 is built in the same lane: un-skip the parity test of task 4.12 and run it; commit the un-skip with the `UNSKIP-IN` marker removed
+- [x] 18.1 After E7 is built in the same lane: un-skip the parity test of task 4.12 and run it; commit the un-skip with the `UNSKIP-IN` marker removed (lane gate: reports/lane-0B-gate.md, Release prep)
 - [ ] 18.2 `npm run verify` green on the integration branch with the three siblings side by side; `check-shared-drift` and `check:core-drift` exit 0
 - [ ] 18.3 A reviewer reads the skeleton against `parallel-plan.md` section 3.2 (one row per extension point: workspaces, instance ports, service extension folders, OpenAPI folders, web shell, vendored, Phase A gate) before fan-out; findings become spec updates of this change
 - [ ] 18.4 Hand over to E7 (`pos-mfl-fiscal-port`) and E7b (`pos-mfl-admin-api-contracts`), which build on this skeleton in the same lane

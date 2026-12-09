@@ -136,8 +136,8 @@ Scope: this change defines no served endpoint. The only HTTP server is the in-pr
 
 ## 13. Phase A gate (orchestrator and reviewer)
 
-- [ ] 13.1 After E7 is built: un-skip the fiscal-port parity tests (task 7.5), run them, remove the markers in the same commit
-- [ ] 13.2 `npm run check:openapi` prints `6 files checked` and exits 0; `npm run verify:fast` is green
+- [x] 13.1 After E7 is built: un-skip the fiscal-port parity tests (task 7.5), run them, remove the markers in the same commit (lane gate: reports/lane-0B-gate.md, Release prep)
+- [x] 13.2 `npm run check:openapi` prints `6 files checked` and exits 0; `npm run verify:fast` is green (lane gate: reports/lane-0B-gate.md, Release prep)
 - [ ] 13.3 A reviewer reads the five files and the tables against `parallel-plan.md` section 3.2 (OpenAPI row and Phase A gate "OpenAPI files lint clean"), against the three gaps reported by E7 and against the no-export rules; findings become spec updates of this change
 - [ ] 13.4 Release: the orchestrator tags the MFL integration branch `admin-api-v1.0.0` after the wave 0 merge, so M04, M09, M12 and M13 cite a tag, not a branch
 - [ ] 13.5 Hand over to M13 (fakes), M04, M09, M10, M12 and to the POS reviewer for finding F-A
