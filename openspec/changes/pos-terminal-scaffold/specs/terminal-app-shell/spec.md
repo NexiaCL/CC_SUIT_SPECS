@@ -55,7 +55,7 @@
 - **THEN** the route SHALL render and `git diff --name-only` SHALL list only the feature file
 
 ### Requirement: Provider merge point and port binding point
-`core/providers.ts` SHALL merge the 12 feature provider arrays and `core/ports.providers.ts`. The latter SHALL export an empty array in this change and is filled by change `pos-terminal-store-contract` with the store and device port bindings (fakes by default).
+`core/providers.ts` SHALL merge `core/ports.providers.ts` first and then the 12 feature provider arrays (the last provider of a token wins; E4 16.2 amendment). The latter SHALL export an empty array in this change and is filled by change `pos-terminal-store-contract` with the store and device port bindings (fakes by default).
 
 #### Scenario: Merge includes every feature
 - **WHEN** the test imports `core/providers.ts` with a probe provider added to a temporary copy of `features/till/till.providers.ts`

@@ -126,34 +126,43 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
   - Build note (S5): the mutants decorate the fake through `InMemoryStoreOptions.decorate(repositories, data)`, a seam that sees the data of each transaction (the other 6 mutants need to alter data); `NON_ATOMIC_TRANSACTION` wraps the store instead. `conformance/mutants/index.ts` holds the 7 definitions with their manifests; `createInMemoryUnderTestWith(options)` is the factory.
 - [x] 12.3 Write the test that no file under `packages/store-ports/src` is in a `mutants` folder and that the terminal build output (E3 `terminal:build`) has no `NON_ATOMIC_TRANSACTION` string; wire the build part into `check:terminal-build` through a test-only argument (no edit of E3 scripts: add a separate `scripts/check-no-mutants-in-bundle.mjs` owned by this lane)
   - Build note (S5): `scripts/check-no-mutants-in-bundle.mjs [--dir <build output>]` scans every emitted file for the 7 mutant names and fails on a missing folder. NOT wired into the root scripts: E3 pins the root scripts (`tests/scaffold/scripts.test.ts`: 27 fixed names, `tests/docs/verify-chain.test.ts`: 17 verify steps, `tests/terminal/build-script.test.ts`: `check:terminal-build` is one command) and the task forbids editing E3 scripts, so a new script name, a `verify` step or a second command all break E3 tests. Instead `packages/store-ports/src/mutants-outside-src.test.ts` runs the script on the real `apps/terminal/dist/terminal/browser` whenever it exists, and the lane gate session runs `node scripts/check-no-mutants-in-bundle.mjs` once after `terminal:build`. Open for the orchestrator: if a hard `verify` gate is wanted, one import of `findMutantMarkers` in E3's `check-terminal-build.mjs` is the smallest change.
+  - Decision (S6, orchestrator): the guard IS wired: `scripts/check-terminal-build.mjs` imports `findMutantMarkers` and runs it, so `check:terminal-build` fails on a mutant name in the bundle. Root script names (27), verify steps (17) and the command string are unchanged. E3 text amended (task 8.10 note); `tests/terminal/check-terminal-build.test.ts` has 2 new cases; the guard test `mutants-outside-src.test.ts` stays.
 
 ## 13. Encryption port
 
-- [ ] 13.1 Write failing tests for `StoreKey` redaction (`String`, `JSON.stringify`, template literal, `util.inspect`), `keyId` derivation (32 bytes of `0x01`), and `reveal()` copies
-- [ ] 13.2 Implement `StoreKey` with the bytes in a private field; make pass
-- [ ] 13.3 Write failing tests for `assertEncryptionPolicy` (4 combinations) and for the status block of the conformance suite; implement
-- [ ] 13.4 Write failing tests for `createKeyStoreBackedEncryption` (created once, reused after restart, different stores, key store unavailable, wrong stored length, no file and no log); implement
-- [ ] 13.5 Write the failing scan test (hex, base64, base64url of 32 bytes of `0xAA` over every captured output of the success path and 3 failure paths) and its mutation case (a leaking logger is detected); make pass
+- [x] 13.1 Write failing tests for `StoreKey` redaction (`String`, `JSON.stringify`, template literal, `util.inspect`), `keyId` derivation (32 bytes of `0x01`), and `reveal()` copies
+- [x] 13.2 Implement `StoreKey` with the bytes in a private field; make pass
+- [x] 13.3 Write failing tests for `assertEncryptionPolicy` (4 combinations) and for the status block of the conformance suite; implement
+- [x] 13.4 Write failing tests for `createKeyStoreBackedEncryption` (created once, reused after restart, different stores, key store unavailable, wrong stored length, no file and no log); implement
+- [x] 13.5 Write the failing scan test (hex, base64, base64url of 32 bytes of `0xAA` over every captured output of the success path and 3 failure paths) and its mutation case (a leaking logger is detected); make pass
+  - Build note (S6): `StoreKey` has a private constructor; build it with `await StoreKey.fromBytes(bytes, sha256?)`. Default taken: the hash dependency is `Sha256BytesHex = (bytes: Uint8Array) => Promise<string>` (design D9 wrote `Sha256Hex`, which hashes text; the keyId must be the SHA-256 of the key bytes), optional, default over WebCrypto. A rejected `keyFor` is not cached. The wrong-length error is `INVALID_ARGUMENT` with details `{reason, length}` (a count, never bytes). The `encryption-status` block has 2 cases (types and truthful status; stable across restart).
 
 ## 14. Close the conformance suite
 
-- [ ] 14.1 Empty the temporary skip list of task 4.3; run `runStoreConformance('in-memory', ...)`: 0 skipped, 0 failed
-- [ ] 14.2 Write the failing test that the suite run against the SQLite stub factory fails at least 1 test (kept out of `verify`, run by its own npm script `test:stub-fails`)
-- [ ] 14.3 Write `packages/store-ports/README.md` (how an adapter owner uses the suite, hooks, the sentence `cannot ship an adapter that fails`) and the docs test
+- [x] 14.1 Empty the temporary skip list of task 4.3; run `runStoreConformance('in-memory', ...)`: 0 skipped, 0 failed
+- [x] 14.2 Write the failing test that the suite run against the SQLite stub factory fails at least 1 test (kept out of `verify`, run by its own npm script `test:stub-fails`)
+  - Build note (S6): `packages/store-sqlite/stub-fails/stub-fails.check.ts` with `jest.stub-fails.config.cjs` (outside the unit `testMatch`, so `verify` never runs it); a case that never settles counts as failed after 2 s (`transactions.reads-see-committed-state-only` waits for a write the stub never does). Result: 3 passed (the suite fails, the control on the in-memory fake is green).
+- [x] 14.3 Write `packages/store-ports/README.md` (how an adapter owner uses the suite, hooks, the sentence `cannot ship an adapter that fails`) and the docs test
+  - Build note (S6): `PENDING_BLOCKS` is empty and the placeholder test became `it`; the README says the stub-fails script is `npm run test:stub-fails --workspace @cc-suit/store-sqlite` (root script names stay 27). `jest.setTimeout(60_000)` added to the mutant self-test (flaky 5 s default under load).
 
 ## 15. SQLite stubs and migration ranges
 
-- [ ] 15.1 Write failing tests for `createNotImplemented`: every method of the 9 stubs rejects with code `NOT_IMPLEMENTED`
-- [ ] 15.2 Implement `createNotImplemented` and the 9 `src/repositories/<aggregate>.sqlite.ts` stub files (not the adapters)
-- [ ] 15.3 Write the failing test for the wiring file (A-10): `packages/store-sqlite/src/adapter/repositories.ts` exists, has exactly 9 import lines, one per stub file, `tsc --noEmit` of the package exits 0, and a method of each wired factory rejects with `NOT_IMPLEMENTED`; then create the file, never to be edited again (P02 builds the adapter around it); record it in the README of `store-sqlite`
-- [ ] 15.4 Write failing tests for `scripts/check-store-migrations.mjs` (inside range, outside range, duplicate across areas, bad file name, empty folders); implement; add the 7 migration folders with `README.md` (range and owner lane)
-- [ ] 15.5 Wire `check:store-migrations` into the workspace `test:unit`
+- [x] 15.1 Write failing tests for `createNotImplemented`: every method of the 9 stubs rejects with code `NOT_IMPLEMENTED`
+- [x] 15.2 Implement `createNotImplemented` and the 9 `src/repositories/<aggregate>.sqlite.ts` stub files (not the adapters)
+- [x] 15.3 Write the failing test for the wiring file (A-10): `packages/store-sqlite/src/adapter/repositories.ts` exists, has exactly 9 import lines, one per stub file, `tsc --noEmit` of the package exits 0, and a method of each wired factory rejects with `NOT_IMPLEMENTED`; then create the file, never to be edited again (P02 builds the adapter around it); record it in the README of `store-sqlite`
+  - Build note (S6): `AGGREGATE_FACTORIES` is a plain `as const` object (a type import would be a 10th import line); the contract type `{ [A in AggregateName]: (db: SqliteDatabase) => Repositories[A] }` is checked by assignment in `repositories.test.ts`. `SqliteDatabase` lives in `src/adapter/sqlite-database.ts` (P02 widens it).
+- [x] 15.4 Write failing tests for `scripts/check-store-migrations.mjs` (inside range, outside range, duplicate across areas, bad file name, empty folders); implement; add the 7 migration folders with `README.md` (range and owner lane)
+  - Build note (S6): the script is `packages/store-sqlite/scripts/check-store-migrations.mjs` (design D5 path; the task text said `scripts/`); its range table is compared with `AREAS` by a test; tests live in `packages/store-sqlite/tests/` (the unit `testMatch` does not cover `scripts/`).
+- [x] 15.5 Wire `check:store-migrations` into the workspace `test:unit`
+  - Build note (S6): `ownership.json` (lane 0A) gained 2 include globs for the files this section creates in `packages/store-sqlite` (stubs, wiring, migrations folders, scripts, tests, stub-fails); `check-lane-ownership 0A` printed 27 files not owned before, 0 after. The workspace `test:stub-fails` carries `--maxWorkers=2` (E3 `jest-scripts.test.ts`). The E3 `paths.test.ts` fixture now imports every subpath alias of its list instead of a fixed four.
 
 ## 16. Terminal wiring
 
-- [ ] 16.1 Write failing terminal tests (Vitest): the 10 tokens of `ports.tokens.ts` resolve from the root injector to objects for which `isFake()` is true; a feature provider overrides `PRINTER_PORT` while `ports.providers.ts` stays byte-identical
-- [ ] 16.2 Implement `ports.tokens.ts` and fill `ports.providers.ts` (E3 left an empty array); make pass
-- [ ] 16.3 Run `terminal:build` and `check:terminal-build`; confirm the cost and mutant checks still pass
+- [x] 16.1 Write failing terminal tests (Vitest): the 10 tokens of `ports.tokens.ts` resolve from the root injector to objects for which `isFake()` is true; a feature provider overrides `PRINTER_PORT` while `ports.providers.ts` stays byte-identical
+- [x] 16.2 Implement `ports.tokens.ts` and fill `ports.providers.ts` (E3 left an empty array); make pass
+  - Build note (S6): spec bug found, artifacts first: `mergeProviders` put ports last, so a feature could not override a fake (Angular takes the last provider). Order is now ports first, features after; recorded in E3 task 8.5 and `terminal-app-shell` spec. Also added `@cc-suit/store-ports/fakes` alias (root `tsconfig.paths.json`, E3 `paths.test.ts` list) and `paths` in `apps/terminal/tsconfig.json` for the 4 aliases; `isFake`, `kind: 'FAKE'` on the in-memory store and `createFakeStoreEncryption` added to the store fakes entry. The byte-identical check is by identity of the exported array and its entries.
+- [x] 16.3 Run `terminal:build` and `check:terminal-build`; confirm the cost and mutant checks still pass
+  - Result (S6): `npm run terminal:build` exit 0; `check:terminal-build` prints `ok (policy present, no cost markers, no conformance mutants)`.
 
 ## 17. Review and Update Existing Unit Tests (MANDATORY)
 
