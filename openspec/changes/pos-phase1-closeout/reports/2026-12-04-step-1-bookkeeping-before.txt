@@ -1,0 +1,11 @@
+FAIL  task 11.4 of pos-master-costs is ticked
+FAIL  OQ-SA10 present in pos-serverless-v3-alignment/design.md
+FAIL  pos-master-catalogue-web 17.3 unticked with a Blocked: note
+FAIL  pos-master-catalogue-web 17.4 unticked with a Blocked: note
+FAIL  pos-tenant-admin-console-web 14.3 unticked with a Blocked: note
+FAIL  B3.8 names cost_event.corrects_event_id
+FAIL  B3.8 names tenant_cost_setting table
+FAIL  B3.8 names retired_at on supplier_ref and variant_supplier
+FAIL  B3.8 names append-only tenant-removal exception
+PASS  no SQL keyword outside Mermaid fences
+PASS  ## heading count equals the recorded 36 (found 36)

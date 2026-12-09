@@ -102,7 +102,8 @@ Each table gets a Liquibase changelog and a tenant-isolation test. No code from 
 - [x] 11.1 Update the API description in `../CC_SUIT_MAESTRA` (OpenAPI file) for the new routes
 - [x] 11.2 Update the data model documentation of the repo with the four tables, the setting and the `corrects_event_id` column
 - [x] 11.3 Add the cost rules CR-1 to CR-11 with the worked examples to the repo documentation
-- [ ] 11.4 If `corrects_event_id` or any rule changed Document 4, raise it as a spec update in CC_SUIT_SPECS before coding (AGENTS.md section 7)
+- [x] 11.4 If `corrects_event_id` or any rule changed Document 4, raise it as a spec update in CC_SUIT_SPECS before coding (AGENTS.md section 7)
+  Document 4 updated (job 027, E0, `pos-phase1-closeout`): `docs/pos-platform/03-phase1-product-master-data-model.md` B3.8 (`corrects_event_id`, `tenant_cost_setting` and its guard, `retired_at` rules, tenant-removal exception), CR-7, CR-11 and the change log (section 21.4). The condition of this task was true: the update is done, no rule changed.
 
 ## Handoff to other increments
 

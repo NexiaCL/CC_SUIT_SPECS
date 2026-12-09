@@ -839,7 +839,9 @@ Challenge to the brief: the brief says promotions with validity belong to the pr
 | code | STRING(40) | required, unique per tenant | |
 | name | STRING(200) | required | |
 | external_key | STRING(80) | nullable | For example a SAP business partner code (via `external_ref`). |
-| status, row_version, timestamps | | | |
+| status | ENUM(ACTIVE, RETIRED) | required | A supplier is retired, never deleted. |
+| retired_at | TIMESTAMP | nullable | Set if and only if `status` is `RETIRED` (a constraint keeps the two in step). |
+| row_version, timestamps | | | |
 
 **`variant_supplier`**
 
@@ -853,10 +855,12 @@ Challenge to the brief: the brief says promotions with validity belong to the pr
 | last_purchase_price | DECIMAL(19,4) | nullable | Per purchase presentation, in `purchase_currency`. |
 | purchase_currency | STRING(3) | nullable | |
 | last_purchase_at | TIMESTAMP | nullable | |
-| is_preferred | BOOLEAN | required | One preferred supplier per variant. |
-| status, row_version, timestamps | | | |
+| is_preferred | BOOLEAN | required | One preferred active supplier link per variant. Only an active link can be preferred. |
+| status | ENUM(ACTIVE, RETIRED) | required | A link is retired, never deleted. |
+| retired_at | TIMESTAMP | nullable | Set if and only if `status` is `RETIRED` (a constraint keeps the two in step). |
+| row_version, timestamps | | | |
 
-Rule: unique (`tenant_id`, `variant_id`, `supplier_id`, `purchase_presentation_id`). The cost per base unit of a purchase is the purchase price divided by the base quantity of the purchase presentation. It is computed, never stored as a purchase attribute.
+Rules: unique (`tenant_id`, `variant_id`, `supplier_id`, `purchase_presentation_id`). A link with `is_preferred` true must be `ACTIVE`, and at most one active preferred link exists per variant, so a link stops being preferred when it is retired. The cost per base unit of a purchase is the purchase price divided by the base quantity of the purchase presentation. It is computed, never stored as a purchase attribute.
 
 **`cost_record`** (current state, per variant and costing scope)
 
@@ -876,6 +880,16 @@ Rule: unique (`tenant_id`, `variant_id`, `supplier_id`, `purchase_presentation_i
 
 The cost record has no quantity on hand. The inventory module supplies it at posting time (A7).
 
+**`tenant_cost_setting`** (one row per tenant, the costing scope of OQ-D4-5)
+
+| Attribute | Type | Constraint | Notes |
+|---|---|---|---|
+| tenant_id | UUID | PK | |
+| costing_scope | ENUM(STORE, TENANT) | required | Default `STORE`. A tenant without a row has `STORE`. |
+| row_version, timestamps | | | |
+
+Rule (guard): the scope can change only while the tenant has no `cost_record`. A later change is refused (error state 55000 in the built database) because it needs a migration of the cost records, and that migration tool is not built (CR-11). The scope of every `cost_record` and `cost_event` must equal the effective scope of the tenant, and a `STORE` scope id must be a store of the tenant.
+
 **`cost_event`** (append-only)
 
 | Attribute | Type | Constraint | Notes |
@@ -892,8 +906,11 @@ The cost record has no quantity on hand. The inventory module supplies it at pos
 | purchase_presentation_id | UUID | nullable | |
 | supplier_id | UUID | nullable | |
 | document_ref | STRING(80) | nullable | Future goods receipt or import batch. |
+| corrects_event_id | UUID | nullable, FK to `cost_event` of the same tenant | The event a `CORRECTION` replaces. Set if and only if `event_type` is `CORRECTION` (a constraint keeps the two in step). |
 | occurred_at | TIMESTAMP | required | |
-| created_at, created_by, row_version | | | No update. |
+| created_at, created_by, row_version | | | No update. `created_by` is 1 to 100 characters. |
+
+Append-only is enforced for every database role: update, delete and truncate are refused. The one exception is the removal of a whole tenant, where the delete cascades from `tenant_ref` and the history goes with it. A direct delete of an event is always refused.
 
 ### B3.9 `variant_store_setting`
 
@@ -1311,11 +1328,11 @@ Mexico profile example: currency MXN with 2 minor digits (UNCONFIRMED [U], the p
 | CR-4 | If on hand before is zero or negative, the new average equals the receipt cost (a negative balance does not weigh the average). |
 | CR-5 | An **issue** (sale, shrinkage, transfer out) changes neither the average nor the last cost. It is valued at the average in force at posting. |
 | CR-6 | An **inventory difference** from a count changes neither the average nor the last cost. It is valued at the average in force. |
-| CR-7 | `MANUAL` and `IMPORT` events set values directly. They need a permission and a reason, and they write an audit entry. A `CORRECTION` replaces the effect of an earlier event with a new row. Nothing is edited. |
+| CR-7 | `MANUAL` and `IMPORT` events set values directly. They need a permission and a reason, and they write an audit entry. A `CORRECTION` replaces the effect of an earlier event with a new row that names the replaced event in `corrects_event_id`. Nothing is edited. |
 | CR-8 | Sale prices never change a cost, and costs never change a sale price in Phase 1. A margin rule (price from cost) is a future module. |
 | CR-9 | Cost per presentation = cost per base unit times `base_quantity`. Always derived and shown rounded to 4 digits. |
 | CR-10 | Cost and supplier data are never sent to terminals (contract C6). |
-| CR-11 | The costing scope (tenant or store) is a tenant setting. Changing it later needs a migration of the cost records (OQ-D4-5). |
+| CR-11 | The costing scope (tenant or store) is a tenant setting. Changing it later needs a migration of the cost records (OQ-D4-5). The guard on `tenant_cost_setting` refuses the change once the tenant has a `cost_record`; the migration tool is not built. |
 
 Valuation note. Stock value is quantity times average, rounded to the money scale **at reporting time**. The average stored at 6 digits can differ from the exact average by less than 0.0000005 per base unit. For a box bought at 7,000 for 12 units, the receipt cost per unit is 583.333333, and 12 units of it are 6,999.999996, which is 0.000004 below the box price. The residual is below any minor unit of every currency considered and is not tracked as a separate amount in Phase 1.
 
@@ -1825,3 +1842,10 @@ Result of the final run: all assertions passed, 0 failures.
 - No live SAP data and no live database was read. The only repository fact re-checked in this run is that the SAP mirror barcode table has no tenant column (section B15.1).
 - The multi-tenancy ADR, the technical stack and `02-technical-architecture.md` were not read or edited. This document only states that it works under either isolation option.
 - The interpretation of "four examples" and of "sections 5.1 to 5.6 of the brief" (section 0) needs the reviewer's confirmation.
+
+### 21.4 Change log
+
+| Date | Change |
+|---|---|
+| 2026-12-01 | First issue (job 003). |
+| 2026-12-09 | B3.8 aligned with the built cost tables (job 027, E0): `corrects_event_id`, `tenant_cost_setting` and its guard, `retired_at` with the preferred-link rules, the tenant-removal exception to append-only. CR-7 and CR-11 updated. No rule changed. |

@@ -1,0 +1,21 @@
+## ADMIN (worktree, siblings side by side)
+check-core-drift: this console is excluded from the canonical set, own manifest only
+exit=0
+## TENANT_ADMIN (worktree, siblings side by side)
+exit=0
+## MAESTRA (worktree, siblings side by side)
+exit=0
+## tenant vs maestra manifests
+identical
+## throwaway copy, unmodified
+exit=0
+changing one byte in CC_SUIT_MAESTRA/web/src/app/core/auth/auth.guard.ts
+## throwaway copy, one byte changed in the sibling
+exit=0
+## (a) the changed copy runs its own check
+check-core-drift: own drift: src/app/core/auth/auth.guard.ts differs from core-manifest.sha256
+exit=1
+## (b) the changed copy regenerates its manifest (--write), then the TENANT_ADMIN copy runs against it as sibling
+check-core-drift: wrote core-manifest.sha256
+check-core-drift: sibling drift: <throwaway>/CC_SUIT_MAESTRA/web has another core-manifest.sha256
+exit=1
