@@ -319,3 +319,12 @@ scripts/check-sync-contract.mjs   schemas compile, examples valid or invalid as 
 | Recall double completion when the original terminal resumes offline | One basket sold twice | Documented limit (D12), supervisor review through the claim state `COMPLETED` versus the original sale's upload; no claim is taken offline by design |
 | Gap list grows without bound after a restore | Large rows, slow answers | Ranges, 20 per answer, `LOST` closes numbers in bulk |
 | Alert flood from a looping terminal | Noise hides a real alert | Deduplication by (tenant, code, key) |
+
+## Lane gate findings (lane 0A, 2026-12-09)
+
+Report: `factory/jobs/027-phase2-pos-and-signing/reports/lane-0A-gate.md`.
+
+- Conformance on the in-memory server: 203 tests in the two roles (`in-memory-cloud`, `in-memory-branch`), 8 of 8 mutants caught, chaos over 20 seeds, kill-at-every-await sweep, `@cc-suit/sync-core` 473 tests in 36 suites. Hand mutations (row 3 answering `ALREADY_KNOWN`, gap rule `>` to `>=`, level 2 from the branch, tenant dropped from the state) each failed the suite and were restored.
+- `spec-ids.test.ts` and `layer-registry.test.ts` pass with `SPEC_ROOT` set to the specifications workspace root (`.../CC_SUIT_SPECS`). With `SPEC_ROOT` pointing at `openspec/changes` they fail with ENOENT (the layer test also reads `docs/pos-platform/02-technical-architecture.md` from that root). The brief's wording of the variable was wrong, the tests are right.
+- The scenario "No IO" was checked by running the unit project with none of this project's containers running; the network itself was not disabled.
+- `CLAUDE.md` got the sync contract paragraph (task 17.1).

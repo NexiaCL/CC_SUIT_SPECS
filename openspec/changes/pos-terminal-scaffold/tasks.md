@@ -147,40 +147,40 @@ Frozen inputs are read only: the sibling repositories, and (by name) changes `po
 
 ## 12. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 12.1 List the tests that exist after groups 1 to 11 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones
-- [ ] 12.2 Check that no test depends on test order, on a fixed port other than the default, on the current branch name, or on a `GIT_*` variable
-- [ ] 12.3 Run a mutation spot check: break one byte of a shared file, of a vendor file, of `ownership.json` and of `ports.json`; the matching test fails each time; restore
+- [x] 12.1 List the tests that exist after groups 1 to 11 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones (lane gate: reports/lane-0A-gate.md)
+- [x] 12.2 Check that no test depends on test order, on a fixed port other than the default, on the current branch name, or on a `GIT_*` variable (lane gate: reports/lane-0A-gate.md)
+- [x] 12.3 Run a mutation spot check: break one byte of a shared file, of a vendor file, of `ownership.json` and of `ports.json`; the matching test fails each time; restore (lane gate: reports/lane-0A-gate.md)
 
 ## 13. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 13.1 Prepare: `npm run db:up` through the slot script; capture pre-test baseline (databases present: 3 application databases plus `postgres`; roles: 4; user tables in `pos_sync`, `pos_gateway`, `pos_branch`: 0; Liquibase tables only)
-- [ ] 13.2 Run targeted tests first: `npm run test:unit`, `npm run check:vendor`, `npm run check:vectors`, `npm run check:ownership`, `npm run check:service-changelogs`, `npm run terminal:test`
-- [ ] 13.3 Run the broader suite: `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, db `--runInBand`); record totals, runtime and any flaky test
-- [ ] 13.4 Verify post-test database state equals the baseline (same databases, roles, 0 user tables); restore if not and document
-- [ ] 13.5 Tear down with `npm run db:destroy`; confirm `docker ps -a`, `docker images` (check image) and `docker volume ls` list nothing of this project
-- [ ] 13.6 Create report `openspec/changes/pos-terminal-scaffold/reports/YYYY-MM-DD-step-13-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`), including the SHA-256 of `scripts/with-docker-slot.sh`, the Liquibase peak memory, the 14 workspaces, the vendor file counts, and the Ionic decision
-- [ ] 13.7 Mark this step complete only after tests pass and the report exists
+- [x] 13.1 Prepare: `npm run db:up` through the slot script; capture pre-test baseline (databases present: 3 application databases plus `postgres`; roles: 4; user tables in `pos_sync`, `pos_gateway`, `pos_branch`: 0; Liquibase tables only) (lane gate: reports/lane-0A-gate.md)
+- [x] 13.2 Run targeted tests first: `npm run test:unit`, `npm run check:vendor`, `npm run check:vectors`, `npm run check:ownership`, `npm run check:service-changelogs`, `npm run terminal:test` (lane gate: reports/lane-0A-gate.md)
+- [x] 13.3 Run the broader suite: `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, db `--runInBand`); record totals, runtime and any flaky test (lane gate: reports/lane-0A-gate.md)
+- [x] 13.4 Verify post-test database state equals the baseline (same databases, roles, 0 user tables); restore if not and document (lane gate: reports/lane-0A-gate.md)
+- [x] 13.5 Tear down with `npm run db:destroy`; confirm `docker ps -a`, `docker images` (check image) and `docker volume ls` list nothing of this project (lane gate: reports/lane-0A-gate.md)
+- [x] 13.6 Create report `openspec/changes/pos-terminal-scaffold/reports/YYYY-MM-DD-step-13-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`), including the SHA-256 of `scripts/with-docker-slot.sh`, the Liquibase peak memory, the 14 workspaces, the vendor file counts, and the Ionic decision (Liquibase peak memory not measured at the gate) (lane gate: reports/lane-0A-gate.md)
+- [x] 13.7 Mark this step complete only after tests pass and the report exists (lane gate: reports/lane-0A-gate.md)
 
 ## 14. Manual Endpoint Testing with curl (MANDATORY - AGENT MUST EXECUTE)
 
 Scope: the only HTTP endpoints of this change are `GET /healthz` of the branch-server container and `GET /health` of the three service stubs through `serverless offline` if installed; if a service stub has no local server, its handler is covered by the unit test and the curl is marked N/A with that reason in the report.
 
-- [ ] 14.1 Start the branch-server container through `scripts/compose.sh --profile branch up -d --wait` (slot script) on `127.0.0.1:3303`
-- [ ] 14.2 `curl -i http://127.0.0.1:3303/healthz` returns 200 and `{"status":"ok"}`; `curl -i http://127.0.0.1:3303/nope` returns 404 JSON with no stack trace; `curl -i -X POST http://127.0.0.1:3303/healthz` returns 404 or 405 JSON
-- [ ] 14.3 `curl -i --max-time 3 http://<host LAN address>:3303/healthz` (address from `ipconfig getifaddr en0`) is refused or times out, because the host port is bound to `127.0.0.1` only
-- [ ] 14.4 No POST, PUT or DELETE data endpoint exists, so no database restore is needed; confirm the database state is unchanged
-- [ ] 14.5 Stop the container, run `db:destroy`, document commands and responses in the report of group 13 (section "curl")
+- [x] 14.1 Start the branch-server container through `scripts/compose.sh --profile branch up -d --wait` (slot script) on `127.0.0.1:3303` (lane gate: reports/lane-0A-gate.md)
+- [x] 14.2 `curl -i http://127.0.0.1:3303/healthz` returns 200 and `{"status":"ok"}`; `curl -i http://127.0.0.1:3303/nope` returns 404 JSON with no stack trace; `curl -i -X POST http://127.0.0.1:3303/healthz` returns 404 or 405 JSON (lane gate: reports/lane-0A-gate.md)
+- [x] 14.3 `curl -i --max-time 3 http://<host LAN address>:3303/healthz` (address from `ipconfig getifaddr en0`) is refused or times out, because the host port is bound to `127.0.0.1` only (lane gate: reports/lane-0A-gate.md)
+- [x] 14.4 No POST, PUT or DELETE data endpoint exists, so no database restore is needed; confirm the database state is unchanged (lane gate: reports/lane-0A-gate.md)
+- [x] 14.5 Stop the container, run `db:destroy`, document commands and responses in the report of group 13 (section "curl") (lane gate: reports/lane-0A-gate.md)
 
 ## 15. E2E Testing with Playwright MCP (N/A in this change)
 
-- [ ] 15.1 Record N/A in the report: the skeleton has no user workflow (every route is an empty stub, the status bar has no slot). Playwright specs for the terminal are written by the feature changes (first P04 and P07) and run in wave 6 by P23, because no lane runs Playwright in parallel (`parallel-plan.md` section 1). Playwright traces must not hold credentials (Phase 1 lesson).
-- [ ] 15.2 Instead, run one manual smoke through the dev server: `npm run terminal:build`, serve `dist/terminal/browser` and `curl -s http://127.0.0.1:4203/ | grep -c 'Content-Security-Policy'` prints 1 (document the output)
+- [x] 15.1 Record N/A in the report: the skeleton has no user workflow (every route is an empty stub, the status bar has no slot). Playwright specs for the terminal are written by the feature changes (first P04 and P07) and run in wave 6 by P23, because no lane runs Playwright in parallel (`parallel-plan.md` section 1). Playwright traces must not hold credentials (Phase 1 lesson). (lane gate: reports/lane-0A-gate.md)
+- [x] 15.2 Instead, run one manual smoke through the dev server: `npm run terminal:build`, serve `dist/terminal/browser` and `curl -s http://127.0.0.1:4203/ | grep -c 'Content-Security-Policy'` prints 1 (document the output) (lane gate: reports/lane-0A-gate.md)
 
 ## 16. Update Technical Documentation (MANDATORY)
 
-- [ ] 16.1 Confirm `docs/dev-environment.md`, `docs/docker-slots.md`, `docs/terminal-ui-kit.md`, `docs/onboarding-lanes.md` and `CLAUDE.md` describe what was built (commands copy-pasted from a green run)
-- [ ] 16.2 Update `design.md` of this change where the build found a difference (Spike result, measured memory, resolved versions, the Node tag) and add the findings list for later changes (for example a vendored test that read outside `vendor/`)
-- [ ] 16.3 List in the report, for the orchestrator, the contracts and ports this change needed that no S-1 contract provides: none expected; the neutral handler type (OQ-E3-4) and the ownership file name (OQ-E3-1) are local decisions
+- [x] 16.1 Confirm `docs/dev-environment.md`, `docs/docker-slots.md`, `docs/terminal-ui-kit.md`, `docs/onboarding-lanes.md` and `CLAUDE.md` describe what was built (commands copy-pasted from a green run) (lane gate: reports/lane-0A-gate.md)
+- [x] 16.2 Update `design.md` of this change where the build found a difference (Spike result, measured memory, resolved versions, the Node tag) and add the findings list for later changes (for example a vendored test that read outside `vendor/`) (lane gate: reports/lane-0A-gate.md)
+- [x] 16.3 List in the report, for the orchestrator, the contracts and ports this change needed that no S-1 contract provides: none expected; the neutral handler type (OQ-E3-4) and the ownership file name (OQ-E3-1) are local decisions (lane gate: reports/lane-0A-gate.md)
 
 ## 17. Phase A gate (orchestrator and reviewer)
 

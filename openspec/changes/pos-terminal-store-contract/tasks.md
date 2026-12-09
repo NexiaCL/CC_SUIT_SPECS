@@ -167,34 +167,34 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
 
 ## 17. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 17.1 Confirm the E3 tests still pass (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update the workspace and alias tests only where this change legitimately adds files (new packages: none)
-- [ ] 17.2 Map every scenario id of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the missing ones
-- [ ] 17.3 Mutation spot check by hand: remove the rollback in the fake, change `>` to `>=` in `putIfNewer`, make purge delete level 1; the suite fails each time; restore
+- [x] 17.1 Confirm the E3 tests still pass (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update the workspace and alias tests only where this change legitimately adds files (new packages: none) (lane gate: reports/lane-0A-gate.md)
+- [x] 17.2 Map every scenario id of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the missing ones (lane gate: reports/lane-0A-gate.md)
+- [x] 17.3 Mutation spot check by hand: remove the rollback in the fake, change `>` to `>=` in `putIfNewer`, make purge delete level 1; the suite fails each time; restore (lane gate: reports/lane-0A-gate.md)
 
 ## 18. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 18.1 Prepare: `npm run db:up` through the slot script; capture the baseline of the 3 application databases (0 user tables, 4 roles). This change creates no table; the check proves it
-- [ ] 18.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/device-ports`, `--workspace @cc-suit/store-ports`, `--workspace @cc-suit/store-sqlite`, `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
-- [ ] 18.3 Run the broader suite `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, `--runInBand` for db); record totals and runtime
-- [ ] 18.4 Verify the post-test database state equals the baseline; restore if not
-- [ ] 18.5 `npm run db:destroy`; confirm no container, volume or image of the project remains
-- [ ] 18.6 Create `openspec/changes/pos-terminal-store-contract/reports/YYYY-MM-DD-step-18-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`) with the counts: conformance tests registered, mutants caught (7 of 7), device mutants caught (2 of 2); the device contract suites run: 9
-- [ ] 18.7 Mark this step complete only after tests pass and the report exists
+- [x] 18.1 Prepare: `npm run db:up` through the slot script; capture the baseline of the 3 application databases (0 user tables, 4 roles). This change creates no table; the check proves it (lane gate: reports/lane-0A-gate.md)
+- [x] 18.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/device-ports`, `--workspace @cc-suit/store-ports`, `--workspace @cc-suit/store-sqlite`, `npm run terminal:test`; record passed, failed, skipped (0 skipped expected) (lane gate: reports/lane-0A-gate.md)
+- [x] 18.3 Run the broader suite `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, `--runInBand` for db); record totals and runtime (lane gate: reports/lane-0A-gate.md)
+- [x] 18.4 Verify the post-test database state equals the baseline; restore if not (lane gate: reports/lane-0A-gate.md)
+- [x] 18.5 `npm run db:destroy`; confirm no container, volume or image of the project remains (lane gate: reports/lane-0A-gate.md)
+- [x] 18.6 Create `openspec/changes/pos-terminal-store-contract/reports/YYYY-MM-DD-step-18-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`) with the counts: conformance tests registered, mutants caught (7 of 7), device mutants caught (2 of 2); the device contract suites run: 9 (lane gate: reports/lane-0A-gate.md)
+- [x] 18.7 Mark this step complete only after tests pass and the report exists (lane gate: reports/lane-0A-gate.md)
 
 ## 19. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 19.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The ports are in-process interfaces. The only HTTP surface of the repository (`GET /healthz` of the branch server) is E3's and is not touched; run `curl -i http://127.0.0.1:3303/healthz` once after the build to prove it still answers 200 (start it through `scripts/compose.sh --profile branch`, slot script, stop it afterwards)
+- [x] 19.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The ports are in-process interfaces. The only HTTP surface of the repository (`GET /healthz` of the branch server) is E3's and is not touched; run `curl -i http://127.0.0.1:3303/healthz` once after the build to prove it still answers 200 (start it through `scripts/compose.sh --profile branch`, slot script, stop it afterwards) (lane gate: reports/lane-0A-gate.md)
 
 ## 20. E2E Testing with Playwright MCP (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 20.1 Record N/A in the report: the terminal has no user workflow yet, and no lane runs Playwright before wave 6 (`parallel-plan.md` section 1). The Vitest injection test of task 16.1 covers the only terminal change. Playwright specs that use these ports are written by P07 and P10 and run in P23. Playwright traces must not hold credentials.
+- [x] 20.1 Record N/A in the report: the terminal has no user workflow yet, and no lane runs Playwright before wave 6 (`parallel-plan.md` section 1). The Vitest injection test of task 16.1 covers the only terminal change. Playwright specs that use these ports are written by P07 and P10 and run in P23. Playwright traces must not hold credentials. (lane gate: reports/lane-0A-gate.md)
 
 ## 21. Update Technical Documentation (MANDATORY)
 
-- [ ] 21.1 Write `packages/store-ports/README.md` (ports, areas and ranges, suite usage), `packages/device-ports/README.md` (ports, Q7 default, adapters gate), `packages/store-sqlite/README.md` (stub rule, ranges, who owns which area)
-- [ ] 21.2 Add to `CLAUDE.md` of the repository (lane 0A owns it) one paragraph: "Persistence goes through `@cc-suit/store-ports`; an adapter passes `runStoreConformance`; devices go through `@cc-suit/device-ports`", and run the CLAUDE.md test of E3
-- [ ] 21.3 Update `design.md` of this change if the build found a difference (a method signature, a code), documents first (AGENTS.md section 7)
-- [ ] 21.4 In the report, list the contracts or ports this change needed that no S-1 contract provides: the `KeyStorePort` signing operations and algorithm (aligned with E1 D3, OQ-E4-2 closed) and the device credential field list (aligned with E1, OQ-E4-4 closed). Record the items resolved by S-1 amendments A-3 to A-10 (see the design section "Needed but not in an S-1 contract"). Record that the build order is E3, E4, E5 (OQ-E4-7 closed)
+- [x] 21.1 Write `packages/store-ports/README.md` (ports, areas and ranges, suite usage), `packages/device-ports/README.md` (ports, Q7 default, adapters gate), `packages/store-sqlite/README.md` (stub rule, ranges, who owns which area) (lane gate: reports/lane-0A-gate.md)
+- [x] 21.2 Add to `CLAUDE.md` of the repository (lane 0A owns it) one paragraph: "Persistence goes through `@cc-suit/store-ports`; an adapter passes `runStoreConformance`; devices go through `@cc-suit/device-ports`", and run the CLAUDE.md test of E3 (lane gate: reports/lane-0A-gate.md)
+- [x] 21.3 Update `design.md` of this change if the build found a difference (a method signature, a code), documents first (AGENTS.md section 7) (lane gate: reports/lane-0A-gate.md)
+- [x] 21.4 In the report, list the contracts or ports this change needed that no S-1 contract provides: the `KeyStorePort` signing operations and algorithm (aligned with E1 D3, OQ-E4-2 closed) and the device credential field list (aligned with E1, OQ-E4-4 closed). Record the items resolved by S-1 amendments A-3 to A-10 (see the design section "Needed but not in an S-1 contract"). Record that the build order is E3, E4, E5 (OQ-E4-7 closed) (lane gate: reports/lane-0A-gate.md)
 
 ## 22. Phase A gate input
 

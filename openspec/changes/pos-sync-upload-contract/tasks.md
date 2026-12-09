@@ -119,34 +119,34 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
 
 ## 13. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 13.1 Confirm the E3 tests still pass (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update the stub test of `sync-core` only where this change legitimately adds files; if E4 is already merged confirm its conformance still passes
-- [ ] 13.2 Map every scenario of the six `specs/*/spec.md` to a test in the report (table: scenario, test file, test name or id); add the missing ones
-- [ ] 13.3 Mutation spot check by hand: change row 3 to answer `ALREADY_KNOWN`, change `>` to `>=` in the gap rule, return level 2 from the branch, drop the tenant in the key index; the suite fails each time; restore
+- [x] 13.1 Confirm the E3 tests still pass (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update the stub test of `sync-core` only where this change legitimately adds files; if E4 is already merged confirm its conformance still passes (lane gate: reports/lane-0A-gate.md)
+- [x] 13.2 Map every scenario of the six `specs/*/spec.md` to a test in the report (table: scenario, test file, test name or id); add the missing ones (lane gate: reports/lane-0A-gate.md)
+- [x] 13.3 Mutation spot check by hand: change row 3 to answer `ALREADY_KNOWN`, change `>` to `>=` in the gap rule, return level 2 from the branch, drop the tenant in the key index; the suite fails each time; restore (lane gate: reports/lane-0A-gate.md)
 
 ## 14. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 14.1 Prepare: `npm run db:up` through the slot script; capture the baseline of the 3 application databases (0 user tables, 4 roles). This change creates no table; the check proves it
-- [ ] 14.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/sync-core`, then the check script; record passed, failed, skipped (0 skipped expected)
-- [ ] 14.3 Run the broader suite `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, `--runInBand` for db); record totals and runtime
-- [ ] 14.4 Verify the post-test database state equals the baseline; restore if not
-- [ ] 14.5 `npm run db:destroy`; confirm no container, volume or image of the project remains
-- [ ] 14.6 Create `openspec/changes/pos-sync-upload-contract/reports/YYYY-MM-DD-step-14-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`) with the counts: conformance ids registered per role, mutants caught (8 of 8), chaos seeds passed (20 of 20), kill points swept, run time
-- [ ] 14.7 Mark this step complete only after tests pass and the report exists
+- [x] 14.1 Prepare: `npm run db:up` through the slot script; capture the baseline of the 3 application databases (0 user tables, 4 roles). This change creates no table; the check proves it (lane gate: reports/lane-0A-gate.md)
+- [x] 14.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/sync-core`, then the check script; record passed, failed, skipped (0 skipped expected) (lane gate: reports/lane-0A-gate.md)
+- [x] 14.3 Run the broader suite `npm run verify` (Docker steps through the slot script, `--maxWorkers=2`, `--runInBand` for db); record totals and runtime (lane gate: reports/lane-0A-gate.md)
+- [x] 14.4 Verify the post-test database state equals the baseline; restore if not (lane gate: reports/lane-0A-gate.md)
+- [x] 14.5 `npm run db:destroy`; confirm no container, volume or image of the project remains (lane gate: reports/lane-0A-gate.md)
+- [x] 14.6 Create `openspec/changes/pos-sync-upload-contract/reports/YYYY-MM-DD-step-14-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`) with the counts: conformance ids registered per role, mutants caught (8 of 8), chaos seeds passed (20 of 20), kill points swept, run time (lane gate: reports/lane-0A-gate.md)
+- [x] 14.7 Mark this step complete only after tests pass and the report exists (lane gate: reports/lane-0A-gate.md)
 
 ## 15. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 15.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The 9 operations are typed methods of an in-memory receiver and JSON Schemas; HTTP adapters are P12 (cloud) and P15 (branch). Run `curl -i http://127.0.0.1:3303/healthz` once after the build to prove the E3 branch server image still answers 200 (start it through `scripts/compose.sh --profile branch` and the slot script, stop it afterwards). P12 and P15 run curl against `POST /sync/v1/uploads` with the examples of `contracts/sync-v1/examples/` in their own changes
+- [x] 15.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The 9 operations are typed methods of an in-memory receiver and JSON Schemas; HTTP adapters are P12 (cloud) and P15 (branch). Run `curl -i http://127.0.0.1:3303/healthz` once after the build to prove the E3 branch server image still answers 200 (start it through `scripts/compose.sh --profile branch` and the slot script, stop it afterwards). P12 and P15 run curl against `POST /sync/v1/uploads` with the examples of `contracts/sync-v1/examples/` in their own changes (lane gate: reports/lane-0A-gate.md)
 
 ## 16. E2E Testing with Playwright MCP (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 16.1 Record N/A in the report: no UI or screen is changed; the sync status display is P14 and the supervisor quarantine view is P14 and P19. Playwright runs from wave 6 (`parallel-plan.md` section 1) and traces must not hold credentials
+- [x] 16.1 Record N/A in the report: no UI or screen is changed; the sync status display is P14 and the supervisor quarantine view is P14 and P19. Playwright runs from wave 6 (`parallel-plan.md` section 1) and traces must not hold credentials (lane gate: reports/lane-0A-gate.md)
 
 ## 17. Update Technical Documentation (MANDATORY)
 
-- [ ] 17.1 Add to `CLAUDE.md` of the repository (lane 0A owns it) one paragraph: "The sync wire contract is `contracts/sync-v1`; a receiver passes `runSyncConformance`; the key is `kind:terminalId:sequence:uuid`; a relay never creates a key", and run the CLAUDE.md test of E3
-- [ ] 17.2 Update `design.md` of this change if the build found a difference (a code, a number, a route), documents first (AGENTS.md section 7)
-- [ ] 17.3 In the report list the contracts or inputs this change needed that no frozen input provides: the 8 findings of `design.md` "Needed but not in a frozen input" (status query because the K9 acknowledgement has no per-key data, terminal to store binding, event log keys for non-sale kinds, fiscal key derivation format, LAN authentication (resolved by E1 D13), alert destination, E4 queue semantics at level 1 (resolved in E4), subpath aliases (resolved in E3)), with what was done about each
-- [ ] 17.4 In the report state the OQ-E5-1 finding (five rows in 6.3, six in the plan) and that the build order is E3, E4, E5
+- [x] 17.1 Add to `CLAUDE.md` of the repository (lane 0A owns it) one paragraph: "The sync wire contract is `contracts/sync-v1`; a receiver passes `runSyncConformance`; the key is `kind:terminalId:sequence:uuid`; a relay never creates a key", and run the CLAUDE.md test of E3 (lane gate: reports/lane-0A-gate.md)
+- [x] 17.2 Update `design.md` of this change if the build found a difference (a code, a number, a route), documents first (AGENTS.md section 7) (lane gate: reports/lane-0A-gate.md)
+- [x] 17.3 In the report list the contracts or inputs this change needed that no frozen input provides: the 8 findings of `design.md` "Needed but not in a frozen input" (status query because the K9 acknowledgement has no per-key data, terminal to store binding, event log keys for non-sale kinds, fiscal key derivation format, LAN authentication (resolved by E1 D13), alert destination, E4 queue semantics at level 1 (resolved in E4), subpath aliases (resolved in E3)), with what was done about each (lane gate: reports/lane-0A-gate.md)
+- [x] 17.4 In the report state the OQ-E5-1 finding (five rows in 6.3, six in the plan) and that the build order is E3, E4, E5 (lane gate: reports/lane-0A-gate.md)
 
 ## 18. Phase A gate input
 

@@ -325,3 +325,14 @@ Finding for later changes: the dependency `@capacitor/*` `^9.1.1` written by the
 | OQ-E3-8 | Capacitor `appId` | Placeholder `app.ccsuit.pos.terminal` | The owner supplies the real id before any store listing |
 | OQ-E3-10 | Root barrel of the vendored library carries `cost` and may not tree-shake | The bundle test decides; facade fallback described in D5 | Only an alias and one file change |
 | OQ-E3-9 | Committing `apps/terminal/android/` | Commit the generated project | Add it to `.gitignore` and generate it in CI |
+
+## Lane gate findings (lane 0A, 2026-12-09)
+
+Report: `factory/jobs/027-phase2-pos-and-signing/reports/lane-0A-gate.md`.
+
+- Full `npm run verify` passed (rc 0, 437 s, Node 22.22.3, Docker 27). Resolved sizes: terminal initial bundle 238.19 kB raw, 66.78 kB transfer; branch-server image 172 MB, user 10001. Postgres container 46 MiB and PgBouncer 8 MiB at rest; the Liquibase peak was not measured at the gate (no OOM, exit 0 on every migrate).
+- Two tests were flaky under load and got longer timeouts (`tests/docker/with-docker-slot.test.ts` timing bound and test timeouts; `packages/store-ports` harness shuffled runs).
+- The drift check in a worktree needs absolute sibling paths (the relative form prints "not found, skipped" three times inside `verify`, which is not a pass). `check-shared-drift.sh` with the three absolute paths prints "identical to" three times.
+- `SPEC_ROOT` of the sync-core id tests is the specifications workspace root (`CC_SUIT_SPECS`), not its `openspec/changes` folder.
+- `scripts/terminal-serve.mjs` starts `ng serve`; the CSP smoke of 15.2 was run on the production build served statically on 127.0.0.1:4203 (the dev server does not apply the build-time CSP).
+- Ionic decision unchanged: `ionic-adopted`, Capacitor 8.

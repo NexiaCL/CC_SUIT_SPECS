@@ -216,3 +216,11 @@ The plan had the build order of lane 0A as E3, E5, E4, but E5 needs the upload-q
 | OQ-E4-5 | Names of ack levels on the wire | Integers 0, 1, 2 in the store; E5 names them | Mapping in `sync-core` |
 | OQ-E4-6 | Operator repository shape (P06 not specified yet) | Minimal D3 shape, verifier opaque | P06 asks for additions by spec update |
 | OQ-E4-7 | Build order | E3, E4, E5 (decided by S-1 review, closed) | None |
+
+## Lane gate findings (lane 0A, 2026-12-09)
+
+Report: `factory/jobs/027-phase2-pos-and-signing/reports/lane-0A-gate.md`.
+
+- Conformance on the in-memory fake: 104 tests per run (`in-memory.conformance.test.ts`), 7 of 7 store mutants caught, 2 of 2 device mutants caught, 9 device contract suites, `@cc-suit/store-ports` 236 tests and `@cc-suit/device-ports` 113 tests green inside `verify`. Hand mutations (rollback removed, `putIfNewer` `<=` to `<`, purge of level 1) each failed the suite and were restored.
+- `packages/device-ports/README.md` was still the E3 stub text and was rewritten at the gate (ports, Q7 default, suites, adapters gate). `CLAUDE.md` got the persistence paragraph (task 21.2).
+- No spec text changed. The store-encryption scenario "Redaction" is covered by `packages/store-ports/src/encryption.test.ts`; the scenario map found it by hand.
