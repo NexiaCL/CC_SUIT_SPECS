@@ -40,29 +40,29 @@ Money and quantities are decimal strings everywhere. Every example number is rec
 
 ## 4. Lines and stamps (specs/checkout-lines-and-stamps)
 
-- [ ] 4.1 Write failing tests for the butter case (3 packs, base quantity `"0.750000"`, gross 5,970, net 5,017, tax 953, stamps present) using a fixture catalogue built in the test
-- [ ] 4.2 Implement `addLineFromResolution` for FIXED presentations; make 4.1 pass
-- [ ] 4.3 Write failing tests for the weighted line (`"1.500"` kg, gross 3,735, net 3,139, tax 596), the scale-embedded code (`"0.640"`) and the three quantity errors plus the seven-decimals case
-- [ ] 4.4 Implement VARIABLE and scale-code handling and the error wrapping (library code kept); make 4.3 pass
-- [ ] 4.5 Write failing tests for `changeQuantity` and `voidLine` (totals after void 3,735 / 3,139 / 596, last line voided gives null totals, line numbers stable, `LINE_VOIDED`, `CART_FULL` at line 173, that is `MAX_LINES` + 1)
-- [ ] 4.6 Implement `changeQuantity`, `voidLine`, `MAX_LINES`; make 4.5 pass
-- [ ] 4.7 Write failing tests for manual discount (10 percent on butter: 1,791.0000 / 5,373 / 4,515 / 858; worse than a promotion; survives quantity edit to 4 giving 7,164.0000; removal restores 1,990.0000; value bounds; `APPROVAL_REQUIRED`)
-- [ ] 4.8 Implement `applyManualDiscount` and `removeManualDiscount` with the synthetic override of design D5; make 4.7 pass
-- [ ] 4.9 Write failing test: a replica change between two edits re-stamps both lines and the body; implement the re-pricing rule; make pass
-- [ ] 4.9a Write failing tests for `buildSuspendSummary` (two lines, 41 lines gives null items, 40 lines at most 4,096 bytes, label cleaned) and `markSuspendPublished` (current and stale) and for `suspend.count` in the state machine; implement; make pass
-- [ ] 4.10 Refactor: one pricing helper used by add, change and discount; no duplicated rounding or conversion code
+- [x] 4.1 Write failing tests for the butter case (3 packs, base quantity `"0.750000"`, gross 5,970, net 5,017, tax 953, stamps present) using a fixture catalogue built in the test (S2: fixture catalogue from `catalogue.test-support`; tests in `checkout/lines.test.ts`)
+- [x] 4.2 Implement `addLineFromResolution` for FIXED presentations; make 4.1 pass (code in `checkout/lines.ts` and `checkout/pricing.ts`)
+- [x] 4.3 Write failing tests for the weighted line (`"1.500"` kg, gross 3,735, net 3,139, tax 596), the scale-embedded code (`"0.640"`) and the three quantity errors plus the seven-decimals case
+- [x] 4.4 Implement VARIABLE and scale-code handling and the error wrapping (library code kept); make 4.3 pass (a quantity text that is not a decimal gives `QUANTITY_INVALID`; see the build notes in design D4)
+- [x] 4.5 Write failing tests for `changeQuantity` and `voidLine` (totals after void 3,735 / 3,139 / 596, last line voided gives null totals, line numbers stable, `LINE_VOIDED`, `CART_FULL` at line 173, that is `MAX_LINES` + 1) (also the `SALE_IMMUTABLE` cases of section 2.5 for `changeQuantity`, `voidLine`, `applyManualDiscount`, `removeManualDiscount`, and `SALE_NOT_EDITABLE`; `voidLine` takes `deps`)
+- [x] 4.6 Implement `changeQuantity`, `voidLine`, `MAX_LINES`; make 4.5 pass
+- [x] 4.7 Write failing tests for manual discount (10 percent on butter: 1,791.0000 / 5,373 / 4,515 / 858; worse than a promotion; survives quantity edit to 4 giving 7,164.0000; removal restores 1,990.0000; value bounds; `APPROVAL_REQUIRED`) (tests in `checkout/discount.test.ts`; the permission decision is a dependency of the call, `evaluatePermission` comes in section 7)
+- [x] 4.8 Implement `applyManualDiscount` and `removeManualDiscount` with the synthetic override of design D5; make 4.7 pass
+- [x] 4.9 Write failing test: a replica change between two edits re-stamps both lines and the body; implement the re-pricing rule; make pass (in `checkout/discount.test.ts`)
+- [x] 4.9a Write failing tests for `buildSuspendSummary` (two lines, 41 lines gives null items, 40 lines at most 4,096 bytes, label cleaned) and `markSuspendPublished` (current and stale) and for `suspend.count` in the state machine; implement; make pass (`checkout/suspend.ts`; the `suspend.count` test sits in `suspend.test.ts`, the machine itself was done in section 2)
+- [x] 4.10 Refactor: one pricing helper used by add, change and discount; no duplicated rounding or conversion code
 
 ## 5. Totals and the port check (specs/sale-totals-and-port-check)
 
-- [ ] 5.1 Write failing tests for `computeTotals` (9,705 / 8,156 / 1,549 for the two lines; zero active lines gives null)
-- [ ] 5.2 Implement `computeTotals`; make pass
-- [ ] 5.3 Write failing tests for `buildDocumentDraft` (two-line draft validates against the vendored `sign.request.schema.json`; voided line renumbering; document-level rounding allocation; `MIXED_TAX_MODES`; `REFERENCE_REQUIRED`)
-- [ ] 5.4 Implement `buildDocumentDraft` and the allocation function (isolated in its own file so the Chile plug-in can replace it); make pass
-- [ ] 5.5 Write failing tests for `verifyDocumentAgainstSale` (match through `createTestSigner().port.sign`, one unit off, numerically equal text, three differences, port `TOTALS_MISMATCH` path)
-- [ ] 5.6 Implement `verifyDocumentAgainstSale`; make pass
-- [ ] 5.7 Write the seeded generator `conformance/sale/baskets.mjs` with a test of determinism (same seed equal, other seed different)
-- [ ] 5.8 Write the failing 1,000-basket test (500 line-rounding profile, 500 document-rounding profile, expected sums recomputed with `Decimal`, five port equalities, test signer, comparison) and the mutant that rounds half-down (it must fail the test)
-- [ ] 5.9 Make 5.8 pass; record the elapsed time and the counts (1,000 match, 0 mismatch) in the report
+- [x] 5.1 Write failing tests for `computeTotals` (9,705 / 8,156 / 1,549 for the two lines; zero active lines gives null) (done with section 4 because `voidLine` needs `computeTotals`; `sale/totals.ts`)
+- [x] 5.2 Implement `computeTotals`; make pass (done with section 4)
+- [x] 5.3 Write failing tests for `buildDocumentDraft` (two-line draft validates against the vendored `sign.request.schema.json`; voided line renumbering; document-level rounding allocation; `MIXED_TAX_MODES`; `REFERENCE_REQUIRED`)
+- [x] 5.4 Implement `buildDocumentDraft` and the allocation function (isolated in its own file so the Chile plug-in can replace it); make pass (`sale/document-draft.ts`, `sale/document-allocation.ts`)
+- [x] 5.5 Write failing tests for `verifyDocumentAgainstSale` (match through `createTestSigner().port.sign`, one unit off, numerically equal text, three differences, port `TOTALS_MISMATCH` path) (`sale/verify-document.test.ts`; schema check through Ajv over the vendored schemas, because the conformance index does not export its validators)
+- [x] 5.6 Implement `verifyDocumentAgainstSale`; make pass
+- [x] 5.7 Write the seeded generator `conformance/sale/baskets.mjs` with a test of determinism (same seed equal, other seed different) (the generator is an ES module run in a child process by `sale/baskets.test.ts`: Jest runs CommonJS)
+- [x] 5.8 Write the failing 1,000-basket test (500 line-rounding profile, 500 document-rounding profile, expected sums recomputed with `Decimal`, five port equalities, test signer, comparison) and the mutant that rounds half-down (it must fail the test)
+- [x] 5.9 Make 5.8 pass; record the elapsed time and the counts (1,000 match, 0 mismatch) in the report (1,000 match, 0 mismatch, 0 equality failures, 0 port rejections; elapsed 1.7 to 2.8 s of the runner on this machine; the half-down mutant gave 454 match and 546 failures in `baskets.mutant.test.ts`)
 
 ## 6. Keys, completion, recovery (specs/sale-idempotency-and-completion)
 
