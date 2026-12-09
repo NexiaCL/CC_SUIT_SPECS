@@ -70,7 +70,7 @@ Every operation SHALL declare a `security` list that uses only the schemes `user
 
 #### Scenario: No other unauthenticated operation
 - **WHEN** the test lists operations with `security: []`
-- **THEN** it SHALL find exactly `claimProvisioning`, `getLocalHealth`, `getCloudHealth`
+- **THEN** it SHALL find exactly `claimProvisioning` (which also carries `x-credential: provisioningCode`), `getLocalHealth`, `getCloudHealth`
 
 #### Scenario: Scheme set
 - **WHEN** the test collects the scheme names used in all files
@@ -116,7 +116,7 @@ Every list operation SHALL accept `limit` (integer 1 to 200, default 50) and `cu
 
 #### Scenario: Cache control
 - **WHEN** the test reads every success response
-- **THEN** each SHALL declare `Cache-Control` with `no-store`
+- **THEN** each SHALL declare `Cache-Control` with `no-store`, except the success answer of `getLegalEntityIssuer` (S-1 amendment A-24, design D5), which SHALL declare `private, max-age=0, must-revalidate`
 
 ### Requirement: The no-export rule is testable
 No response schema of any operation SHALL have a property that holds a private key, a certificate, a CAF, a passphrase or a PKCS#12 file. The only response schemas with key-bearing bytes SHALL be `SealedDelivery` and `EnvelopeItem`. `SealedDelivery` SHALL be returned by `getDeliveryContent` alone, whose security SHALL be `deviceAccessToken` with `x-node-types: [branch_server]` and `x-sub-must-equal: instanceId` and SHALL NOT include `userToken`. `EnvelopeItem` (envelope-encrypted under the managed key service, never plaintext) SHALL be returned by `getCloudProvisioningBundle` alone, whose security SHALL be `instanceCredential` with `x-audience: mfl-fiscal-config`, `x-instance-kind: cloud` and `x-sub-must-equal: instanceId` and SHALL NOT include `userToken`. The properties `pkcs12Base64` and `passphrase` SHALL appear only in `ImportCertificateRequest`, and `cafXmlBase64` only in `ImportCafRequest`. `Certificate` SHALL have exactly 20 properties and `Caf` exactly 15, the lists of design D4. No schema SHALL have a key size, a public key, a modulus or a key fingerprint of the signing certificate. The three operations that return a one-time secret (`createProvisioningCode`, `issueRegistrationCode`, `claimProvisioning`) SHALL be marked `x-secret-response: true` and no other.

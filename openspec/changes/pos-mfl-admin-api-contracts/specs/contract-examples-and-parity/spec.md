@@ -81,7 +81,7 @@ Tests SHALL compare `SignedDocumentView`, the `submissionStatus` result item, `A
 
 #### Scenario: Equal after E7
 - **WHEN** the tests are un-skipped at the Phase A gate
-- **THEN** `SignedDocumentView`, the status item and `Authority` SHALL be deep-equal to the port's, and the five submission code names SHALL be a subset of the port catalogue
+- **THEN** `SignedDocumentView`, the status item and `Authority` SHALL be deep-equal to the port's (compared after resolving references and ignoring annotations such as `description` and `format`; the status item carries the port's `not_found` conditional and the `maximum` 9007199254740991 of `number` and `attempts`), the only intended difference being `lastError.code`, which the contract narrows from the port pattern to the five `SubmissionErrorCode` names, each matching that pattern, and the five names SHALL be a subset of the port catalogue
 
 #### Scenario: Pending marker
 - **WHEN** the test scans for skipped tests before E7
