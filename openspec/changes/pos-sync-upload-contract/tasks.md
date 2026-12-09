@@ -50,49 +50,49 @@ Run `node scripts/check-lane-ownership.mjs 0A --base <wave base>` before the las
 
 ## 4. Upload, answers, limits (block `wire`)
 
-- [ ] 4.1 Write the failing `wire` scenarios: one answer per item in order; rejections do not fail the request; one hundred items; one hundred and one; request over the byte limit; item body at the limit; same key twice in one batch; new batch id with same keys
-- [ ] 4.2 Implement `uploadBatch` for rows 1 and 2 only (new key stored, replay known) and the size checks; make 4.1 pass
-- [ ] 4.3 Write the failing `wire` scenarios for scope: wrong store, terminal for another terminal, branch for its terminals, body validator hook, the 7 `SALE` body kind scenarios of A-12 (sale and return accepted, other value, missing, lower-case and non-string rejected with `BODY_KIND_INVALID`, `TILL_EVENT` not checked, return gap, return replay and changed kind), errors do not echo input, unavailable leaves nothing behind; implement the scope checks, the validator hook and `saleKindValidator`
-- [ ] 4.4 Write the failing `skew` scenarios (unsupported major, header and body disagree, max version header, claim routes at the cloud); implement
-- [ ] 4.5 Add the response validation against the schemas (`validateResponses`) and the scenarios `Every answer of the suite validates` and `CONTRACT_VIOLATION`
+- [x] 4.1 Write the failing `wire` scenarios: one answer per item in order; rejections do not fail the request; one hundred items; one hundred and one; request over the byte limit; item body at the limit; same key twice in one batch; new batch id with same keys Build note: red run first (14 failures, `uploadBatch is implemented by task 4.2`). The 100-items mark check and the status checks of unavailable and unsupported-major were added in 7.1 and 6.2 (they need those operations).
+- [x] 4.2 Implement `uploadBatch` for rows 1 and 2 only (new key stored, replay known) and the size checks; make 4.1 pass
+- [x] 4.3 Write the failing `wire` scenarios for scope: wrong store, terminal for another terminal, branch for its terminals, body validator hook, the 7 `SALE` body kind scenarios of A-12 (sale and return accepted, other value, missing, lower-case and non-string rejected with `BODY_KIND_INVALID`, `TILL_EVENT` not checked, return gap, return replay and changed kind), errors do not echo input, unavailable leaves nothing behind; implement the scope checks, the validator hook and `saleKindValidator` Build note: the scenarios `A return uses the same gap rules` and `Return replay and changed kind` need row 5 and row 2 with another body; they were written in 8.1 (ids stay in the `wire` block). `saleKindValidator` already existed from 3.1. Sequences of the scope and limit scenarios are chosen so no gap appears (for example 1, 3 too large, 2).
+- [x] 4.4 Write the failing `skew` scenarios (unsupported major, header and body disagree, max version header, claim routes at the cloud); implement Build note: these scenarios were green on the first run because the skeleton of 3.2 already handles versions; a mutation (version check and max header removed) made 3 of them fail, then it was restored.
+- [x] 4.5 Add the response validation against the schemas (`validateResponses`) and the scenarios `Every answer of the suite validates` and `CONTRACT_VIOLATION` Build note: `validateResponses` defaults to true; a 200 or a 409 of `claimSuspendedSale` is checked against the route schema, any other status against `error`. `ContractViolationError` carries `CONTRACT_VIOLATION`.
 
 ## 5. Acceptance matrix rows 2 to 4 and the alerts (blocks `matrix`, `alert`)
 
-- [ ] 5.1 Write the failing row 1 and kind scenarios (new key accepted, every kind has the same rows); implement the key and UUID indexes per tenant
-- [ ] 5.2 Write the failing row 2 scenarios (replay, batch of fifty, same key another body, key order, concurrent uploads of the same keys); implement the body comparison and `KEY_REUSED_DIFFERENT_PAYLOAD`
-- [ ] 5.3 Write the failing row 3 scenarios (mismatch, restored terminal, both rows apply); implement `UUID_MISMATCH` with `alsoUuidReused`
-- [ ] 5.4 Write the failing row 4 scenarios (another sequence, another terminal, across kinds, no trace after a rejected key); implement `UUID_REUSED_DIFFERENT_KEY`
-- [ ] 5.5 Write the failing evaluation order scenarios (size before hash, hash before row 3, row 2 before the validator, validator stores nothing, body kind failure stores nothing); reorder the checks to match
-- [ ] 5.6 Write the failing alert scenarios (one alert for 50 replays, no secrets, severity table, sink failure with `flushAlerts`); implement the `AlertSink` port, the dedupe key and the redelivery
-- [ ] 5.7 Write the failing store-binding scenario; implement the first-accepted binding and `TERMINAL_STORE_MISMATCH`
-- [ ] 5.8 Write the failing isolation scenarios (4); implement the tenant partition and check that nothing reads a tenant from a body
+- [x] 5.1 Write the failing row 1 and kind scenarios (new key accepted, every kind has the same rows); implement the key and UUID indexes per tenant
+- [x] 5.2 Write the failing row 2 scenarios (replay, batch of fifty, same key another body, key order, concurrent uploads of the same keys); implement the body comparison and `KEY_REUSED_DIFFERENT_PAYLOAD` Build note: the same key with another body also answers a stored-body check by replaying the original (still `ALREADY_KNOWN`).
+- [x] 5.3 Write the failing row 3 scenarios (mismatch, restored terminal, both rows apply); implement `UUID_MISMATCH` with `alsoUuidReused`
+- [x] 5.4 Write the failing row 4 scenarios (another sequence, another terminal, across kinds, no trace after a rejected key); implement `UUID_REUSED_DIFFERENT_KEY`
+- [x] 5.5 Write the failing evaluation order scenarios (size before hash, hash before row 3, row 2 before the validator, validator stores nothing, body kind failure stores nothing); reorder the checks to match
+- [x] 5.6 Write the failing alert scenarios (one alert for 50 replays, no secrets, severity table, sink failure with `flushAlerts`); implement the `AlertSink` port, the dedupe key and the redelivery
+- [x] 5.7 Write the failing store-binding scenario; implement the first-accepted binding and `TERMINAL_STORE_MISMATCH` Build note: `BR2` was added to the fixtures. The binding is created by the first accepted item of any kind.
+- [x] 5.8 Write the failing isolation scenarios (4); implement the tenant partition and check that nothing reads a tenant from a body Build note: the scenario `Marks and status are per tenant` was added in 7.1 (needs mark and status); a contract test checks that no request schema has a tenant member and no handler reads a tenant from a request.
 
 ## 6. Ack levels and status (block `ack`)
 
-- [ ] 6.1 Write the failing `ack` scenarios for levels by role, level on replay after relay, not acknowledged before commit, restart; implement the level in answers
-- [ ] 6.2 Write the failing status query scenarios (unknown and known, other UUID unknown with no alert, 500 and 501 keys, other terminal's keys); implement `queryUploadStatus`
-- [ ] 6.3 Write the failing relay scenarios (`Relay is byte-faithful`, `Relay uses the same contract`, `Relay drains in order`, `Relay retries after a cloud outage`, `Cloud refusal reaches the terminal through the branch`); implement `drainRelay`
-- [ ] 6.4 **(needs E4)** Write the failing quarantine scenarios (stored unchanged by the queue port, quarantine after a branch acknowledgement keeps the level, answer to action mapping); implement `actionFor` in `conformance/client-helpers.ts`
+- [x] 6.1 Write the failing `ack` scenarios for levels by role, level on replay after relay, not acknowledged before commit, restart; implement the level in answers
+- [x] 6.2 Write the failing status query scenarios (unknown and known, other UUID unknown with no alert, 500 and 501 keys, other terminal's keys); implement `queryUploadStatus`
+- [x] 6.3 Write the failing relay scenarios (`Relay is byte-faithful`, `Relay uses the same contract`, `Relay drains in order`, `Relay retries after a cloud outage`, `Cloud refusal reaches the terminal through the branch`); implement `drainRelay` Build note (default taken): `build()` of the case context accepts `role` so a branch scenario can build a `CLOUD` peer; `drainRelay(cloud: SyncReceiver)` is an optional hook, present at role BRANCH only, with `relayNodeId` option. A rejected-by-cloud item keeps its level and is not sent again; a status answer for it carries the level the branch holds. `Relay drains in order` and `Relay retries after a cloud outage` are contract tests in `in-memory-server.test.ts`.
+- [x] 6.4 **(needs E4)** Write the failing quarantine scenarios (stored unchanged by the queue port, quarantine after a branch acknowledgement keeps the level, answer to action mapping); implement `actionFor` in `conformance/client-helpers.ts`
 
 ## 7. High-water mark and counter recovery (block `hwm`)
 
-- [ ] 7.1 Write the failing `hwm` scenarios (unknown terminal, follows accepted sales, other kinds do not move it, never falls, scope, invalid local counter); implement `getHighWaterMark`
-- [ ] 7.2 Write the failing rollback scenarios (alert once per mark, no alert when not behind); implement `COUNTER_ROLLBACK`
-- [ ] 7.3 **(needs E4)** Write the failing scenarios `Counter is raised above the mark` (including the fault on the second write) and `Higher of two marks`; implement `recoverCounter` and `effectiveMark` in `client-helpers.ts`
+- [x] 7.1 Write the failing `hwm` scenarios (unknown terminal, follows accepted sales, other kinds do not move it, never falls, scope, invalid local counter); implement `getHighWaterMark`
+- [x] 7.2 Write the failing rollback scenarios (alert once per mark, no alert when not behind); implement `COUNTER_ROLLBACK`
+- [x] 7.3 **(needs E4)** Write the failing scenarios `Counter is raised above the mark` (including the fault on the second write) and `Higher of two marks`; implement `recoverCounter` and `effectiveMark` in `client-helpers.ts` Build note: signature differs from the spec text: `recoverCounter(store, {terminalId, mark, localLast, at, eventId})` (the raise needs the terminal id and the event needs an id); it writes nothing when `localLast >= mark`.
 
 ## 8. Gaps (block `gaps`) and matrix rows 5 and 6
 
-- [ ] 8.1 Write the failing gap scenarios in order: gap on a jump, late arrival fills, gap on the first sale, large jump stays small (range storage), twenty ranges at most; implement the range set per (tenant, terminal)
-- [ ] 8.2 Write the failing confirmation scenarios (cancelled and quarantined and not completed, pending arrives later, closed contradicted, lost, not a gap, other kinds have no gaps); implement `confirmGaps` and the alerts `GAP_CONTRADICTION` and `LOST_SEQUENCE`
-- [ ] 8.3 **(needs E4)** Write the failing scenario `Gap resolution from the terminal's rows`; implement `resolutionFor`
-- [ ] 8.4 Write the failing matrix scenarios of row 5 and row 6 and the `Matrix table is complete` test (`ACCEPTANCE_MATRIX` with 6 rows and their test ids); implement `matrix.ts`
+- [x] 8.1 Write the failing gap scenarios in order: gap on a jump, late arrival fills, gap on the first sale, large jump stays small (range storage), twenty ranges at most; implement the range set per (tenant, terminal) Build note (default taken): the gap member of an answer lists the first 20 OPEN ranges of the terminal and the total number of OPEN numbers (D8). A number confirmed `LOST` or `CLOSED` that arrives later is a `GAP_CONTRADICTION`.
+- [x] 8.2 Write the failing confirmation scenarios (cancelled and quarantined and not completed, pending arrives later, closed contradicted, lost, not a gap, other kinds have no gaps); implement `confirmGaps` and the alerts `GAP_CONTRADICTION` and `LOST_SEQUENCE`
+- [x] 8.3 **(needs E4)** Write the failing scenario `Gap resolution from the terminal's rows`; implement `resolutionFor` Build note: `resolutionFor(store, terminalId, sequence)` takes the terminal id; a completed sale with no queue entry throws `INVALID_ARGUMENT`.
+- [x] 8.4 Write the failing matrix scenarios of row 5 and row 6 and the `Matrix table is complete` test (`ACCEPTANCE_MATRIX` with 6 rows and their test ids); implement `matrix.ts`
 
 ## 9. Recall claim (block `recall`)
 
-- [ ] 9.1 Write the failing publish and list scenarios (6); implement `publishSuspendedSale` and `listSuspendedSales` (role `BRANCH`, 404 `NOT_SUPPORTED` at `CLOUD`)
-- [ ] 9.2 Write the failing claim scenarios (first claim wins with the 10:00 and 10:15 numbers, same claim extends, fifty simultaneous, lease boundary at 10:14:59.999 and 10:15:00.000, body names another terminal, unknown sale, list shows the claim); implement `claimSuspendedSale` with `now` from the options
-- [ ] 9.3 Write the failing release and complete scenarios (5) and the restart and tenant scenarios (2); implement `releaseClaim`, `completeClaim`, `claimLedger`
-- [ ] 9.4 Write the README section `Recall: offline limit` (two rules and the residual risk) and the docs test
+- [x] 9.1 Write the failing publish and list scenarios (6); implement `publishSuspendedSale` and `listSuspendedSales` (role `BRANCH`, 404 `NOT_SUPPORTED` at `CLOUD`)
+- [x] 9.2 Write the failing claim scenarios (first claim wins with the 10:00 and 10:15 numbers, same claim extends, fifty simultaneous, lease boundary at 10:14:59.999 and 10:15:00.000, body names another terminal, unknown sale, list shows the claim); implement `claimSuspendedSale` with `now` from the options Build note: a live claim whose lease ends at the instant `now` reads `EXPIRED` (the lease is `[claimedAt, leaseExpiresAt)`); lease arithmetic is in `in-memory-server/iso-time.ts` without `new Date(`.
+- [x] 9.3 Write the failing release and complete scenarios (5) and the restart and tenant scenarios (2); implement `releaseClaim`, `completeClaim`, `claimLedger` Build note: `claimLedger()` is an optional hook at role BRANCH; state is computed at the clock of the receiver. `release` and `complete` use the path `claimId`.
+- [x] 9.4 Write the README section `Recall: offline limit` (two rules and the residual risk) and the docs test Build note: `contracts/sync-v1/README.md` is created with this section only; 12.3 completes it. `MANIFEST.json` was regenerated.
 
 ## 10. Chaos transport and reference driver (block `chaos`)
 
