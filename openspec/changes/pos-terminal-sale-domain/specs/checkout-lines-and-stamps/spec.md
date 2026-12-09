@@ -62,10 +62,10 @@ Every line SHALL store `presentationId`, `enteredQuantity` (quantity in the sold
 - **THEN** the new line SHALL be number 3
 
 ### Requirement: Cart size
-A sale SHALL have at most `MAX_LINES` active lines (200). Adding more SHALL throw `CART_FULL`.
+A sale SHALL have at most `MAX_LINES` active lines (172, lowered from the placeholder 200 by the size test of the sale-state-machine capability). Adding more SHALL throw `CART_FULL`.
 
-#### Scenario: Line 201
-- **WHEN** 200 active lines exist and another is added
+#### Scenario: Line 173
+- **WHEN** 172 active lines exist and another is added
 - **THEN** it SHALL throw `CART_FULL`
 
 ### Requirement: Manual discount goes through the price engine

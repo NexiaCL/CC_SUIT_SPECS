@@ -8,7 +8,7 @@
 `createCatalogueCache(replica, options)` SHALL read the entity types of `vendor/k4/contracts/k4/consumer/terminal-sale.expect.json` and `terminal-pricing.expect.json` through `ReplicaRepository.list` in pages of at most 1,000, and SHALL expose `replicaPort()` (the vendored `ReplicaPort`), `pricingSnapshot()`, `profile()`, `masterVersion()` and `refresh()`.
 
 #### Scenario: Fixture page
-- **WHEN** the records of `vendor/k4/contracts/k4/fixtures/snapshot-page.json` (1 presentation, 2 price entries, 1 country profile, 1 tax category, 1 tax rate) are put into an in-memory replica and the cache is built
+- **WHEN** the records of `vendor/k4/contracts/k4/fixtures/snapshot-page.json` (1 presentation, 2 price entries, 1 country profile, 1 tax category, 1 tax rate; the two price entries share one `entityId` in the file, so the test gives the second its own id) are put into an in-memory replica and the cache is built
 - **THEN** `pricingSnapshot()` SHALL hold 2 entries, 1 profile, 1 tax category and 1 tax rate, and `profile().countryCode` SHALL equal the fixture's
 
 #### Scenario: Barcode lookup
@@ -73,7 +73,7 @@
 
 #### Scenario: No replica yet
 - **WHEN** the replica is empty
-- **THEN** `masterVersion()` SHALL be `"0"` and `pricingSnapshot()` SHALL hold no entry, and a price lookup SHALL answer `NO_PRICE`
+- **THEN** `masterVersion()` SHALL be `"0"` and `pricingSnapshot()` SHALL hold no entry, and a price lookup SHALL fail closed: `NO_PROFILE` when the profile is also missing, `NO_PRICE` when the profile exists and no price entry does (the library checks the profile first)
 
 #### Scenario: After an apply
 - **WHEN** the store holds a cursor state with `appliedSeq` 123

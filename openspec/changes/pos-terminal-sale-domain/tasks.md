@@ -7,36 +7,36 @@ Money and quantities are decimal strings everywhere. Every example number is rec
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane L1 that the factory worktree provides; outside the factory create `feature/pos-terminal-sale-domain` from the wave 1 base. Do not create a second branch
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
-- [ ] 0.3 Confirm the frozen inputs exist: `packages/store-ports` (E4, conformance green), `contracts/sync-v1/vectors/keys.json` (E5), `vendor/pos-domain`, `vendor/k4`, `vendor/fiscal-port` (E7 copy, with `test-signer`), the amended E4 members this change reads (`ReplicaCursorState.appliedSeq`, `OperatorSnapshot.roleDefinitions` only through the type of `RoleDefinition` used by tests) and the E5 fixture `saleKindValidator` with `SALE_BODY_KINDS`, `contracts/k5/sale-body-expectation.json` (owned by P13, the single source of the sale body paths; frozen input of task 6.3, if missing stop and report), and `apps/terminal` is not touched by this change. If `vendor/fiscal-port` is missing, stop and report: the totals check cannot be built
+- [x] 0.1 Use the branch of lane L1 that the factory worktree provides; outside the factory create `feature/pos-terminal-sale-domain` from the wave 1 base. Do not create a second branch (worktree branch factory/027-L1)
+- [x] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change (baseline: 640 unit tests green; one environment failure, `with-docker-slot` mkdtemp ENOSPC from a full disk, passed on re-run; after section 3: lane gate green, exit 0)
+- [x] 0.3 Confirm the frozen inputs exist: `packages/store-ports` (E4, conformance green), `contracts/sync-v1/vectors/keys.json` (E5), `vendor/pos-domain`, `vendor/k4`, `vendor/fiscal-port` (E7 copy, with `test-signer`), the amended E4 members this change reads (`ReplicaCursorState.appliedSeq`, `OperatorSnapshot.roleDefinitions` only through the type of `RoleDefinition` used by tests) and the E5 fixture `saleKindValidator` with `SALE_BODY_KINDS`, `contracts/k5/sale-body-expectation.json` (owned by P13, the single source of the sale body paths; frozen input of task 6.3, if missing stop and report), and `apps/terminal` is not touched by this change. If `vendor/fiscal-port` is missing, stop and report: the totals check cannot be built (E4, E5 vectors, vendor/pos-domain, k4, fiscal-port with test-signer present; `appliedSeq` present; `saleKindValidator`/`SALE_BODY_KINDS` present in sync-core conformance; `contracts/k5/sale-body-expectation.json` is NOT in the repo yet: it is a frozen input of task 6.3 only, so not blocking sections 0 to 3; S3 must re-check it before 6.3)
 
 ## 1. Boundaries and shared types (no behaviour yet)
 
-- [ ] 1.1 Write failing tests: the four areas (`sale`, `checkout`, `idempotency`, `permissions`) import nothing from `node:*`, `window`, `document`, `fetch`, `setTimeout`, `Date.now`, `Math.random`; `@cc-suit/pos-domain/cost` is not imported; the static amount check of the spec scenario "No floating point" runs
-- [ ] 1.2 Create `SaleDomainError` (code, no body in `details`), `SALE_STATES`, `SaleBody`, `SaleLine`, `Approval`, `DocumentState` types (design D3, D4); make 1.1 pass
-- [ ] 1.3 Write failing test for `SALE_BODY_VERSION_UNSUPPORTED` (versions 2 and missing); implement `readSaleBody`
+- [x] 1.1 Write failing tests: the four areas (`sale`, `checkout`, `idempotency`, `permissions`) import nothing from `node:*`, `window`, `document`, `fetch`, `setTimeout`, `Date.now`, `Math.random`; `@cc-suit/pos-domain/cost` is not imported; the static amount check of the spec scenario "No floating point" runs (tests in `packages/pos-core/src/sale/boundaries.test.ts`, in the owned folder; skips `*.test.ts` and `*.test-support.ts`; arithmetic and rounding checks accept the marker comment `// int-ok` for integer counters)
+- [x] 1.2 Create `SaleDomainError` (code, no body in `details`), `SALE_STATES`, `SaleBody`, `SaleLine`, `Approval`, `DocumentState` types (design D3, D4); make 1.1 pass (`Approval` lives in `permissions/approval.ts`, design D9; `SaleDomainError.details` accept strings and numbers up to 128 characters only)
+- [x] 1.3 Write failing test for `SALE_BODY_VERSION_UNSUPPORTED` (versions 2 and missing); implement `readSaleBody` (`readSaleBody` takes `unknown`: a `SaleBody` interface is not assignable to `JsonValue`; `toStoredBody` is the one cast the other way)
 
 ## 2. State machine (specs/sale-state-machine)
 
-- [ ] 2.1 Write the failing exhaustive test of the 36 ordered pairs (9 succeed, 27 `ILLEGAL_TRANSITION`) and the six condition scenarios
-- [ ] 2.2 Implement `ALLOWED_TRANSITIONS`, `transitionSale`, `storeStatusOf`; make 2.1 pass
-- [ ] 2.3 Write failing test: a store round trip `DRAFT`, `SUSPENDED`, `DRAFT`, `TENDERING` keeps `status` equal to `storeStatusOf(body.state)` (uses `createDraft`, `updateDraft`, `suspend`, `resume`)
-- [ ] 2.4 Implement the thin store functions `startSale`, `saveSale`, `suspendSale`, `resumeSale`, `cancelSale` over `SaleRepository`; make 2.3 pass
-- [ ] 2.5 Write failing tests for `SALE_IMMUTABLE` on completed and cancelled sales (4 functions) and for the sequence after a cancelled draft (7 then 8); make pass
-- [ ] 2.6 Size test of a `MAX_LINES` cart (canonical JSON at most 262,144 bytes); if it fails, lower `MAX_LINES`, record the number in the report
+- [x] 2.1 Write the failing exhaustive test of the 36 ordered pairs (9 succeed, 27 `ILLEGAL_TRANSITION`) and the six condition scenarios (finished source states throw `SALE_IMMUTABLE`, the other 15 refused pairs `ILLEGAL_TRANSITION`: spec scenario clarified; empty cart means no ACTIVE line; every context fact fails closed when not stated)
+- [x] 2.2 Implement `ALLOWED_TRANSITIONS`, `transitionSale`, `storeStatusOf`; make 2.1 pass
+- [x] 2.3 Write failing test: a store round trip `DRAFT`, `SUSPENDED`, `DRAFT`, `TENDERING` keeps `status` equal to `storeStatusOf(body.state)` (uses `createDraft`, `updateDraft`, `suspend`, `resume`)
+- [x] 2.4 Implement the thin store functions `startSale`, `saveSale`, `suspendSale`, `resumeSale`, `cancelSale` over `SaleRepository`; make 2.3 pass (the store changes body and status in separate calls, so callers run these inside `store.transaction` and pass `tx.sale`; `cancelSale` of a suspended sale resumes first so the body is written while the store status is DRAFT)
+- [x] 2.5 Write failing tests for `SALE_IMMUTABLE` on completed and cancelled sales (4 functions) and for the sequence after a cancelled draft (7 then 8); make pass (S1 covers `transitionSale`, `saveSale`, `suspendSale`, `resumeSale`, `cancelSale`; `changeQuantity`, `voidLine`, `applyManualDiscount` do not exist until section 4: S2 adds their `SALE_IMMUTABLE` cases there)
+- [x] 2.6 Size test of a `MAX_LINES` cart (canonical JSON at most 262,144 bytes); if it fails, lower `MAX_LINES`, record the number in the report (worst-case lines of 1,516 bytes: 200 lines measured 303,200 bytes, 173 lines 262,349; `MAX_LINES` lowered from 200 to 172; spec, design and task 4.5 updated)
 
 ## 3. Catalogue reader (specs/catalogue-reader)
 
-- [ ] 3.1 Write failing test with the records of `vendor/k4/contracts/k4/fixtures/snapshot-page.json` loaded into `createInMemoryStore().repositories.replica` (counts: 2 price entries, 1 profile, 1 tax category, 1 tax rate, 1 presentation)
-- [ ] 3.2 Implement `createCatalogueCache` (paged read, mapping of K4 `data` fields to the library types, `profile()`, `masterVersion()` from `getCursorState().appliedSeq` as decimal text, or `"0"` when the cursor state is null; no reserved record); make 3.1 pass
-- [ ] 3.2a Write failing tests for `masterVersion()` (cursor state with `appliedSeq` 123 gives `"123"`, null cursor state gives `"0"`, spy shows no read of an entity type starting `REPLICA_`); make pass
-- [ ] 3.3 Write failing tests: barcode lookup with no repository call after build (spy counts 0), retired barcode, unknown code, empty replica gives `NO_PRICE`
-- [ ] 3.4 Implement `replicaPort()` and `pricingSnapshot()`; make pass
-- [ ] 3.5 Write the failing concurrency test (1,000 lookups during `refresh()`), implement the whole-map swap; make pass
-- [ ] 3.5a Write failing tests for `search` (accents and case, ranking order, retired and unsellable excluded, short query, limit 20 and 51, 100 two-token queries on the large catalogue under 50 ms with no repository call); implement the token index at build and refresh; make pass
-- [ ] 3.5b Write failing tests for `resolvePresentation` (butter equals the scanned line, unknown, retired and unsellable give null); implement; make pass
-- [ ] 3.6 Write the budget test (50,000 presentations, 60,000 barcodes, 100,000 price entries); make pass; record the elapsed time in the report
+- [x] 3.1 Write failing test with the records of `vendor/k4/contracts/k4/fixtures/snapshot-page.json` loaded into `createInMemoryStore().repositories.replica` (counts: 2 price entries, 1 profile, 1 tax category, 1 tax rate, 1 presentation) (the fixture repeats the entityId of its two price entries, so the test gives the second its own id)
+- [x] 3.2 Implement `createCatalogueCache` (paged read, mapping of K4 `data` fields to the library types, `profile()`, `masterVersion()` from `getCursorState().appliedSeq` as decimal text, or `"0"` when the cursor state is null; no reserved record); make 3.1 pass (also reads `BARCODE_SCALE_PATTERN`; K4 has no prefix rules or per-store sellability, so `prefixRules` default to none via options and `variantSellableInStore` is true; `retiredAt` is null; rows missing a required field are dropped, which fails closed)
+- [x] 3.2a Write failing tests for `masterVersion()` (cursor state with `appliedSeq` 123 gives `"123"`, null cursor state gives `"0"`, spy shows no read of an entity type starting `REPLICA_`); make pass
+- [x] 3.3 Write failing tests: barcode lookup with no repository call after build (spy counts 0), retired barcode, unknown code, empty replica gives `NO_PRICE` (an empty replica gives NO_PROFILE and a replica with profile but no entry gives NO_PRICE: spec clarified)
+- [x] 3.4 Implement `replicaPort()` and `pricingSnapshot()`; make pass
+- [x] 3.5 Write the failing concurrency test (1,000 lookups during `refresh()`), implement the whole-map swap; make pass
+- [x] 3.5a Write failing tests for `search` (accents and case, ranking order, retired and unsellable excluded, short query, limit 20 and 51, 100 two-token queries on the large catalogue under 50 ms with no repository call); implement the token index at build and refresh; make pass (index is a folded haystack per presentation, not a token hash: matching is by substring; the 50 ms placeholder holds, one run under a loaded machine measured 54 ms before bounded top-N insertion was added)
+- [x] 3.5b Write failing tests for `resolvePresentation` (butter equals the scanned line, unknown, retired and unsellable give null); implement; make pass
+- [x] 3.6 Write the budget test (50,000 presentations, 60,000 barcodes, 100,000 price entries); make pass; record the elapsed time in the report (build of 50,000 / 60,000 / 100,000 measured 630 to 970 ms)
 
 ## 4. Lines and stamps (specs/checkout-lines-and-stamps)
 
@@ -44,7 +44,7 @@ Money and quantities are decimal strings everywhere. Every example number is rec
 - [ ] 4.2 Implement `addLineFromResolution` for FIXED presentations; make 4.1 pass
 - [ ] 4.3 Write failing tests for the weighted line (`"1.500"` kg, gross 3,735, net 3,139, tax 596), the scale-embedded code (`"0.640"`) and the three quantity errors plus the seven-decimals case
 - [ ] 4.4 Implement VARIABLE and scale-code handling and the error wrapping (library code kept); make 4.3 pass
-- [ ] 4.5 Write failing tests for `changeQuantity` and `voidLine` (totals after void 3,735 / 3,139 / 596, last line voided gives null totals, line numbers stable, `LINE_VOIDED`, `CART_FULL` at line 201)
+- [ ] 4.5 Write failing tests for `changeQuantity` and `voidLine` (totals after void 3,735 / 3,139 / 596, last line voided gives null totals, line numbers stable, `LINE_VOIDED`, `CART_FULL` at line 173, that is `MAX_LINES` + 1)
 - [ ] 4.6 Implement `changeQuantity`, `voidLine`, `MAX_LINES`; make 4.5 pass
 - [ ] 4.7 Write failing tests for manual discount (10 percent on butter: 1,791.0000 / 5,373 / 4,515 / 858; worse than a promotion; survives quantity edit to 4 giving 7,164.0000; removal restores 1,990.0000; value bounds; `APPROVAL_REQUIRED`)
 - [ ] 4.8 Implement `applyManualDiscount` and `removeManualDiscount` with the synthetic override of design D5; make 4.7 pass

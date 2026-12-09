@@ -9,7 +9,7 @@
 
 #### Scenario: Exhaustive table
 - **WHEN** a test calls `transitionSale` for all 36 ordered pairs with a context that satisfies every condition
-- **THEN** exactly 9 pairs SHALL succeed and 27 SHALL throw `ILLEGAL_TRANSITION`
+- **THEN** exactly 9 pairs SHALL succeed and 27 SHALL throw: the 15 pairs whose source state is not finished throw `ILLEGAL_TRANSITION`, and the 12 pairs whose source state is `COMPLETED` or `CANCELLED` throw `SALE_IMMUTABLE` (the immutability requirement is checked first)
 
 #### Scenario: Condition not met
 - **WHEN** `DRAFT` to `TENDERING` is requested with no active line, or with `totals.gross` equal to `"0"`
