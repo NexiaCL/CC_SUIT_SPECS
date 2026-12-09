@@ -100,7 +100,7 @@ Session S10 extra job (artifact first, AGENTS.md section 7): the three findings 
 
 ## 8. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 8.1 List the tests that exist after groups 1 to 7 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones
+- [x] 8.1 List the tests that exist after groups 1 to 7 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones [table: reports/2026-12-09-lane-0B-scenario-map.md] (lane gate: reports/lane-0B-gate.md)
 - [x] 8.2 Check that no test depends on test order, a port, the current branch name, a `GIT_*` variable or the network (lane gate: reports/lane-0B-gate.md)
 - [x] 8.3 Run a mutation spot check: change one path, one status, one enum value, one required field and one `x-permission`; the matching test fails each time; restore (lane gate: reports/lane-0B-gate.md)
 

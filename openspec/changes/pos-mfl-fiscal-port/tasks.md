@@ -139,7 +139,7 @@ For each group: implement the cases in `conformance/cases/` first (they fail aga
 
 ## 13. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 13.1 Review the E6 stub tests of `packages/fiscal-port`, `packages/test-signer` and the root verify script tests; update those whose expectations changed (for example "empty barrel" tests); list each change in the report
+- [x] 13.1 Review the E6 stub tests of `packages/fiscal-port`, `packages/test-signer` and the root verify script tests; update those whose expectations changed (for example "empty barrel" tests); list each change in the report [table: reports/2026-12-09-lane-0B-scenario-map.md] (lane gate: reports/lane-0B-gate.md)
 - [x] 13.2 Confirm that no existing test of another package changed. If one did, stop and report (a contract lane must not change other packages) (lane gate: reports/lane-0B-gate.md)
 
 ## 14. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
@@ -147,7 +147,7 @@ For each group: implement the cases in `conformance/cases/` first (they fail aga
 - [x] 14.1 Capture the pre-test baseline: `git status --short`, list of files under both packages, no database (state "database: none, this change has no tables") (lane gate: reports/lane-0B-gate.md)
 - [x] 14.2 Run targeted tests: `npx jest --maxWorkers=2 packages/fiscal-port packages/test-signer`; record passed, failed, skipped counts. Expected skips: FP-X03, FP-X04, FP-X06 on the in-process target (3), the bridge-name comparison and the Vitest registration only if their prerequisites are missing (lane gate: reports/lane-0B-gate.md)
 - [x] 14.3 Run the required broader suite: `npm run verify` in the MFL root (lint, type check, unit tests, drift checks, freeze check); record totals and runtime (lane gate: reports/lane-0B-gate.md)
-- [ ] 14.4 Run the seed stability check: run the plug-in conformance twice and compare the generated lease sets (equal)
+- [x] 14.4 Run the seed stability check: run the plug-in conformance twice and compare the generated lease sets (equal) [run twice, 1100 checkLeaseSet calls each, SHA-256 of the recorded sets equal] (lane gate: reports/lane-0B-gate.md)
 - [x] 14.5 Verify post-test state: `git status --short` shows only owned paths; no temporary directories left (`ls /tmp` for the test prefix); no file outside owned paths changed (`scripts/check-lane-ownership.mjs 0B` if E6 installed it) (lane gate: reports/lane-0B-gate.md)
 - [x] 14.6 Create `reports/YYYY-MM-DD-step-14-unit-test-and-state-verification.md` in this change folder (template of `docs/openspec-tasks-mandatory-steps.md`, with "Database: none" explained) (lane gate: reports/lane-0B-gate.md)
 - [x] 14.7 Mark step 14 complete only after tests pass and the report exists (lane gate: reports/lane-0B-gate.md)
@@ -158,7 +158,7 @@ This change builds no server. The HTTP binding is exercised as follows, and ever
 
 - [x] 15.1 Start a throw-away Node script (not committed, under the temporary directory) that serves the test-signer `handler` on `127.0.0.1` on a port from an environment variable with a default, so the binding can be driven with real HTTP (lane gate: reports/lane-0B-gate.md)
 - [x] 15.2 Run curl for `POST /fiscal/v1/sign` with the golden receipt, again with the same body (expect `replayed`), with a changed quantity (expect 409 `KEY_REUSED_DIFFERENT_PAYLOAD`), with `apiVersion: "2"` (expect 426), with a body above 262,144 bytes (expect 413), and with `GET` (expect 405) (lane gate: reports/lane-0B-gate.md)
-- [ ] 15.3 Run curl for `consult`, `folio-status`, `reconcile`, `submission-status` with the golden examples and compare each response with its schema using the package validator
+- [x] 15.3 Run curl for `consult`, `folio-status`, `reconcile`, `submission-status` with the golden examples and compare each response with its schema using the package validator [5 operation answers and 5 error answers validated VALID with createSchemaValidators] (lane gate: reports/lane-0B-gate.md)
 - [x] 15.4 Run curl against `/fiscal/v1/export-certificate` and `/fiscal/v1/control` (expect 404 `UNKNOWN_OPERATION`) (lane gate: reports/lane-0B-gate.md; `/fiscal/v1/export-certificate` and `/fiscal/v1/control` both 404 UNKNOWN_OPERATION)
 - [x] 15.5 Stop the script, confirm the port is free, delete the temporary files, and record every command and response in `reports/YYYY-MM-DD-step-15-curl-http-binding.md` (lane gate: reports/lane-0B-gate.md)
 

@@ -155,7 +155,7 @@ Key hygiene: no certificate, private key, CAF or `.env` is committed. Test helpe
 
 ## 13. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 13.1 List the tests that exist after groups 1 to 12 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones
+- [x] 13.1 List the tests that exist after groups 1 to 12 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones [table: reports/2026-12-09-lane-0B-scenario-map.md] (lane gate: reports/lane-0B-gate.md)
 - [x] 13.2 Check that no test depends on test order, on a fixed port other than the default, on the current branch name, or on a `GIT_*` variable (lane gate: reports/lane-0B-gate.md)
 - [x] 13.3 Run a mutation spot check: break one byte of a shared file, of `ownership.json`, of `ports.json`, of a port in `signing-store.ts` semantics (the `overrun` mutant) and of `shippable-allowlist.json`; the matching test fails each time; restore (lane gate: reports/lane-0B-gate.md)
 
