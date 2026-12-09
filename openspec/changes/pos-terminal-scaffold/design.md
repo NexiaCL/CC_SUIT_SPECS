@@ -148,6 +148,8 @@ Rule: a vendor folder holds the files at their **source-relative paths**, so imp
 | `vendor/fiscal-port/` | `../CC_SUIT_MFL/packages/{fiscal-port,test-signer}` (change `pos-mfl-fiscal-port`; includes `fiscal-port/terminal-api/terminal-api.v1.json`, the 7 terminal-facing operations) | empty until tag `fiscal-port-v1.0.0`; marker file `PENDING` | 0 |
 | `vendor/k2/` (A-20) | `../CC_SUIT_ADMIN` | `contracts/k2/**` at tag `k2-device-v1.0.0` (K2 device credential fixtures of E1); created here with `PENDING`, `README.md` and its entry in the source list of the drift script; filled by the orchestrator copy commit at the end of wave 0, after E1 merges (gate W0); lanes never create it; the path `contracts/consumed/k2/` is not used, every consumer reads `vendor/k2/` | 0 until the copy |
 
+Decision 2026-12-09 (orchestrator, job 027): the source list of `vendor/fiscal-port` is defined once, by the provider's `scripts/export-fiscal-port.mjs` and `packages/fiscal-port/vendor-files.json` in `CC_SUIT_MFL` (105 files at `fiscal-port-v1.0.0`, tests excluded). The drift script of POS delegates to it for that folder (`--write` runs `--out`, the sibling check runs `--check`) and does not re-implement the list or the manifest and source formats; the other four folders keep their fixed list.
+
 Counts were computed on 2026-12-04 with `find ... -type f` (domain) and `wc -l` of the provider manifest (k9). The build task recomputes them and the manifest, not the count in this document, is the authority;
 the count in the spec scenarios is the value expected from `main` at that date and the task test reads the sibling instead of a literal.
 

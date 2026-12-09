@@ -33,6 +33,8 @@ Each populated vendor folder SHALL have `VENDOR_MANIFEST.sha256` with one line `
 ### Requirement: Drift check
 `bash scripts/check-vendor-drift.sh [--require-siblings] [<folder>...]` SHALL check each folder in two ways: integrity (files present against the folder's manifest) and sibling (manifest against the hashes recomputed from the provider's source paths). It SHALL exit 0 when both pass, 1 on drift or a missing manifest, and 2 on a usage error, and SHALL never print file contents.
 
+For the folder `fiscal-port` the source list is not kept in POS: the provider's export script `scripts/export-fiscal-port.mjs` of `../CC_SUIT_MFL` (list `packages/fiscal-port/vendor-files.json`, tag `fiscal-port-v1.0.0`, layout `fiscal-port/**`, `test-signer/**`, `VENDOR_MANIFEST.sha256`, `VENDOR_SOURCE.json`) is the single definition of the vendor set. `--write vendor/fiscal-port <mfl-dir>` runs it with `--out`; the sibling check runs it with `--check` and reports its problem lines as drift; the integrity check verifies the files against the `VENDOR_MANIFEST.sha256` of the export (same line format). The other folders keep the fixed source list of the script.
+
 #### Scenario: Clean
 - **WHEN** the check runs on the finished skeleton with all siblings present
 - **THEN** it SHALL print one `ok` line for each of the 3 populated folders (`pos-domain`, `k4`, `k9`) and one `pending` line for each of `vendor/fiscal-port` and `vendor/k2`, and exit 0
