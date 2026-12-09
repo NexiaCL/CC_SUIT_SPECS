@@ -187,4 +187,5 @@ Scope: the only HTTP endpoints of this change are `GET /healthz` of the branch-s
 - [ ] 17.1 `npm run verify` green on the integration branch with the three siblings side by side; `check-shared-drift` exits 0
 - [ ] 17.2 Ionic decision recorded; `design.md` "Spike result" filled
 - [ ] 17.3 A reviewer reads the skeleton against `parallel-plan.md` section 3.1 (one row per extension point) before fan-out; findings become spec updates of this change
+  - Review 2026-12-09 (FIX FIRST): per-area migration manifests (see E4 D5 amendment), `ownership.json` L5 excludes `services/sync/db/changelog/reporting/**`, L2 excludes `packages/store-sqlite/{scripts,stub-fails}/**`; `vendor/k2` and the `@cc-suit/k2` alias are the orchestrator's (lane 0C).
 - [ ] 17.4 Hand over to E5 (`pos-sync-upload-contract`) and E4 (`pos-terminal-store-contract`), which build on this skeleton in the same lane
