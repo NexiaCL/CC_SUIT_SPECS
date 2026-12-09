@@ -521,14 +521,18 @@
       "targetRepos": [
         "cc-suit-pos"
       ],
-      "branches": {},
-      "worktrees": {},
-      "stage": "build",
+      "branches": {
+        "cc-suit-pos": "factory/027a-wave0-pos-skeleton"
+      },
+      "worktrees": {
+        "cc-suit-pos": "../.factory-worktrees/027a-wave0-pos-skeleton/CC_SUIT_POS"
+      },
+      "stage": "done",
       "round": 0,
       "reviews": {},
       "createdAt": "2026-12-07T12:45:00Z",
-      "updatedAt": "2026-12-07T12:45:00Z",
-      "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0A.md. Parent: 027-phase2-pos-and-signing."
+      "updatedAt": "2026-12-09T14:00:00Z",
+      "note": "Session S1 launched 2026-12-08. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0A.md. Parent: 027-phase2-pos-and-signing. DONE: lane gate passed and merged into the integration branch factory/027-phase2-pos-and-signing (POS merge f191284, MFL merge cbfbf15); MFL tags fiscal-port-v1.0.0 and admin-api-v1.0.0; POS tag 027-wave-1-base."
     },
     {
       "id": "027b-wave0-mfl-contracts",
@@ -537,14 +541,18 @@
       "targetRepos": [
         "cc-suit-mfl"
       ],
-      "branches": {},
-      "worktrees": {},
-      "stage": "build",
+      "branches": {
+        "cc-suit-mfl": "factory/027b-wave0-mfl-contracts"
+      },
+      "worktrees": {
+        "cc-suit-mfl": "../.factory-worktrees/027b-wave0-mfl-contracts/CC_SUIT_MFL"
+      },
+      "stage": "done",
       "round": 0,
       "reviews": {},
       "createdAt": "2026-12-07T12:45:00Z",
-      "updatedAt": "2026-12-07T12:45:00Z",
-      "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0B.md. Parent: 027-phase2-pos-and-signing."
+      "updatedAt": "2026-12-09T14:00:00Z",
+      "note": "Session S1 launched 2026-12-08. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0B.md. Parent: 027-phase2-pos-and-signing. DONE: lane gate passed and merged into the integration branch factory/027-phase2-pos-and-signing (POS merge f191284, MFL merge cbfbf15); MFL tags fiscal-port-v1.0.0 and admin-api-v1.0.0; POS tag 027-wave-1-base."
     },
     {
       "id": "027c-wave0-platform-identity",
@@ -563,7 +571,47 @@
       "createdAt": "2026-12-07T12:45:00Z",
       "updatedAt": "2026-12-07T12:45:00Z",
       "note": "Ready, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-0C.md. Parent: 027-phase2-pos-and-signing."
+    },
+    {
+      "id": "027d-wave1-L1-sale-identity",
+      "feature": "Wave 1 lane L1: P01 sale domain and P04 terminal enrolment and identity",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-pos"
+      ],
+      "branches": {
+        "cc-suit-pos": "factory/027-L1"
+      },
+      "worktrees": {
+        "cc-suit-pos": "../.factory-worktrees/027-L1/CC_SUIT_POS"
+      },
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-09T14:00:00Z",
+      "updatedAt": "2026-12-09T14:00:00Z",
+      "note": "Wave 1 lane, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-L1.md. Parent: 027-phase2-pos-and-signing."
+    },
+    {
+      "id": "027e-wave1-L2-store-replica",
+      "feature": "Wave 1 lane L2: P02 SQLite store and P03 replica client",
+      "kind": "improvement",
+      "targetRepos": [
+        "cc-suit-pos"
+      ],
+      "branches": {
+        "cc-suit-pos": "factory/027-L2"
+      },
+      "worktrees": {
+        "cc-suit-pos": "../.factory-worktrees/027-L2/CC_SUIT_POS"
+      },
+      "stage": "build",
+      "round": 0,
+      "reviews": {},
+      "createdAt": "2026-12-09T14:00:00Z",
+      "updatedAt": "2026-12-09T14:00:00Z",
+      "note": "Wave 1 lane, not started. Brief: factory/jobs/027-phase2-pos-and-signing/briefs/lane-L2.md. Parent: 027-phase2-pos-and-signing."
     }
   ],
-  "lastUpdated": "2026-12-07T12:45:00Z"
+  "lastUpdated": "2026-12-09T14:00:00Z"
 }
