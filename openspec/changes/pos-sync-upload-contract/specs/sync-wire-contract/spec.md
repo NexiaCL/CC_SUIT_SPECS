@@ -76,8 +76,8 @@ The contract SHALL define `apiVersion` `"1"` and the 9 operations of `design.md`
 `uploadBatch` SHALL accept `UploadRequest` of 1 to 100 items whose request body is at most 1,048,576 bytes, and SHALL answer 200 with an `UploadResponse` whose `answers` has the same length and order as `items`, every answer with `kind`, `key`, `status`, `ackLevel`, with `code` present only for `REJECTED` and `gap` present only for `ACCEPTED_WITH_GAP`. A batch SHALL be processed in item order. The batch id SHALL be a correlation id and SHALL NOT be used to deduplicate.
 
 #### Scenario: [wire] One answer per item, in order
-- **WHEN** `asTerminal(T1)` uploads 3 `SALE` items with sequences 1, 2, 3 and UUIDs `U1`, `U2`, `U3`
-- **THEN** the status SHALL be 200 and `answers` SHALL hold 3 entries with the keys of the items in the same order, each `ACCEPTED`
+- **WHEN** `asTerminal(T1)` uploads 3 `SALE` items with sequences 1, 2, 3 and UUIDs `U1`, `U2`, `U3`, and a fourth item with sequence 4 and UUID `U4` whose `bodySha256` is wrong
+- **THEN** the status SHALL be 200 and `answers` SHALL hold 4 entries with the keys of the items in the same order, the first three `ACCEPTED` and the fourth `REJECTED` with `BODY_HASH_MISMATCH` (a receiver that leaves out the answer of a rejected item fails here: mutant `DROPS_REJECTED_ANSWERS`)
 
 #### Scenario: [wire] Rejections do not fail the request
 - **WHEN** a batch of 2 items carries two bodies whose `bodySha256` is wrong
