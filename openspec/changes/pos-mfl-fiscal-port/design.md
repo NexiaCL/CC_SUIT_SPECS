@@ -921,3 +921,8 @@ Rules of architecture.md D-3 apply (copy, per-file hash manifest, drift check in
 4. The tenant configuration of fail-closed (M-4) and of the hold window: the port reads the effect
    (`REGISTRY_UNREACHABLE`) and not the setting.
 5. `ai-specs/agents/cc-mfl-agent.md` and the `CLAUDE.md` of `CC_SUIT_MFL` (architecture.md, manifest proposal).
+
+## Lane gate notes (2026-12-09, lane 0B)
+
+- The READMEs of `packages/fiscal-port` and `packages/test-signer` were written at the gate (they were E6 stubs); they are part of the vendor set, so `CONTRACT_MANIFEST.sha256` was regenerated with `npm run contract:manifest -w @cc-suit/fiscal-port` and `check:frozen` passes before the release.
+- Curl against the test-signer handler (a throw-away Node server over `handler`): `sign` signed then `replayed`, a changed quantity gave 409 `KEY_REUSED_DIFFERENT_PAYLOAD`, `apiVersion` "2" gave 426, a 262,200-byte body gave 413, `GET` gave 405 with `allow: POST`, `export-certificate` gave 404 `UNKNOWN_OPERATION`, and the four read operations gave 200. Schema validation of each answer is covered by the conformance suite over the `test-signer-http` target, not repeated with curl.

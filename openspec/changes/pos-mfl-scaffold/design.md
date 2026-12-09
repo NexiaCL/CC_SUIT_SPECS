@@ -323,6 +323,15 @@ These are plan or contract points the writer met and did not resolve alone (brie
 - **F-6 (resolved)** The fourth service is `services/outbox` everywhere (OQ-E6-1).
 - **F-7** E7's design text `Needed but not in an S-1 contract` item 5 asks for `ai-specs/agents/cc-mfl-agent.md` and the MFL `CLAUDE.md`. `CLAUDE.md` is built here. The agent file is outside this repo and outside this change (doc-updates item).
 
+## Measurements at the lane gate (2026-12-09, lane 0B)
+
+- Resolved versions: Node 22.22.3 on the host, image `node:22.22-alpine` (three stages), PostgreSQL `postgres:16.16-alpine`, Liquibase `4.29`, TypeScript 5.9.3, Jest 29.7.0, ESLint 9.39.5, Express 5.3.0, Angular `^21.2.0`. Local-instance image `cc-suit-mfl-local-instance:local`: 165 MB.
+- Liquibase peak memory seen by `docker stats` during `db:migrate` (0 change sets): 90 MiB of the 512 MiB limit (`-Xmx256m`).
+- 11 npm workspaces (`packages/*`, `services/*`) plus `web/`; key guard: 2 roots, runtime closure of 2 packages, 0 markers.
+- Full `npm run verify`: 19 steps, 364 s on the host with Docker; DB state before and after the DB tests is identical (4 application databases plus `postgres`, 5 application roles plus `postgres`, only Liquibase tables).
+- `check-lane-ownership.mjs 0B` reports 4 paths outside the lane: `vendor/k1/PENDING`, `vendor/k2/PENDING` and the two `VENDOR_MANIFEST.sha256` placeholders, committed by the orchestrator identity (A-20); they are not lane 0B files.
+- Findings for later changes: (1) a test that collects state in one `it` and asserts it in the last `it` fails under `jest --randomize`; use `afterAll` (fixed in `tests/openapi/no-export.test.ts`); (2) `--testPathPattern` with `--selectProjects unit` at the root ran all 73 suites in this repository, so target a workspace by `cd packages/<name> && npx jest`; (3) the mutation spot check of a shared file is detected by `check-shared-drift.sh`, not by its Jest test (the test uses temporary copies).
+
 ## Risks of this change
 
 | Risk | Effect | Mitigation in this change |

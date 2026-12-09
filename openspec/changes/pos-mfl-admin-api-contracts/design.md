@@ -484,3 +484,9 @@ Total 15 + 18 + 14 + 9 + 4 = 60. Names shared with the port: `SCOPE_VIOLATION`, 
 | OQ-AP-9 | Name and place of the production gate flag | `PRODUCTION_ISSUANCE_ENABLED` configuration of fiscal-config, off |
 | OQ-AP-10 | Is `/instance/v1` the right prefix | Yes; keeps `/fiscal/v1` closed to the five operations (port rule) |
 | OQ-AP-11 | Does a standby need its own health semantics | Same file as local; `instance.kind` is `standby` |
+
+## Lane gate notes (2026-12-09, lane 0B)
+
+- No difference from the design was found. `check:openapi` lints 6 files with 0 findings; the SHA-256 of every file under `services/*/openapi/` is equal before and after the full verify.
+- Test hygiene: `tests/openapi/no-export.test.ts` asserted the message set in its last `it` and failed under `jest --randomize`; the assertion moved to `afterAll` (task 8.2).
+- The fake of task 7.7 was run on `127.0.0.1:3400` (bundled throw-away copy, not committed): list 200 with `items` and `nextCursor`, invalid POST 422 `VALIDATION_FAILED`, unknown path 404 envelope without stack, provisioning code 201 with `Cache-Control: no-store`.

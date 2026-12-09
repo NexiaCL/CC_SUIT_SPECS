@@ -101,38 +101,38 @@ Session S10 extra job (artifact first, AGENTS.md section 7): the three findings 
 ## 8. Review and Update Existing Unit Tests (MANDATORY)
 
 - [ ] 8.1 List the tests that exist after groups 1 to 7 and confirm each maps to a requirement scenario of `specs/*/spec.md` (table in the report: scenario, test file); add the missing ones
-- [ ] 8.2 Check that no test depends on test order, a port, the current branch name, a `GIT_*` variable or the network
-- [ ] 8.3 Run a mutation spot check: change one path, one status, one enum value, one required field and one `x-permission`; the matching test fails each time; restore
+- [x] 8.2 Check that no test depends on test order, a port, the current branch name, a `GIT_*` variable or the network (lane gate: reports/lane-0B-gate.md)
+- [x] 8.3 Run a mutation spot check: change one path, one status, one enum value, one required field and one `x-permission`; the matching test fails each time; restore (lane gate: reports/lane-0B-gate.md)
 
 ## 9. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
 
 This change has no database. The database part of the step is executed as a check that nothing started one.
 
-- [ ] 9.1 Prepare: record `docker ps` (expect no container of this change), the baseline test count of task 0.4, and the SHA-256 of every file under `services/*/openapi/` before the run
-- [ ] 9.2 Run targeted tests first: `npx jest tests/openapi --maxWorkers=2`, `npm run check:openapi`, `npm run check:secrets`
-- [ ] 9.3 Run the broader suite: `npm run verify:fast` and, if Docker is available, `npm run verify` (slot script); record totals, runtime and any flaky test
-- [ ] 9.4 Verify post-test state: `docker ps` unchanged, no file under `services/*/openapi/` changed by the run (hashes equal), no stray `/tmp/cc-docker-slots` entry; restore if not and document
-- [ ] 9.5 Create report `openspec/changes/pos-mfl-admin-api-contracts/reports/YYYY-MM-DD-step-9-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`), with the counts 74, 60, 26, 21, 18, 7, 2, the number of examples, the skipped tests and their markers
-- [ ] 9.6 Mark this step complete only after tests pass and the report exists
+- [x] 9.1 Prepare: record `docker ps` (expect no container of this change), the baseline test count of task 0.4, and the SHA-256 of every file under `services/*/openapi/` before the run (lane gate: reports/lane-0B-gate.md)
+- [x] 9.2 Run targeted tests first: `npx jest tests/openapi --maxWorkers=2`, `npm run check:openapi`, `npm run check:secrets` (lane gate: reports/lane-0B-gate.md)
+- [x] 9.3 Run the broader suite: `npm run verify:fast` and, if Docker is available, `npm run verify` (slot script); record totals, runtime and any flaky test (lane gate: reports/lane-0B-gate.md)
+- [x] 9.4 Verify post-test state: `docker ps` unchanged, no file under `services/*/openapi/` changed by the run (hashes equal), no stray `/tmp/cc-docker-slots` entry; restore if not and document (lane gate: reports/lane-0B-gate.md)
+- [x] 9.5 Create report `openspec/changes/pos-mfl-admin-api-contracts/reports/YYYY-MM-DD-step-9-unit-test-and-db-verification.md` (template of `docs/openspec-tasks-mandatory-steps.md`), with the counts 74, 60, 26, 21, 18, 7, 2, the number of examples, the skipped tests and their markers (lane gate: reports/lane-0B-gate.md)
+- [x] 9.6 Mark this step complete only after tests pass and the report exists (lane gate: reports/lane-0B-gate.md)
 
 ## 10. Manual Endpoint Testing with curl (MANDATORY - AGENT MUST EXECUTE)
 
 Scope: this change defines no served endpoint. The only HTTP server is the in-process fake of task 7.7, a test helper. The step runs the fake on `127.0.0.1:3400` for the duration of the check and states N/A for any real service.
 
-- [ ] 10.1 Start the fake (`node tests/openapi/helpers/fake-server.js` or the ts-node equivalent, `FISCAL_CONFIG_PORT` honoured, bound to `127.0.0.1`); `check-ports-free.mjs FISCAL_CONFIG_PORT` first
-- [ ] 10.2 `curl -i http://127.0.0.1:3400/v1/legal-entities` returns 200 and a page with `items` and `nextCursor`; `curl -i -X POST http://127.0.0.1:3400/v1/legal-entities -H 'Content-Type: application/json' -d '{"unknown":1}'` returns 422 with a `VALIDATION_FAILED` envelope; `curl -i http://127.0.0.1:3400/v1/nope` returns 404 with an envelope and no stack
-- [ ] 10.3 `curl -i -X POST http://127.0.0.1:3400/v1/stores/<uuid>/provisioning-codes ...` with the request example returns 201 and the example body, and its headers contain `Cache-Control: no-store`
-- [ ] 10.4 Stop the fake; confirm the port is free; no data was written (the fake keeps no state). Record the commands and answers in the report of group 9 (section "curl"); state N/A for the real services with the reason "no service code exists in this change"
+- [x] 10.1 Start the fake (`node tests/openapi/helpers/fake-server.js` or the ts-node equivalent, `FISCAL_CONFIG_PORT` honoured, bound to `127.0.0.1`); `check-ports-free.mjs FISCAL_CONFIG_PORT` first (lane gate: reports/lane-0B-gate.md)
+- [x] 10.2 `curl -i http://127.0.0.1:3400/v1/legal-entities` returns 200 and a page with `items` and `nextCursor`; `curl -i -X POST http://127.0.0.1:3400/v1/legal-entities -H 'Content-Type: application/json' -d '{"unknown":1}'` returns 422 with a `VALIDATION_FAILED` envelope; `curl -i http://127.0.0.1:3400/v1/nope` returns 404 with an envelope and no stack (lane gate: reports/lane-0B-gate.md)
+- [x] 10.3 `curl -i -X POST http://127.0.0.1:3400/v1/stores/<uuid>/provisioning-codes ...` with the request example returns 201 and the example body, and its headers contain `Cache-Control: no-store` (lane gate: reports/lane-0B-gate.md)
+- [x] 10.4 Stop the fake; confirm the port is free; no data was written (the fake keeps no state). Record the commands and answers in the report of group 9 (section "curl"); state N/A for the real services with the reason "no service code exists in this change" (lane gate: reports/lane-0B-gate.md)
 
 ## 11. E2E Testing with Playwright MCP (N/A in this change)
 
-- [ ] 11.1 Record N/A in the report: this change has no user interface. The console (`web/`) consumes these files in change M13, whose Playwright specs are written in lane L14 and run in wave 6 by P23 (`parallel-plan.md` section 1)
+- [x] 11.1 Record N/A in the report: this change has no user interface. The console (`web/`) consumes these files in change M13, whose Playwright specs are written in lane L14 and run in wave 6 by P23 (`parallel-plan.md` section 1) (lane gate: reports/lane-0B-gate.md)
 
 ## 12. Update Technical Documentation (MANDATORY)
 
-- [ ] 12.1 Confirm `services/fiscal-config/openapi/README.md` and, in `CC_SUIT_MFL`, `docs/onboarding-lanes.md` (a short section "API contracts: where they are and how a lane changes them") describe what was built
-- [ ] 12.2 Update `design.md` of this change where the build found a difference (the final example counts, any change to the E6 types), AGENTS.md section 7: artifacts first
-- [ ] 12.3 List in the report, for the orchestrator, the contracts and ports this change needed that no S-1 contract provides: the format of the cloud instance credential (OQ-AP-5; the audiences are decided by A-23), the role names (OQ-AP-1), the way the 7 terminal-facing operations reach POS (finding F-A), the E6 type changes, and the E7 route-rule wording (E6 finding F-5)
+- [x] 12.1 Confirm `services/fiscal-config/openapi/README.md` and, in `CC_SUIT_MFL`, `docs/onboarding-lanes.md` (a short section "API contracts: where they are and how a lane changes them") describe what was built (lane gate: reports/lane-0B-gate.md)
+- [x] 12.2 Update `design.md` of this change where the build found a difference (the final example counts, any change to the E6 types), AGENTS.md section 7: artifacts first (lane gate: reports/lane-0B-gate.md)
+- [x] 12.3 List in the report, for the orchestrator, the contracts and ports this change needed that no S-1 contract provides: the format of the cloud instance credential (OQ-AP-5; the audiences are decided by A-23), the role names (OQ-AP-1), the way the 7 terminal-facing operations reach POS (finding F-A), the E6 type changes, and the E7 route-rule wording (E6 finding F-5) (lane gate: reports/lane-0B-gate.md)
 
 ## 13. Phase A gate (orchestrator and reviewer)
 
