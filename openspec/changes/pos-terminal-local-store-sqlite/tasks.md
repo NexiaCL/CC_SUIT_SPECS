@@ -7,38 +7,38 @@ Tables are SQLite tables: Liquibase and PostgreSQL tenant isolation do not apply
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane L2 that the factory worktree provides; outside the factory create `feature/pos-terminal-local-store-sqlite` from the wave 1 base. Do not create a second branch
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
-- [ ] 0.3 Confirm `packages/store-ports` conformance is green on the in-memory store, the SQLite stubs of E4 exist (`createNotImplemented`), `packages/store-sqlite/src/adapter/repositories.ts` exists with its 9 import lines (A-10; read-only for this change), `LocalStore.wipe`, `UNSYNCED_DATA` and `ReplicaCursorState.appliedSeq` are in the E4 types, and `packages/store-sqlite/scripts/check-store-migrations.mjs` runs
+- [x] 0.1 Use the branch of lane L2 that the factory worktree provides; outside the factory create `feature/pos-terminal-local-store-sqlite` from the wave 1 base. Do not create a second branch (build S1: worktree branch factory/027-L2)
+- [x] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change (build S1: verify:fast green at the start)
+- [x] 0.3 Confirm `packages/store-ports` conformance is green on the in-memory store, the SQLite stubs of E4 exist (`createNotImplemented`), `packages/store-sqlite/src/adapter/repositories.ts` exists with its 9 import lines (A-10; read-only for this change), `LocalStore.wipe`, `UNSYNCED_DATA` and `ReplicaCursorState.appliedSeq` are in the E4 types, and `packages/store-sqlite/scripts/check-store-migrations.mjs` runs
 
 ## 1. Spike and driver port
 
-- [ ] 1.1 Spike (time-boxed, 1 hour): in a scratch test open a file with `node:sqlite`, set WAL, open a second connection, read a committed snapshot while a transaction is open on the first, use `RETURNING`, and kill a child mid-write; record the Node version and the result in the report; if any step fails, use `better-sqlite3` behind the same port and say so (OQ-P02-1)
-- [ ] 1.2 Write failing tests for the `SqlDriver` contract: pragmas of both connections, reader does not see uncommitted rows, bound parameters, `exec` of several statements, `close` rejects later calls
-- [ ] 1.3 Implement `SqlConnection`, `SqlDriver` and `node-sqlite.driver.ts`; make 1.2 pass
-- [ ] 1.4 Write the failing static tests: no template literal with `${` in `run`, `all`, `get` calls; `src/browser.ts` import graph has no `node:*`, no `node-sqlite.driver.ts`, no `fs-source.ts`
-- [ ] 1.5 Create `src/browser.ts` and the Node-only files; make 1.4 pass; add the lint fixture to the E3 boundaries config only if the lane check allows (otherwise write the test as a Jest test that reads the files)
+- [x] 1.1 Spike (time-boxed, 1 hour): in a scratch test open a file with `node:sqlite`, set WAL, open a second connection, read a committed snapshot while a transaction is open on the first, use `RETURNING`, and kill a child mid-write; record the Node version and the result in the report; if any step fails, use `better-sqlite3` behind the same port and say so (OQ-P02-1) (build S1 result: node:sqlite passed on Node 22.22.3: WAL, second-connection snapshot, RETURNING, SIGKILL mid-write; no new dependency, `tests/spike/node-sqlite.spike.test.ts`; Node prints an ExperimentalWarning)
+- [x] 1.2 Write failing tests for the `SqlDriver` contract: pragmas of both connections, reader does not see uncommitted rows, bound parameters, `exec` of several statements, `close` rejects later calls
+- [x] 1.3 Implement `SqlConnection`, `SqlDriver` and `node-sqlite.driver.ts`; make 1.2 pass
+- [x] 1.4 Write the failing static tests: no template literal with `${` in `run`, `all`, `get` calls; `src/browser.ts` import graph has no `node:*`, no `node-sqlite.driver.ts`, no `fs-source.ts` (build S1: `tests/static-checks.test.ts`; the import graph is read by regex, a control proves it sees `node:sqlite`)
+- [x] 1.5 Create `src/browser.ts` and the Node-only files; make 1.4 pass; add the lint fixture to the E3 boundaries config only if the lane check allows (otherwise write the test as a Jest test that reads the files) (build S1: written as a Jest test that reads the files, no lint fixture added)
 
 ## 2. Migration runner
 
-- [ ] 2.1 Write failing tests: fresh store, second run, changed file, missing file, late file, failing file with no SQL in the error, other lanes' folders, `schema_migrations` content
-- [ ] 2.2 Implement `MigrationSource`, `createFsMigrationSource`, `createMigrationRunner`; make 2.1 pass
-- [ ] 2.3 Write the failing lint test for migration files (no `DROP TABLE`, no `IF NOT EXISTS` on a table, every table `STRICT`, name pattern, range) and run `check:store-migrations`
-- [ ] 2.4 Write failing tests for `scripts/bundle-migrations.mjs` (same list as the fs source, deterministic), the `.gitignore` entry and the `prebuild` npm script of the workspace; implement the script, the script entry and `createBundledMigrationSource`; make pass (E3 `terminal:build` runs the `prebuild`, nothing else is needed)
+- [x] 2.1 Write failing tests: fresh store, second run, changed file, missing file, late file, failing file with no SQL in the error, other lanes' folders, `schema_migrations` content
+- [x] 2.2 Implement `MigrationSource`, `createFsMigrationSource`, `createMigrationRunner`; make 2.1 pass (build S1: migrations are TypeScript modules `NNN-name.ts` exporting `{ id, sql }` (E4 D5 amendment), not `.sql` files: `createBundledMigrationSource(migrations)` maps the id to its area by the E4 ranges; `createFsMigrationSource` reads `<area>/NNN-name.sql` for tests and lives in `src/runner/fs-source.ts` because the range checker allows only `index.ts` and `migration.ts` at the top of `src/migrations`)
+- [x] 2.3 Write the failing lint test for migration files (no `DROP TABLE`, no `IF NOT EXISTS` on a table, every table `STRICT`, name pattern, range) and run `check:store-migrations` (build S1: rules in `tests/support/migration-lint.ts`, applied to every migration of the central list)
+- [x] 2.4 Write failing tests for `scripts/bundle-migrations.mjs` (same list as the fs source, deterministic), the `.gitignore` entry and the `prebuild` npm script of the workspace; implement the script, the script entry and `createBundledMigrationSource`; make pass (E3 `terminal:build` runs the `prebuild`, nothing else is needed) (build S1: NOT built as written. With TypeScript modules the compiler bundles the migrations, so `scripts/bundle-migrations.mjs`, `bundle.generated.ts`, the `.gitignore` entry and the `prebuild` script have no purpose, and `packages/store-sqlite/scripts/**` is outside lane L2 ownership. Done: `createBundledMigrationSource` and its test that both sources give the same list for the same content. The spec text on the generated bundle should be amended at the ceremony)
 
 ## 3. Replica repository (migrations 100 to 102)
 
-- [ ] 3.1 Write the three migration files and a failing test that the fresh schema has the tables (`replica_cursor` with `applied_seq`), the partial index and `schema` replica 102
-- [ ] 3.2 Run the `replica` conformance block against the SQLite store (it fails: the stub throws); implement `replica.sqlite.ts` (`getCursorState`, `setCursorState`, `putIfNewer`, `get`, `list`, `findBarcodes`, `count`, `clear`) including the `applied_seq` column; make the block pass
-- [ ] 3.3 Write failing tests: cursor state with `appliedSeq` round trip and reopen, missing, negative and fractional `appliedSeq` give `INVALID_ARGUMENT`, fresh store gives null; stale and equal versions, tombstone blocks resurrection, page and cursor with an error after 250 of 500 writes, paging 120 as 50, 50, 20, limit bounds 0 and 1,001; make pass
-- [ ] 3.4 Write the failing `EXPLAIN QUERY PLAN` test for `findBarcodes` over 10,000 rows (names `replica_barcode_lookup`, no `SCAN`); make pass
+- [x] 3.1 Write the three migration files and a failing test that the fresh schema has the tables (`replica_cursor` with `applied_seq`), the partial index and `schema` replica 102
+- [x] 3.2 Run the `replica` conformance block against the SQLite store (it fails: the stub throws); implement `replica.sqlite.ts` (`getCursorState`, `setCursorState`, `putIfNewer`, `get`, `list`, `findBarcodes`, `count`, `clear`) including the `applied_seq` column; make the block pass (build S1: needed the store core, so `createSqliteStore` (transaction FIFO, nesting, close, reads on the reader, writes in an implicit transaction, fault source for the conformance hooks) was written here; `wipe` stays NOT_IMPLEMENTED for 7.2a. `SqliteDatabase` gained an optional `access` so the E4 stubs and the stub-fails proof still compile. The test list of the conformance run is `tests/support/conformance-blocks.ts`, widened in 7.3)
+- [x] 3.3 Write failing tests: cursor state with `appliedSeq` round trip and reopen, missing, negative and fractional `appliedSeq` give `INVALID_ARGUMENT`, fresh store gives null; stale and equal versions, tombstone blocks resurrection, page and cursor with an error after 250 of 500 writes, paging 120 as 50, 50, 20, limit bounds 0 and 1,001; make pass
+- [x] 3.4 Write the failing `EXPLAIN QUERY PLAN` test for `findBarcodes` over 10,000 rows (names `replica_barcode_lookup`, no `SCAN`); make pass (build S1: the plan test EXPLAINs the statement the repository really ran, recorded by a driver wrapper)
 
 ## 4. Sale repository (migrations 200 to 202)
 
-- [ ] 4.1 Write the three migration files and a failing schema test
-- [ ] 4.2 Run the `sale` conformance block; implement `sale.sqlite.ts` (`createDraft` with the upsert and `RETURNING`, `get`, `findByKey`, `updateDraft`, `suspend`, `resume`, `complete`, `cancel`, `listByStatus`, `getSequenceState`, `raiseSequenceFloor`); make the block pass
-- [ ] 4.3 Write failing tests: rollback releases nothing, two terminals without gaps, completed twice and updated, unique pair refused by a raw connection, error mapping (`SALE_EXISTS`, `SALE_NOT_FOUND`, `SALE_IMMUTABLE`); make pass
-- [ ] 4.4 Write the failing `EXPLAIN QUERY PLAN` test for `listByStatus` and `getSequenceState`; make pass
+- [x] 4.1 Write the three migration files and a failing schema test
+- [x] 4.2 Run the `sale` conformance block; implement `sale.sqlite.ts` (`createDraft` with the upsert and `RETURNING`, `get`, `findByKey`, `updateDraft`, `suspend`, `resume`, `complete`, `cancel`, `listByStatus`, `getSequenceState`, `raiseSequenceFloor`); make the block pass (build S1: conformance block `sale` enabled in `tests/support/conformance-blocks.ts`)
+- [x] 4.3 Write failing tests: rollback releases nothing, two terminals without gaps, completed twice and updated, unique pair refused by a raw connection, error mapping (`SALE_EXISTS`, `SALE_NOT_FOUND`, `SALE_IMMUTABLE`); make pass
+- [x] 4.4 Write the failing `EXPLAIN QUERY PLAN` test for `listByStatus` and `getSequenceState`; make pass
 
 ## 5. Event log repository (migrations 400 and 401)
 
