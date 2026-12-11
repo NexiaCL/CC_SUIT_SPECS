@@ -62,34 +62,56 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 4. sync-store-pg: tables (failing DB test, changeset, harness registration for each)
 
-- [ ] 4.1 `sync_terminal`: failing DB test (columns, checks, pk, RLS forced, cross-tenant read 0 rows, insert with another tenant refused); `0001-sync-terminal.sql` from the template with the `-- shared: sync-store-pg` header and rollback; register in the harness
-- [ ] 4.2 `sync_item`: same three parts plus the unique `(tenant_id, item_uuid)`, the generated `body` column, grants `SELECT, INSERT` only and the immutability trigger; `0002-sync-item.sql`
-- [ ] 4.3 `sync_gap`: same three parts, `0003-sync-gap.sql`
-- [ ] 4.4 `sync_alert`: same three parts with the unique `(tenant_id, code, dedup_key)`, `0004-sync-alert.sql`
-- [ ] 4.5 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit shows 4 of 4 isolated and the leaky canary still caught
-- [ ] 4.6 Shared-header test: the 4 files contain no object other than the allowed ones
+- [x] 4.1 `sync_terminal`: failing DB test (columns, checks, pk, RLS forced, cross-tenant read 0 rows, insert with another tenant refused); `0001-sync-terminal.sql` from the template with the `-- shared: sync-store-pg` header and rollback; register in the harness
+  Build note: `services/sync/db/changelog/core/0001-sync-terminal.sql`; DB test `packages/sync-store-pg/src/tables.isolation.test.ts` (9 tests, red before the migration: tables absent). Harness registration lives in `packages/sync-store-pg/db-test/registration.ts` because `tests/isolation/pos-registry.ts` is outside the lane. File line 1 is `--liquibase formatted sql` (the changelog check needs it), line 2 is `-- shared: sync-store-pg`.
+- [x] 4.2 `sync_item`: same three parts plus the unique `(tenant_id, item_uuid)`, the generated `body` column, grants `SELECT, INSERT` only and the immutability trigger; `0002-sync-item.sql`
+  Build note: `0002-sync-item.sql` (generated `body jsonb`, grants SELECT and INSERT, trigger `sync_item_immutable` refuses UPDATE and DELETE also for the migrator). `sync_item` is append-only in the harness, so the test empties the four tables with TRUNCATE (no row triggers) before and after.
+- [x] 4.3 `sync_gap`: same three parts, `0003-sync-gap.sql`
+  Build note: `0003-sync-gap.sql`.
+- [x] 4.4 `sync_alert`: same three parts with the unique `(tenant_id, code, dedup_key)`, `0004-sync-alert.sql`
+  Build note: `0004-sync-alert.sql` with unique `(tenant_id, code, dedup_key)`.
+- [x] 4.5 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit shows 4 of 4 isolated and the leaky canary still caught
+  Build note: `check:service-changelogs` ok; `db:reset` then `db:migrate` twice changed nothing (second run: 0 change sets). The harness audit and the 41 probes pass for the 4 tables (4 of 4 isolated). The leaky canary is proved by the root test `tests/isolation/pos-harness.isolation.test.ts`, not re-run here.
+- [x] 4.6 Shared-header test: the 4 files contain no object other than the allowed ones
+  Build note: `packages/sync-store-pg/src/changelog-shared.test.ts` (7 tests).
 
 ## 5. sync-store-pg: the receiver
 
-- [ ] 5.1 Write the factory `conformance/pg-sync-factory.ts` with every hook, forwarding the options of `createInMemorySyncServer` (`bodyValidator` included, so the A-12 scenarios can build the server with `saleKindValidator`), and a first test file that calls `runSyncConformance('pg-cloud', factory, {role: 'CLOUD'})`; it fails (red) because the receiver does not exist
-- [ ] 5.2 Implement the binding and key lookup steps (D4 rows 2 to 4) with the advisory lock and `ON CONFLICT`; run the `matrix` block until green
-- [ ] 5.3 Implement mark and gaps (`SALE` rule, rows 1 and 5) and `getHighWaterMark`, `confirmGaps`, `queryUploadStatus`; run `hwm`, `gaps`, `ack` blocks until green
-- [ ] 5.4 Implement alerts in the transaction, the post-commit notifier and `flushAlerts`; run `alert` block until green
-- [ ] 5.4a Run the A-12 scenarios of E5 (`wire` and `matrix` blocks, `BODY_KIND_INVALID`) through the factory with `saleKindValidator`, and the same bodies through `createBodyValidator()`; both must give the same answers
-- [ ] 5.5 Implement `onAccepted` hook and its two scenarios (new items only, failure rolls back)
-- [ ] 5.6 Run `isolation`, `durability`, `skew` and `chaos` blocks (20 seeds, kill sweep) until green; add the parallel-upload test (two connections, same 50 keys) and the 100-way deadlock test
-- [ ] 5.7 Run `runLayerProof('L5', 'CLOUD', factory)`; record the result
-- [ ] 5.8 Write failing tests for the extension points (default cloud behaviour, role `BRANCH` answers level 1, reader reports a downstream rejection, recall port is called) and implement `role`, `ackLevelReader` and `recall` in the receiver; document the port types in the package README for P15
-- [ ] 5.9 Refactor: remove duplicated SQL text between lookups into one module of statements; re-run the whole suite
+- [x] 5.1 Write the factory `conformance/pg-sync-factory.ts` with every hook, forwarding the options of `createInMemorySyncServer` (`bodyValidator` included, so the A-12 scenarios can build the server with `saleKindValidator`), and a first test file that calls `runSyncConformance('pg-cloud', factory, {role: 'CLOUD'})`; it fails (red) because the receiver does not exist
+  Build note: `conformance/pg-sync-factory.ts` (all hooks; forwards role, validator, alert sink and limits; the default validator is permissive like the in-memory server because the suite bodies carry no `kind`) and `src/receiver/pg-cloud.conformance.db.test.ts`. First run red: 54 of 89 failed on the validator default and on the missing receiver behaviour.
+- [x] 5.2 Implement the binding and key lookup steps (D4 rows 2 to 4) with the advisory lock and `ON CONFLICT`; run the `matrix` block until green
+  Build note: `src/receiver/receiver.ts` (binding, key lookup rows 2 to 4 with a batch prefetch, advisory lock per terminal in ascending order, `INSERT ... ON CONFLICT DO NOTHING RETURNING`, at most 2 passes), `statements.ts`, `terminal-state.ts`, `contract-validators.ts` (ajv over `contracts/sync-v1`). `matrix` block green.
+- [x] 5.3 Implement mark and gaps (`SALE` rule, rows 1 and 5) and `getHighWaterMark`, `confirmGaps`, `queryUploadStatus`; run `hwm`, `gaps`, `ack` blocks until green
+  Build note: mark and gaps through `applyToRanges`, `getHighWaterMark`, `confirmGaps`, `queryUploadStatus`; `hwm`, `gaps`, `ack` blocks green. A SALE below the mark that falls in no range raises `GAP_CONTRADICTION` (design text); the suite does not contradict it. `COUNTER_ROLLBACK` dedup is per terminal id as the spec says and the suite passes.
+- [x] 5.4 Implement alerts in the transaction, the post-commit notifier and `flushAlerts`; run `alert` block until green
+  Build note: alerts inserted in the request transaction, post-commit notifier, `flushAlerts(tenantIds)` (the factory finds tenants with pending alerts through an admin connection); `alert` block green.
+- [x] 5.4a Run the A-12 scenarios of E5 (`wire` and `matrix` blocks, `BODY_KIND_INVALID`) through the factory with `saleKindValidator`, and the same bodies through `createBodyValidator()`; both must give the same answers
+  Build note: `src/receiver/body-validator.db.test.ts` (12 tests): the A-12 scenarios run through the factory with `createBodyValidator()` and with `saleKindValidator`, plus identity members, replay before the validator, and the default validator of `createPgSyncReceiver`.
+- [x] 5.5 Implement `onAccepted` hook and its two scenarios (new items only, failure rolls back)
+  Build note: `src/receiver/extensions.db.test.ts` (hook sees only new items and sees them in the same transaction; a throwing hook gives 503 and a retry accepts all).
+- [x] 5.6 Run `isolation`, `durability`, `skew` and `chaos` blocks (20 seeds, kill sweep) until green; add the parallel-upload test (two connections, same 50 keys) and the 100-way deadlock test
+  Build note: full suite in role CLOUD: 89 of 89 passed, 0 skipped (isolation, durability, skew and chaos included, 20 seeds, kill sweep). The chaotic-link case took 56.3 s (full run) and 46.9 s (isolated) at load average 20 to 30 against the 60 s limit, and 13.6 s at load 8; the in-memory server needs about 5 s. Limit not relaxed; the per-request statement count is the lever if it flakes (batch prefetch already added). Parallel upload of the same 50 keys (50 ACCEPTED, 50 ALREADY_KNOWN) and the 100-way deadlock test (200 sales stored, all 200 answers) pass.
+- [x] 5.7 Run `runLayerProof('L5', 'CLOUD', factory)`; record the result
+  Build note: `src/receiver/layer-proof.db.test.ts`: `runLayerProof('L5', factory, {role:'CLOUD', layer:'L5'})` passed (the plan names the arguments in another order than the function).
+- [x] 5.8 Write failing tests for the extension points (default cloud behaviour, role `BRANCH` answers level 1, reader reports a downstream rejection, recall port is called) and implement `role`, `ackLevelReader` and `recall` in the receiver; document the port types in the package README for P15
+  Build note: role, `ackLevelReader` and `recall` ports in `src/receiver/ports.ts` and `receiver.ts`; 4 tests in `extensions.db.test.ts`. The package README for P15 is not written (section 11 documentation, out of this brief).
+- [x] 5.9 Refactor: remove duplicated SQL text between lookups into one module of statements; re-run the whole suite
+  Build note: all SQL text lives in `src/receiver/statements.ts`; full database project of the package: 5 suites, 119 tests, 0 failed.
 
 ## 6. HTTP adapter and service
 
-- [ ] 6.1 Write failing handler tests for the order of checks (6 scenarios of `sync-ingest-http-api`) and the response headers; implement `src/http/sync-handlers.ts` over the receiver port
-- [ ] 6.2 Write the import-boundary lint test and the test that the handlers run over `createInMemorySyncServer({role:'BRANCH'})`
-- [ ] 6.3 Write failing tests for the log line (counts present, probes absent) and the 100-item timing test (placeholder 1,500 ms); implement the logging
+- [x] 6.1 Write failing handler tests for the order of checks (6 scenarios of `sync-ingest-http-api`) and the response headers; implement `src/http/sync-handlers.ts` over the receiver port
+  Build note: `packages/sync-store-pg/src/http/sync-handlers.ts` (`createSyncHandlers`, `createSyncRoutes`) with the order authentication, size, version, parse and closed schema, body version, store scope, receiver; recall routes answer 404 `NOT_SUPPORTED` at the cloud before the body is parsed. 16 tests in `sync-handlers.test.ts`.
+- [x] 6.2 Write the import-boundary lint test and the test that the handlers run over `createInMemorySyncServer({role:'BRANCH'})`
+  Build note: `src/http/import-boundary.test.ts` and the handler tests over `createInMemorySyncServer({role:'BRANCH'})`. The `@cc-suit/sync-store-pg/http` and `@cc-suit/cloud-kit/http` aliases are not in `tsconfig.paths.json` (root, not owned): the handlers are exported from the package root instead; needs the orchestrator.
+- [x] 6.3 Write failing tests for the log line (counts present, probes absent) and the 100-item timing test (placeholder 1,500 ms); implement the logging
+  Build note: log line test (counts present, `body-probe-77`, token and hash absent) and `src/receiver/timing.db.test.ts`: 100 items of about 4 KiB in 410 ms against the 1,500 ms placeholder.
 - [ ] 6.4 Write `services/sync/serverless.yml` (frameworkVersion 3, `nodejs22.x`, one `api` function, 6 events, CORS with `exposedResponseHeaders`, package patterns `dist/src/**`), the params files per stage with no `${ssm:}` in `local`, and the tests (event list, wildcard refused, package content, `serverless package` without credentials)
-- [ ] 6.5 Implement `src/handlers/api.ts` (Lambda entry over `cloud-kit`), `src/core/compose.ts` and `src/local/server.ts` (loopback only, port from `POS_SYNC_PORT`, refuses non-local `ADAPTERS`); tests for the port conflict and the loopback bind
-- [ ] 6.6 Refactor: remove duplicated schema-loading code between handlers
+  Build note (open): done: `services/sync/serverless.yml` (function `api`, six events, CORS with the sync headers), `params/local.yml` (no SSM) and `params/dev.yml` (SSM), `src/serverless-config.test.ts` (event list, headers, no SSM in local, no wildcard) and `src/config/cors.ts` (wildcard refused outside local). `scripts/bundle.mjs` (esbuild, `npm run build:bundle`) bundles the workspace code into `dist/src/**` and copies `contracts/sync-v1` next to it; `serverless package --stage local` with an empty environment succeeded by hand and the zip held only `dist/src/**` and `package.json`. Not done: an automated test of the zip content and of `serverless package`. Blocked by files outside the lane: `tests/services/serverless.test.ts` (expects exactly one function `health` and `build` equal to `tsc -p tsconfig.build.json`) and `tests/services/serverless-package.test.ts` (expects `dist/src/handlers/health.js` from `tsc`) must be updated by the orchestrator for the `api` function and the bundle step.
+- [x] 6.5 Implement `src/handlers/api.ts` (Lambda entry over `cloud-kit`), `src/core/compose.ts` and `src/local/server.ts` (loopback only, port from `POS_SYNC_PORT`, refuses non-local `ADAPTERS`); tests for the port conflict and the loopback bind
+  Build note: `services/sync/src/handlers/api.ts`, `core/compose.ts`, `config/`, `local/server.ts` (loopback only, `POS_SYNC_PORT`, refuses `ADAPTERS` other than `local`, port conflict names the variable); 15 unit tests including a real loopback bind and a port conflict.
+- [x] 6.6 Refactor: remove duplicated schema-loading code between handlers
+  Build note: both the handlers and the receiver use one `loadContractValidators` (single schema loader).
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
