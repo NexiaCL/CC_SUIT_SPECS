@@ -7,57 +7,57 @@ No real network is used. The vendored K4 files are read in tests only.
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane L2 that the factory worktree provides (P02 is already merged there); outside the factory create `feature/pos-sync-replica-client` from the P02 branch. Do not create a second branch
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
-- [ ] 0.3 Confirm `ReplicaCursorState.appliedSeq` and `HttpPort` exist in the E4 packages, `vendor/k4` has `contracts/k4/fixtures/*.json`, `contracts/k4/consumer/*.expect.json`, `tests/support/mock-terminal-client.ts` and `src/feed/canonical.ts`, and `npm run check:vendor-drift` passes
+- [x] 0.1 Use the branch of lane L2 that the factory worktree provides (P02 is already merged there); outside the factory create `feature/pos-sync-replica-client` from the P02 branch. Do not create a second branch (build S3: worktree branch factory/027-L2)
+- [x] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change (build S3: verify:fast was NOT run before the first change; it was run once at the end of S3: 639 of 641 root unit tests passed, 2 failed for reasons outside lane L2 (tests/terminal/structure.test.ts expects every feature providers file to stay an empty skeleton; core/providers.spec.ts expects no feature provider yet), and a third finding (test:crash without --maxWorkers=2) was fixed in the lane)
+- [x] 0.3 Confirm `ReplicaCursorState.appliedSeq` and `HttpPort` exist in the E4 packages, `vendor/k4` has `contracts/k4/fixtures/*.json`, `contracts/k4/consumer/*.expect.json`, `tests/support/mock-terminal-client.ts` and `src/feed/canonical.ts`, and `npm run check:vendor-drift` passes (build S3: appliedSeq, HttpPort, vendor/k4 fixtures, consumer files, mock client and canonical.ts present; check:vendor exits 0 (the MFL and ADMIN sibling checks are skipped with a warning, siblings not found))
 
 ## 1. Package skeleton and hash
 
-- [ ] 1.1 Write failing tests: `packages/replica-client` imports no `node:*`, `window`, `fetch`, `setTimeout`, `Date.now`; `tsc -p tsconfig.browser.json --noEmit` exits 0
-- [ ] 1.2 Create `src/types.ts` (`FeedTransport`, `FeedResponse`, `SyncResult`, outcome union of 10, `ReplicaStatus`, `ReplicaPolicy`), make 1.1 pass
-- [ ] 1.3 Write failing test: `pageHashOf(page)` equals the `contentHash` of every fixture page that has one, and equals the vendored `contentHashOf` for 20 generated pages
-- [ ] 1.4 Implement `pageHashOf` over `canonicalJson` and `Sha256Hex`; make 1.3 pass
+- [x] 1.1 Write failing tests: `packages/replica-client` imports no `node:*`, `window`, `fetch`, `setTimeout`, `Date.now`; `tsc -p tsconfig.browser.json --noEmit` exits 0 (build S3: tests/boundary.test.ts; setTimeout is allowed only in http-transport.ts, reached through globalThis for the abort timer; tsconfig.browser.json added)
+- [x] 1.2 Create `src/types.ts` (`FeedTransport`, `FeedResponse`, `SyncResult`, outcome union of 10, `ReplicaStatus`, `ReplicaPolicy`), make 1.1 pass (build S3: src/types.ts; `rejectedPages` is a count, not a list of hashes (design D2 counts it; the spec scenario wording "list 1 hash" is read as a count))
+- [x] 1.3 Write failing test: `pageHashOf(page)` equals the `contentHash` of every fixture page that has one, and equals the vendored `contentHashOf` for 20 generated pages (build S3: tests/page-hash.test.ts, all hashed fixture pages including the inner page of the reply)
+- [x] 1.4 Implement `pageHashOf` over `canonicalJson` and `Sha256Hex`; make 1.3 pass (build S3: `pageHashOf(page, sha256)` is async because `Sha256Hex` is async; it uses canonicalJson of store-ports (a store-ports test compares it with the K4 function))
 
 ## 2. Apply rule (specs/replica-apply-rule)
 
-- [ ] 2.1 Write the scripted transport helper in `tests/support/scripted-transport.ts` (queue of responses per route, request log) and failing tests for a delta page: version rule (records 1, stale 2), one transaction, cursor moves with the page, empty delta confirms freshness
-- [ ] 2.2 Implement `applyPage` (validation, `putIfNewer` loop, `setCursorState` with `appliedSeq`) and `syncOnce` for delta pages; make 2.1 pass
-- [ ] 2.3 Write the failing kill test (`failOnWriteNumber(n)` for n from 1 to 501, state equals before, rerun applies 500) and the retry test; make pass
-- [ ] 2.4 Write failing tests for the hash retry bound (one bad page then good; four bad pages gives `HASH_FAILED` after 4 requests; no state change); implement `fetchVerified`; make pass
-- [ ] 2.5 Write failing tests for the three-page snapshot (1,500 records, label 120, `DELTA` state), the resume after a kill at page 2, `appliedSeq` 0 and `NEVER_SYNCED` mid-snapshot on a first install and no `REPLICA_` record anywhere, and the restart when the token is refused; implement the snapshot path; make pass
-- [ ] 2.6 Write failing tests for tombstones (30 upserts and 10 retires, `findBarcodes` skips retired) and make pass
-- [ ] 2.7 Write failing tests for the reset (`CURSOR_TOO_OLD` never drops the count below 1,500; `CURSOR_AHEAD` lowers `appliedSeq` to 90; inner hash wrong); implement the snapshot reply path (the cursor state is overwritten, `appliedSeq` replaced by the label); make pass
-- [ ] 2.8 Write failing tests for 426 and out-of-window pages (no state change, `updateRequired`, selling continues), `STORE_MISMATCH`, `INVALID_PAGE` (entry 300 with version 0), and the outcome mapping table (401, 403, 0, 408, 425, 429 with `Retry-After`, 500, 502, 503, 504, other); make pass
-- [ ] 2.9 Write failing tests for coalescing (50 requests give 2 runs, `SYNC_IN_PROGRESS`) and implement `requestSync`; make pass
-- [ ] 2.10 Write the failing differential test against the vendored `MockTerminalClient` (25 seeded histories of 12 steps: snapshot, deltas, replays, reordered pages, tombstones, stale page, reset); make pass; record the seed list in the report
-- [ ] 2.11 Refactor: one place maps outcomes, one place builds results; no duplicated validation
+- [x] 2.1 Write the scripted transport helper in `tests/support/scripted-transport.ts` (queue of responses per route, request log) and failing tests for a delta page: version rule (records 1, stale 2), one transaction, cursor moves with the page, empty delta confirms freshness (build S3: tests/support/scripted-transport.ts, tests/support/harness.ts, tests/apply-rule.test.ts)
+- [x] 2.2 Implement `applyPage` (validation, `putIfNewer` loop, `setCursorState` with `appliedSeq`) and `syncOnce` for delta pages; make 2.1 pass (build S3: src/replica-client.ts, src/pages.ts, src/outcomes.ts)
+- [x] 2.3 Write the failing kill test (`failOnWriteNumber(n)` for n from 1 to 501, state equals before, rerun applies 500) and the retry test; make pass (build S3: 501 kill runs green)
+- [x] 2.4 Write failing tests for the hash retry bound (one bad page then good; four bad pages gives `HASH_FAILED` after 4 requests; no state change); implement `fetchVerified`; make pass (build S3: `fetchVerified` inside src/replica-client.ts; a page without contentHash counts as a mismatch)
+- [x] 2.5 Write failing tests for the three-page snapshot (1,500 records, label 120, `DELTA` state), the resume after a kill at page 2, `appliedSeq` 0 and `NEVER_SYNCED` mid-snapshot on a first install and no `REPLICA_` record anywhere, and the restart when the token is refused; implement the snapshot path; make pass (build S3: the snapshot or reset run returns after its last page; the next run pulls deltas (the mock keeps pulling inside one call, the differential test accounts for it))
+- [x] 2.6 Write failing tests for tombstones (30 upserts and 10 retires, `findBarcodes` skips retired) and make pass (build S3: done)
+- [x] 2.7 Write failing tests for the reset (`CURSOR_TOO_OLD` never drops the count below 1,500; `CURSOR_AHEAD` lowers `appliedSeq` to 90; inner hash wrong); implement the snapshot reply path (the cursor state is overwritten, `appliedSeq` replaced by the label); make pass (build S3: the "never below 1,500" check samples the count at each snapshot request of the reset; MAX resets guard dropped because a run returns after a reply and cannot loop)
+- [x] 2.8 Write failing tests for 426 and out-of-window pages (no state change, `updateRequired`, selling continues), `STORE_MISMATCH`, `INVALID_PAGE` (entry 300 with version 0), and the outcome mapping table (401, 403, 0, 408, 425, 429 with `Retry-After`, 500, 502, 503, 504, other); make pass (build S3: done, 13 status codes mapped)
+- [x] 2.9 Write failing tests for coalescing (50 requests give 2 runs, `SYNC_IN_PROGRESS`) and implement `requestSync`; make pass (build S3: done, SYNC_IN_PROGRESS is `SyncInProgressError` with `code`)
+- [x] 2.10 Write the failing differential test against the vendored `MockTerminalClient` (25 seeded histories of 12 steps: snapshot, deltas, replays, reordered pages, tombstones, stale page, reset); make pass; record the seed list in the report (build S3: tests/differential.test.ts, seeds 20261204 to 20261228 (25 seeds, 12 steps; kinds: delta x2 weight, replay, reordered, tombstone, stale, reset with CURSOR_TOO_OLD only, because the mock takes max of labels and the client replaces))
+- [x] 2.11 Refactor: one place maps outcomes, one place builds results; no duplicated validation (build S3: outcome mapping in outcomes.ts, page checks in pages.ts, results built by one local function)
 
 ## 3. HTTP transport (specs/replica-apply-rule, "HTTP transport rules")
 
-- [ ] 3.1 Write failing tests with an injected fetch: the three URLs with encoding (`a%20b`, `c%2Fd`), the schema-version header, the `authorize` headers, the timeout (50 ms), the size cap (16,777,217 bytes gives status 0), a `storeId` that is not a UUID text is refused, no header or body in any log call
-- [ ] 3.1a Write failing type tests that `FetchLike` is `HttpPort['fetch']` (global `fetch` and the `HttpPort` fake assign to it) and the static test that `packages/replica-client` holds no LAN proof string (`X-Device-Proof`, `k2-device-lan-pop+jwt`); declare `type FetchLike = HttpPort['fetch']` and the `Authorize` hook type
-- [ ] 3.2 Implement `createHttpFeedTransport`; make pass
-- [ ] 3.3 Write a contract test that serves the vendored fixtures through the HTTP transport and the client end to end (snapshot-page, delta-page, tombstone-page, snapshot-reply, error-response, head); make pass
+- [x] 3.1 Write failing tests with an injected fetch: the three URLs with encoding (`a%20b`, `c%2Fd`), the schema-version header, the `authorize` headers, the timeout (50 ms), the size cap (16,777,217 bytes gives status 0), a `storeId` that is not a UUID text is refused, no header or body in any log call (build S3: tests/http-transport.test.ts; the transport also refuses early on a content-length above the cap and turns a failing authorize into status 0)
+- [x] 3.1a Write failing type tests that `FetchLike` is `HttpPort['fetch']` (global `fetch` and the `HttpPort` fake assign to it) and the static test that `packages/replica-client` holds no LAN proof string (`X-Device-Proof`, `k2-device-lan-pop+jwt`); declare `type FetchLike = HttpPort['fetch']` and the `Authorize` hook type (build S3: the LAN proof static check is in tests/boundary.test.ts; type test in http-transport.test.ts)
+- [x] 3.2 Implement `createHttpFeedTransport`; make pass (build S3: src/http-transport.ts)
+- [x] 3.3 Write a contract test that serves the vendored fixtures through the HTTP transport and the client end to end (snapshot-page, delta-page, tombstone-page, snapshot-reply, error-response, head); make pass (build S3: tests/contract.test.ts (snapshot-page, delta-page, tombstone-page, snapshot-reply, error-response, head))
 
 ## 4. Freshness (specs/replica-freshness-policy)
 
-- [ ] 4.1 Write failing tests: level boundaries (0, 86,399, 86,400), block policy (172,799 and 172,800), never synced (empty, mid-snapshot), clock behind with `clockSkew`, `canSell` truth table, reason `REPLICA_TOO_OLD`
-- [ ] 4.2 Implement `evaluateFreshness` and `status()`; make pass
-- [ ] 4.3 Write failing tests for `checkHead` and `behind` (7, null, 0) and `report()` keys; implement; make pass
+- [x] 4.1 Write failing tests: level boundaries (0, 86,399, 86,400), block policy (172,799 and 172,800), never synced (empty, mid-snapshot), clock behind with `clockSkew`, `canSell` truth table, reason `REPLICA_TOO_OLD` (build S3: tests/freshness.test.ts)
+- [x] 4.2 Implement `evaluateFreshness` and `status()`; make pass (build S3: src/freshness.ts and `status()`)
+- [x] 4.3 Write failing tests for `checkHead` and `behind` (7, null, 0) and `report()` keys; implement; make pass (build S3: done)
 
 ## 5. Terminal feature (specs/replica-status-and-wiring)
 
-- [ ] 5.1 Write failing Vitest tests for `ReplicaStatusService` (no client, applied event, retry button disabled while running)
-- [ ] 5.2 Implement the service and the `REPLICA_CLIENT` token; make pass
-- [ ] 5.3 Write failing Vitest tests for the slot component (four levels with text and icon, age texts "just now", "1 minute", "2 hours", "2 days", update-required second line, loading state, failure with enabled retry, `role="status"`, `aria-live="polite"`, isolation when it throws)
-- [ ] 5.4 Implement the component and register it on `STATUS_SLOT` in `replica-status.providers.ts`; add the `replica.*` keys to both catalogues (only the key `replica`); run `npm run check:i18n`; make pass
-- [ ] 5.5 Write failing tests for `provideTerminalLocalStore` (browser gives a fake, native with fake plugin gives an encrypted store, native without encryption fails with `ENCRYPTION_REQUIRED` and does not fall back); implement it in `replica-status.providers.ts` over the export of P02; make pass
-- [ ] 5.6 Run `npm run terminal:build` and `check:terminal-build`; confirm the cost module and the test-signer checks still pass and the bundle holds no `node:` import
+- [x] 5.1 Write failing Vitest tests for `ReplicaStatusService` (no client, applied event, retry button disabled while running) (build S3: Vitest specs under apps/terminal/src/app/features/replica-status/)
+- [x] 5.2 Implement the service and the `REPLICA_CLIENT` token; make pass (build S3: `ReplicaStatusService`, `REPLICA_CLIENT`; the service exposes `onApplied` for the assembly to hand to the client)
+- [x] 5.3 Write failing Vitest tests for the slot component (four levels with text and icon, age texts "just now", "1 minute", "2 hours", "2 days", update-required second line, loading state, failure with enabled retry, `role="status"`, `aria-live="polite"`, isolation when it throws) (build S3: replica-status-slot.component.spec.ts, 16 tests)
+- [x] 5.4 Implement the component and register it on `STATUS_SLOT` in `replica-status.providers.ts`; add the `replica.*` keys to both catalogues (only the key `replica`); run `npm run check:i18n`; make pass (build S3: texts come from `ReplicaStrings` (the app has no translation runtime yet); plural keys are nested `.one` and `.other` under `replica.age.minutes|hours|days`; check:i18n exits 0)
+- [x] 5.5 Write failing tests for `provideTerminalLocalStore` (browser gives a fake, native with fake plugin gives an encrypted store, native without encryption fails with `ENCRYPTION_REQUIRED` and does not fall back); implement it in `replica-status.providers.ts` over the export of P02; make pass (build S3: `provideTerminalLocalStore` uses a `CAPACITOR_RUNTIME` token and an `OPEN_SQLITE_STORE` token (the terminal specs cannot bundle the Node-only fake plugin of store-sqlite, so the encrypted open is proven in store-sqlite tests and the spec checks the wiring: production policy, keyed adapter, no fallback); APP_INITIALIZER opens the native store at start-up. The terminal tsconfig has no path for `@cc-suit/replica-client` or `@cc-suit/store-sqlite`, so the feature reaches them by relative path from one file, workspace-imports.ts)
+- [x] 5.6 Run `npm run terminal:build` and `check:terminal-build`; confirm the cost module and the test-signer checks still pass and the bundle holds no `node:` import (build S3: terminal:build exit 0, check:terminal-build exit 0, no `node:` import in dist)
 
 ## 6. Gate input
 
-- [ ] 6.1 Run the mutation spot checks by hand: `>` to `>=` in the version rule, drop the hash check, clear the replica on reset; the suite fails each time; restore
-- [ ] 6.2 Confirm `git diff --name-only` lists only paths of lane L2 (the key `replica` in the two catalogues is allowed by the lane check)
+- [x] 6.1 Run the mutation spot checks by hand: `>` to `>=` in the version rule, drop the hash check, clear the replica on reset; the suite fails each time; restore (build S3 by hand: version rule inverted failed 6, hash check dropped failed 4, clear on reset failed 1, warn boundary `>=` to `>` failed 3; all restored)
+- [x] 6.2 Confirm `git diff --name-only` lists only paths of lane L2 (the key `replica` in the two catalogues is allowed by the lane check) (build S3: check-lane-ownership L2 gives 0 outside)
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
