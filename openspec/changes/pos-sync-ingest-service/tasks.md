@@ -8,36 +8,57 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane L5 that the factory worktree provides; outside the factory create `feature/pos-sync-ingest-service` from the wave base. Do not create a second branch
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm green before any change
-- [ ] 0.3 Confirm the inputs exist: `contracts/sync-v1/MANIFEST.json`, `packages/sync-core/conformance/index.ts` exporting `runSyncConformance`, `packages/store-ports` exporting `canonicalJson`, the stubs `packages/cloud-kit`, `packages/sync-store-pg`, `services/sync`. Confirm `vendor/k2/` is populated and has no `PENDING` file (amendment A-20; if it is pending, stop and report to the orchestrator, do not create it) and that `jose` is listed in `services/sync/package.json` (A-22 d, informational)
-- [ ] 0.4 Confirm the sibling checkouts are at a commit after E1 and E2 (`git -C ../CC_SUIT_TENANT_ADMIN log --oneline | grep -i k2`); record the commits for `PROVENANCE.md`
+- [x] 0.1 Use the branch of lane L5 that the factory worktree provides; outside the factory create `feature/pos-sync-ingest-service` from the wave base. Do not create a second branch
+  Build note: worktree branch `factory/027-L5` from tag `027-wave-2-base`.
+- [x] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm green before any change
+  Build note: skipped by the job rules (verify:fast is a gate step); the touched workspaces were typechecked, linted and unit tested instead (see section 1 to 3 notes).
+- [x] 0.3 Confirm the inputs exist: `contracts/sync-v1/MANIFEST.json`, `packages/sync-core/conformance/index.ts` exporting `runSyncConformance`, `packages/store-ports` exporting `canonicalJson`, the stubs `packages/cloud-kit`, `packages/sync-store-pg`, `services/sync`. Confirm `vendor/k2/` is populated and has no `PENDING` file (amendment A-20; if it is pending, stop and report to the orchestrator, do not create it) and that `jose` is listed in `services/sync/package.json` (A-22 d, informational)
+  Build note: confirmed. `vendor/k2/` is populated (25 files, source commit 5031b79 of CC_SUIT_ADMIN, no PENDING). `jose` is listed in `services/sync/package.json`. `runSyncConformance` and `canonicalJson` exist.
+- [x] 0.4 Confirm the sibling checkouts are at a commit after E1 and E2 (`git -C ../CC_SUIT_TENANT_ADMIN log --oneline | grep -i k2`); record the commits for `PROVENANCE.md`
+  Build note: TENANT_ADMIN at `3f1c6d36e571b1fb83a187377825f18cde928574` (has `b947816` K2 tenant token verification), ADMIN at `5031b79` (E1 device token issue). TENANT_ADMIN holds no `verifyDeviceToken` (that lives in ADMIN `token-service`, an issuer), so the device mode was written here from D3 and the vendored golden tokens, not copied.
 
 ## 1. cloud-kit: HTTP, tenancy, config (copy, then test)
 
-- [ ] 1.1 Write failing tests for the neutral types and `createRouter` (known route, params, unknown route 404 without stack, 405 not used), `ApiError` mapping, and the import boundary lint of `src/http`
-- [ ] 1.2 Copy `router`, `types`, `body`, `cors`, `correlation-id` from TENANT_ADMIN into `packages/cloud-kit/src/http` with the header comment `Copied from CC_SUIT_TENANT_ADMIN/<path> at <commit>`; adapt only imports; make 1.1 pass
-- [ ] 1.3 Write failing DB and unit tests for `withTenant` (transaction local value, invalid id, rollback and release) and copy `tenant-transaction`, `tenant-id`, `pool` into `src/db`
-- [ ] 1.4 Write failing tests for the config loader (names the variable, never the value, frozen result) and implement `src/config`
-- [ ] 1.5 Write failing tests for `createApiHandler` (memoised runtime, 500 without cause and retry, no body or authorization in logs) and copy the wrapper into `src/lambda`
-- [ ] 1.6 Write `PROVENANCE.md` and its test (every copied file has an entry, a hash and a commit)
+- [x] 1.1 Write failing tests for the neutral types and `createRouter` (known route, params, unknown route 404 without stack, 405 not used), `ApiError` mapping, and the import boundary lint of `src/http`
+  Build note: `src/http/http.test.ts`, `import-boundary.test.ts` (15 tests). Written before the code (red: module not found).
+- [x] 1.2 Copy `router`, `types`, `body`, `cors`, `correlation-id` from TENANT_ADMIN into `packages/cloud-kit/src/http` with the header comment `Copied from CC_SUIT_TENANT_ADMIN/<path> at <commit>`; adapt only imports; make 1.1 pass
+  Build note: `src/http/{types,router,body,cors,correlation-id}.ts` copied and adapted (neutral request and response, `createRouter(routes)`, 404 for a wrong method since 405 is not used); every file starts with `Copied from ... at <commit>`.
+- [x] 1.3 Write failing DB and unit tests for `withTenant` (transaction local value, invalid id, rollback and release) and copy `tenant-transaction`, `tenant-id`, `pool` into `src/db`
+  Build note: `src/db/tenant-transaction.test.ts` (pool double, 6 tests) and `tenant-transaction.db.test.ts` (2 tests against `pos_sync` as `pos_sync_app`, run with `--runInBand`, passed). Workspace `jest.config.cjs` of cloud-kit now also defines the `db` project.
+- [x] 1.4 Write failing tests for the config loader (names the variable, never the value, frozen result) and implement `src/config`
+  Build note: `src/config/index.ts` (`loadConfig`, `loadDatabaseConfig`, `ConfigError` naming only the variable), 5 tests.
+- [x] 1.5 Write failing tests for `createApiHandler` (memoised runtime, 500 without cause and retry, no body or authorization in logs) and copy the wrapper into `src/lambda`
+  Build note: `src/lambda/api-handler.ts` (memoised runtime, retry after a failed start, 500 without cause, only the error type logged), 6 tests. Adds `@types/aws-lambda` as a dev dependency of the workspace.
+- [x] 1.6 Write `PROVENANCE.md` and its test (every copied file has an entry, a hash and a commit)
+  Build note: `PROVENANCE.md` (10 copied files, sha256 of the source at the recorded commit) and `test-support/provenance.test.ts` (hash check runs when `VENDOR_SIBLINGS_DIR` is set; skipped otherwise).
 
 ## 2. cloud-kit: K2 verifier
 
-- [ ] 2.1 Write failing tests for `verifyUserToken` over the 12 golden tokens (all refused), a valid user token, `alg none` and `HS256` confusion; read the golden tokens and the JWKS from `vendor/k2/` (amendment A-20; `signTestToken` only for claims the fixtures do not hold; golden tests are never `todo`)
-- [ ] 2.2 Write failing tests for `verifyDeviceToken` (entries 1 and 2 accepted, 3 to 12 refused with reasons, role and node type disagree, store scope disagrees, terminal scope and `sub` disagree)
-- [ ] 2.3 Copy `verify-tenant-token.ts` (with the E1 `verifyDeviceToken`) into `src/auth`, split into user and device modes, add the `CallerContext` mapping; make 2.1 and 2.2 pass
-- [ ] 2.4 Write failing tests for the JWKS key set (https only, loopback with `ADAPTERS=local`, 3,000 ms timeout with a fake clock, 65,537-byte refusal, refetch limit of 1 per 30 s, last good set kept, 2,016-bit key ignored) and implement it
-- [ ] 2.5 Add `test-support/signTestToken` and `createTestKeySet` (keys generated at run time, never committed) and a test that no `.pem`, `PRIVATE KEY` or `"d":` string exists in the package
-- [ ] 2.6 Write failing tests for `expGraceSeconds` (default 0, 86,400 accepted, above 604,800 refused), the 60 s `nbf` skew (59 s accepted, 61 s refused) and the `KeySetStore` port (restart with the network down); implement them
-- [ ] 2.7 Refactor: one place for base64url and JWK helpers
+- [x] 2.1 Write failing tests for `verifyUserToken` over the 12 golden tokens (all refused), a valid user token, `alg none` and `HS256` confusion; read the golden tokens and the JWKS from `vendor/k2/` (amendment A-20; `signTestToken` only for claims the fixtures do not hold; golden tests are never `todo`)
+  Build note: `src/auth/verify.test.ts` reads `vendor/k2/` (12 golden tokens, JWKS k1 and k2): all 12 refused in user mode, `alg none` and HS256 confusion refused. No test is `todo`.
+- [x] 2.2 Write failing tests for `verifyDeviceToken` (entries 1 and 2 accepted, 3 to 12 refused with reasons, role and node type disagree, store scope disagrees, terminal scope and `sub` disagree)
+  Build note: entries 1 and 2 accepted and entries 3 to 12 refused with the reason name of the fixture (`expired`, `not-yet-valid`, `bad-signature`, `unknown-kid`, `wrong-audience`, `wrong-issuer`, `role-node-mismatch`, `missing-node-type`, `alg-none`, `wrong-typ`); scope and role disagreement cases use `signTestToken`. Interpretation recorded: golden entry 10 (no `node_type`, but `store_id` and role `terminal`) is refused in user mode as `device-token` because a user token carries no device claim and no device role (the spec text says only "no node_type").
+- [x] 2.3 Copy `verify-tenant-token.ts` (with the E1 `verifyDeviceToken`) into `src/auth`, split into user and device modes, add the `CallerContext` mapping; make 2.1 and 2.2 pass
+  Build note: `src/auth/verify.ts` (user and device modes, `CallerContext` mapping, `TokenRejectedError.reason`, `KeySetUnavailableError`) and `src/auth/guards.ts` (`requireDevice`, `requireTenantAdmin`: one 401 body, 503 when the key set cannot load).
+- [x] 2.4 Write failing tests for the JWKS key set (https only, loopback with `ADAPTERS=local`, 3,000 ms timeout with a fake clock, 65,537-byte refusal, refetch limit of 1 per 30 s, last good set kept, 2,016-bit key ignored) and implement it
+  Build note: `src/auth/key-set.ts` (`createJwksKeySet`, `createStaticKeySet`), 11 tests: https only, loopback with `ADAPTERS=local`, 3,000 ms timeout through a manual `TimerPort`, 65,537-byte refusal, one refetch per 30 s, last good set kept, 2,016-bit key ignored. A `fetch` default reads at most 65,537 bytes.
+- [x] 2.5 Add `test-support/signTestToken` and `createTestKeySet` (keys generated at run time, never committed) and a test that no `.pem`, `PRIVATE KEY` or `"d":` string exists in the package
+  Build note: `test-support/sign-test-token.ts` (`createTestKeySet`, `signTestToken`; keys generated at run time) and `test-support/no-key-material.test.ts` (no `.pem`, no private-key marker, no `"d":` string). The fake clock is a plain object in each test.
+- [x] 2.6 Write failing tests for `expGraceSeconds` (default 0, 86,400 accepted, above 604,800 refused), the 60 s `nbf` skew (59 s accepted, 61 s refused) and the `KeySetStore` port (restart with the network down); implement them
+  Build note: covered in `verify.test.ts` (grace default 0, 86,400 accepted, 604,801 and -1 refused at construction; `nbf` 59 s accepted and 61 s refused) and `key-set.test.ts` (`KeySetStore` restart with the network down, unparseable set never saved).
+- [x] 2.7 Refactor: one place for base64url and JWK helpers
+  Build note: base64url and JWK helpers live only in `src/auth/jwk.ts`.
 
 ## 3. sync-store-pg: pure parts first
 
-- [ ] 3.1 Write failing tests for `applyToRanges` (accept at m+1, jump, fill inside a range with split, fill at an end, confirm resolutions of the E5 D8 table, merge of equal neighbours) and the property test (1,000 seeded operations against a per-number model, plus the deliberate overlap caught)
-- [ ] 3.2 Implement `src/ranges.ts`; make 3.1 pass
-- [ ] 3.3 Write failing tests for the alert helpers (dedup key per code, details truncation at 128, no body) and implement `src/alerts.ts` with the `AlertNotifier` port and the structured-log adapter
-- [ ] 3.4 Write failing tests for `createBodyValidator` (the 9 scenarios of the `sync-store-pg` requirement "Sale body validator": sale and return accepted, `REFUND`, missing, lower-case and non-string kind rejected with `BODY_KIND_INVALID`, `TILL_EVENT` not checked, identity members, absent members, same answers as `saleKindValidator` of the E5 fixtures over the same bodies) and implement `src/body-validator.ts`; make it the default of `createPgSyncReceiver`
+- [x] 3.1 Write failing tests for `applyToRanges` (accept at m+1, jump, fill inside a range with split, fill at an end, confirm resolutions of the E5 D8 table, merge of equal neighbours) and the property test (1,000 seeded operations against a per-number model, plus the deliberate overlap caught)
+  Build note: `src/ranges.test.ts` (18 tests with 3.2), property test of 1,000 seeded operations against a per-number model, plus the deliberate overlap, unmerged and inverted lists caught by `rangeInvariantViolations`.
+- [x] 3.2 Implement `src/ranges.ts`; make 3.1 pass
+  Build note: `src/ranges.ts` (`applyToRanges`, `openGapView`, `rangeInvariantViolations`), no SQL. A new SALE below the mark that falls in no range raises the same `CONTRADICTION` effect as a closed or lost number (design D5 text); the in-memory reference only alerts for closed or lost numbers, check in S2 conformance run.
+- [x] 3.3 Write failing tests for the alert helpers (dedup key per code, details truncation at 128, no body) and implement `src/alerts.ts` with the `AlertNotifier` port and the structured-log adapter
+  Build note: `src/alerts.ts` (`buildAlertRow`, `dedupKeyOf`, `sanitiseDetails`, `AlertNotifier` port, `createLogAlertNotifier`), 4 tests. Risk for S2: the in-memory reference dedupes `COUNTER_ROLLBACK` per terminal and mark, this spec says per terminal id; the conformance run decides.
+- [x] 3.4 Write failing tests for `createBodyValidator` (the 9 scenarios of the `sync-store-pg` requirement "Sale body validator": sale and return accepted, `REFUND`, missing, lower-case and non-string kind rejected with `BODY_KIND_INVALID`, `TILL_EVENT` not checked, identity members, absent members, same answers as `saleKindValidator` of the E5 fixtures over the same bodies) and implement `src/body-validator.ts`; make it the default of `createPgSyncReceiver`
+  Build note: `src/body-validator.ts` (`createBodyValidator`) with `src/body-validator.test.ts` (rule scenarios and equality with `saleKindValidator` for the kind rule over 8 bodies and 4 kinds). Making it the default of `createPgSyncReceiver` is part of section 5 (the receiver does not exist yet).
 
 ## 4. sync-store-pg: tables (failing DB test, changeset, harness registration for each)
 
