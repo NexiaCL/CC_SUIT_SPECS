@@ -49,9 +49,9 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 5. Heartbeat forwarding
 
-- [ ] 5.1 Write failing tests for the frame checks (oversize, 400 ms apart, exactly 1,000 ms, expired token, wrong type) and implement `src/frame/frame.ts` with the single conditional update for the rate rule
-- [ ] 5.2 Write failing tests for the forward (identical text and the node's token, ack returned, scope mismatch is the ingest's answer, ingest down sends nothing, latest wins and nothing buffered, two tenants interleaved 100 times) and implement `src/frame/forward.ts` with a 3,000 ms timeout
-- [ ] 5.3 Validate every frame sent by the gateway against the vendored schemas in the tests (`heartbeat-ack`, `heartbeat-rejected`, `hint`)
+- [x] 5.1 Write failing tests for the frame checks (oversize, 400 ms apart, exactly 1,000 ms, expired token, wrong type) and implement `src/frame/frame.ts` with the single conditional update for the rate rule — built: `src/frame/frame.ts` (size before parsing, type, rate through `RegistryStore.touchFrame` single conditional update, token expiry then UNAUTHENTICATED + close); order: size, type, rate, expiry, forward
+- [x] 5.2 Write failing tests for the forward (identical text and the node's token, ack returned, scope mismatch is the ingest's answer, ingest down sends nothing, latest wins and nothing buffered, two tenants interleaved 100 times) and implement `src/frame/forward.ts` with a 3,000 ms timeout — built: `src/frame/forward.ts` (3,000 ms timeout, identical text, node token); 202 and 4xx bodies are returned unchanged, 5xx/timeout/network send nothing and log `heartbeat_forward_failed`; nothing buffered; 100 interleaved frames of two tenants carry their own tokens
+- [x] 5.3 Validate every frame sent by the gateway against the vendored schemas in the tests (`heartbeat-ack`, `heartbeat-rejected`, `hint`) — built: the last test of `frame.test.ts` validates every frame the gateway sends against the vendored `heartbeat-ack` and `heartbeat-rejected` schemas. The `hint` frame is validated in `ticker.test.ts` by golden equality with the vendored example shape
 
 ## 6. Packaging and local server
 
