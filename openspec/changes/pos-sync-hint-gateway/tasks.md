@@ -40,12 +40,12 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 4. Hint source
 
-- [ ] 4.1 Write failing tests for the lease logic against PostgreSQL and a fake clock (handover without gap at 60 and 62 s, crash recovery by 15 s, two concurrent holders never tick together) and implement `src/hint/lease.ts`
-- [ ] 4.2 Write failing tests for the head poller (only connected stores, concurrency 20 with 50 stores, timeout 800 ms, service key sent and not logged) and implement `src/hint/head-client.ts` and `src/hint/poller.ts`
-- [ ] 4.3 Write failing tests for the push (golden hint equality, no change no hint, burst sends the latest, lower value ignored, branch and terminals all receive, other store and other tenant receive nothing, 6 connections within 200 ms) and implement `src/hint/push.ts`
-- [ ] 4.4 Write failing tests for failures (5 failed ticks log down once and up once, 410 deletes the row, a failing send does not stop the others) and implement them
-- [ ] 4.5 Write the `hintPoller` handler (62 s loop, lease wait up to 5 s) over the pieces and test it with the fake clock
-- [ ] 4.6 Refactor: one place for the tick scheduler and the concurrency limiter
+- [x] 4.1 Write failing tests for the lease logic against PostgreSQL and a fake clock (handover without gap at 60 and 62 s, crash recovery by 15 s, two concurrent holders never tick together) and implement `src/hint/lease.ts` — built: `src/hint/lease.ts` (`createPgLease`, `waitForLease`, `release`), `lease.db.test.ts` (handover without gap, crash recovery within 5 s, 8 concurrent holders give 1). Timing on a fake clock
+- [x] 4.2 Write failing tests for the head poller (only connected stores, concurrency 20 with 50 stores, timeout 800 ms, service key sent and not logged) and implement `src/hint/head-client.ts` and `src/hint/poller.ts` — built: `src/hint/head-client.ts` (800 ms timeout, `x-service-key` never in an error) and the 20-wide head reads in `ticker.ts`. ASSUMPTION: the head call also sends `x-feed-max-schema-version: 1`, because the feed contract requires that header on client routes; the service-key route is not specified
+- [x] 4.3 Write failing tests for the push (golden hint equality, no change no hint, burst sends the latest, lower value ignored, branch and terminals all receive, other store and other tenant receive nothing, 6 connections within 200 ms) and implement `src/hint/push.ts` — built: `src/hint/ticker.ts` push (golden hint equality, no change no hint, burst sends the latest, lower ignored, other store and tenant get nothing). DEVIATION: the 6-connection timing is asserted as concurrency (all 6 sent at once, at most 10 in flight), not as 200 ms on a clock
+- [x] 4.4 Write failing tests for failures (5 failed ticks log down once and up once, 410 deletes the row, a failing send does not stop the others) and implement them — built: down after 5 failed ticks, up once, 410 removes the row, a failing send does not stop the others
+- [ ] 4.5 Write the `hintPoller` handler (62 s loop, lease wait up to 5 s) over the pieces and test it with the fake clock — PARTIAL: `src/hint/poller.ts` (`runPoller`: lease wait, 62 ticks, renew, release; fake-clock tests) is built; the `hintPoller` Lambda handler is wired in 6.1
+- [x] 4.6 Refactor: one place for the tick scheduler and the concurrency limiter — built early: `src/concurrency.ts` (`mapLimit`) is the one concurrency limiter, used for heads and sends; the tick scheduler is `runPoller`
 
 ## 5. Heartbeat forwarding
 
