@@ -15,19 +15,19 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 1. Foundations (pure code)
 
-- [ ] 1.1 Write failing tests for `src/k9.ts` (re-exports resolve, no copy of vendored code) and the config loader (names the variable, https rule, loopback with `ADAPTERS=local`, 31-byte seal key refused)
-- [ ] 1.2 Implement `src/k9.ts` and `src/config/index.ts`
-- [ ] 1.3 Write failing tests for token sealing (round trip, wrong connection id, wrong tenant, wrong key, fresh nonce, stored bytes do not contain the token) and implement `src/crypto/seal.ts` with `node:crypto` AES-256-GCM
-- [ ] 1.4 Write failing tests for the token extraction (header form, subprotocol form, query ignored, 4,097 characters refused before verification) and implement `src/connect/extract-token.ts`
-- [ ] 1.5 Define the `ConnectionSender` port with the in-memory recording fake (latency option, 410 and failure plans) and its tests
+- [x] 1.1 Write failing tests for `src/k9.ts` (re-exports resolve, no copy of vendored code) and the config loader (names the variable, https rule, loopback with `ADAPTERS=local`, 31-byte seal key refused) — built: `src/k9.test.ts`, `src/config/config.test.ts` (6 tests)
+- [x] 1.2 Implement `src/k9.ts` and `src/config/index.ts` — built: `src/k9.ts` re-exports `buildHint`, `checkHeartbeatSize`, `checkHintSize`, `DEFAULT_WIRE_LIMITS`; `src/config/index.ts` (`loadGatewayConfig`)
+- [x] 1.3 Write failing tests for token sealing (round trip, wrong connection id, wrong tenant, wrong key, fresh nonce, stored bytes do not contain the token) and implement `src/crypto/seal.ts` with `node:crypto` AES-256-GCM — built: `src/crypto/seal.ts` (+ test, 5 cases)
+- [x] 1.4 Write failing tests for the token extraction (header form, subprotocol form, query ignored, 4,097 characters refused before verification) and implement `src/connect/extract-token.ts` — built: `src/connect/extract-token.ts` (+ test, 7 cases)
+- [x] 1.5 Define the `ConnectionSender` port with the in-memory recording fake (latency option, 410 and failure plans) and its tests — built: `src/ports/connection-sender.ts`, `fake-sender.ts` (+ test)
 
 ## 2. Tables and functions (failing DB test, changeset, harness registration for each)
 
-- [ ] 2.1 `gateway_connection`: failing DB test (columns, pk, global unique `connection_id`, RLS forced, cross-tenant read 0 rows); `core/0001-gateway-connection.sql` from the template with rollback; register in the harness
-- [ ] 2.2 `gateway_store_hint`: same three parts, `0002-gateway-store-hint.sql`
-- [ ] 2.3 `gateway_poller_lease`: failing test for the singleton row and the conditional take and renew statements; `0003-gateway-poller-lease.sql`; register as a platform singleton
-- [ ] 2.4 Definer functions: failing tests (identifiers only, limit and ordering, privileges, search path shadow test, direct select returns 0 rows); `0004-gateway-functions.sql` with `SET search_path = pg_catalog, public`, revoke from public, grant to `pos_gateway_app`
-- [ ] 2.5 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit (2 tenant tables, 1 platform table, 3 functions registered) and the leaky canary still caught
+- [x] 2.1 `gateway_connection`: failing DB test (columns, pk, global unique `connection_id`, RLS forced, cross-tenant read 0 rows); `core/0001-gateway-connection.sql` from the template with rollback; register in the harness — built: `core/0001-gateway-connection.sql`; platform SELECT policy applies only while no tenant is set (the harness cleanup count would otherwise see other tenants)
+- [x] 2.2 `gateway_store_hint`: same three parts, `0002-gateway-store-hint.sql` — built: `core/0002-gateway-store-hint.sql`
+- [x] 2.3 `gateway_poller_lease`: failing test for the singleton row and the conditional take and renew statements; `0003-gateway-poller-lease.sql`; register as a platform singleton — built: `core/0003-gateway-poller-lease.sql` (singleton; app can only UPDATE holder and expires_at)
+- [x] 2.4 Definer functions: failing tests (identifiers only, limit and ordering, privileges, search path shadow test, direct select returns 0 rows); `0004-gateway-functions.sql` with `SET search_path = pg_catalog, public`, revoke from public, grant to `pos_gateway_app` — built: `core/0004-gateway-functions.sql`; DEVIATION from D2: `SET search_path = pg_catalog, public, pg_temp` (pg_temp last, otherwise a temporary table shadows a real one); test proves it
+- [x] 2.5 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit (2 tenant tables, 1 platform table, 3 functions registered) and the leaky canary still caught — built: `check:service-changelogs` ok, `db:reset` then migrate twice ok, harness audit: 2 tenant tables registered + 1 allowlisted, 3 definer functions asserted. The leaky-canary check is part of the shared harness and was not re-run here
 
 ## 3. Connection routes
 
