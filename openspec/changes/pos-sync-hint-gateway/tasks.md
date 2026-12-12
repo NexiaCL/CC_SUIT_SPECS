@@ -31,11 +31,11 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 3. Connection routes
 
-- [ ] 3.1 Write failing tests for `$connect` with the event fixtures: header form, subprotocol form with the echoed header, query token ignored, golden tokens (2 accepted, 10 refused, user token refused), oversized token, origin rule (3 cases and the empty list), response without the token
-- [ ] 3.2 Implement `src/connect/connect.ts` over `cloud-kit` and the registry store (`withTenant`), with the uniform empty 401
-- [ ] 3.3 Write failing tests for the limits (make-before-break with 3 connects, store cap lowered to 3, two tenants with equal ids) and implement them
-- [ ] 3.4 Write failing tests and implement `$disconnect` and the expiry sweep (3 of 5 expired, frame then close then delete)
-- [ ] 3.5 Write failing tests and implement the hint on connect (head 124, master down)
+- [x] 3.1 Write failing tests for `$connect` with the event fixtures: header form, subprotocol form with the echoed header, query token ignored, golden tokens (2 accepted, 10 refused, user token refused), oversized token, origin rule (3 cases and the empty list), response without the token — built: `src/connect/connect.test.ts` (header and subprotocol forms, query ignored, golden tokens 2 accepted and 10 refused, user and oversized token, origin rule incl. empty list, response without token)
+- [x] 3.2 Implement `src/connect/connect.ts` over `cloud-kit` and the registry store (`withTenant`), with the uniform empty 401 — built: `src/connect/connect.ts` over `RegistryStore` (`src/registry/pg-store.ts` uses `withTenant`); the same contract test (`store-contract.ts`) runs on the memory and PostgreSQL stores
+- [x] 3.3 Write failing tests for the limits (make-before-break with 3 connects, store cap lowered to 3, two tenants with equal ids) and implement them — built: limits in `RegistryStore.register` (insert, then evict the oldest above node and store caps in one transaction); tests: 3 connects, store cap 3, two tenants with equal ids
+- [x] 3.4 Write failing tests and implement `$disconnect` and the expiry sweep (3 of 5 expired, frame then close then delete) — built: `src/connect/disconnect.ts` (`disconnect`, `sweepExpired`: frame, close, delete; 410 and send failures do not stop the sweep)
+- [x] 3.5 Write failing tests and implement the hint on connect (head 124, master down) — built as `afterResponse` of the connect outcome. UNCONFIRMED: API Gateway does not accept a send to a connection before `$connect` returns, so the Lambda wrapper (6.x) cannot run it in the same invocation; the local server does. Until proven, the first hint reaches a node at the next rise or its own poll
 - [ ] 3.6 Log and table scan test: the token text appears nowhere; access log format test reads `serverless.yml`
 
 ## 4. Hint source
