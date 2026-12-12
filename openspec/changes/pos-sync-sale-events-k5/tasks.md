@@ -24,10 +24,10 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 2. Outbox table (failing DB test, changeset, harness registration)
 
-- [ ] 2.1 Write failing DB tests for `k5_outbox` (columns, unique `(tenant_id, event_id)`, partial index used by the relay query, RLS forced, cross-tenant read 0 rows, immutable payload trigger, retention delete rule 31 versus 29 days)
-- [ ] 2.2 Add `services/sync/db/changelog/events/0300-k5-outbox.sql` from the template with the trigger and rollback; register the table in the isolation harness
-- [ ] 2.3 Write failing tests for `k5_tenants_with_pending(limit)` (3 uuids and nothing else, direct select without tenant returns 0 rows) and add it to the same changeset or `0301-k5-pending-function.sql`
-- [ ] 2.4 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit green
+- [x] 2.1 Write failing DB tests for `k5_outbox` (columns, unique `(tenant_id, event_id)`, partial index used by the relay query, RLS forced, cross-tenant read 0 rows, immutable payload trigger, retention delete rule 31 versus 29 days) Build note 2026-12-12: `services/sync/src/events/outbox.db.test.ts` (8 tests). The relay index is `(tenant_id, outbox_id)` partial, a superset of the `(outbox_id)` of D5, so the per-tenant query uses it.
+- [x] 2.2 Add `services/sync/db/changelog/events/0300-k5-outbox.sql` from the template with the trigger and rollback; register the table in the isolation harness Build note: `0300-k5-outbox.sql`; the harness registration `K5_OUTBOX` is `appendOnly` because the 30-day delete guard also blocks the harness cleanup; the table is truncated by the reset statement.
+- [x] 2.3 Write failing tests for `k5_tenants_with_pending(limit)` (3 uuids and nothing else, direct select without tenant returns 0 rows) and add it to the same changeset or `0301-k5-pending-function.sql` Build note: `0301-k5-pending-function.sql`. The function is `SECURITY DEFINER` owned by `pos_migrator`, which has an explicit SELECT policy `k5_outbox_platform_pos_migrator` (the platform-scoped read of the template) because the migrator has no BYPASSRLS.
+- [ ] 2.4 `npm run check:service-changelogs`; `db:reset` then `db:migrate` twice; harness audit green Build note: PARTIAL. `check:service-changelogs` ok, one `db:migrate` ran the two new changesets, the isolation harness audit and probes pass; `db:reset` and the second `db:migrate` run are pending.
 
 ## 3. Mapper and hook
 
