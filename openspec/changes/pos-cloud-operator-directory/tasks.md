@@ -8,46 +8,46 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
-- [ ] 0.1 Use the branch of lane L5 that the factory worktree provides (P12 is merged there); outside the factory create `feature/pos-cloud-operator-directory` from the P12 branch. Do not create a second branch
+- [x] 0.1 Use the branch of lane L5 that the factory worktree provides (P12 is merged there); outside the factory create `feature/pos-cloud-operator-directory` from the P12 branch. Do not create a second branch Build note 2026-12-12: lane branch `factory/027-L5`, no second branch.
 - [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm green before any change
-- [ ] 0.3 Confirm `vendor/k2/` is populated (no `PENDING`; amendment A-20) and `packages/cloud-kit` exports the router, `withTenant`, the K2 verifier (user and device modes) and `signTestToken`; if a name differs, record it and adapt the tasks, never edit `cloud-kit` outside this change's owned paths (it is P12's)
+- [x] 0.3 Confirm `vendor/k2/` is populated (no `PENDING`; amendment A-20) and `packages/cloud-kit` exports the router, `withTenant`, the K2 verifier (user and device modes) and `signTestToken`; if a name differs, record it and adapt the tasks, never edit `cloud-kit` outside this change's owned paths (it is P12's)
 
 ## 1. PIN verifier (pure code, no database)
 
-- [ ] 1.1 Write failing tests: `deriveVerifier` vectors 1 and 2, the default-maxmem failure, 89 characters, `parseVerifier` on 4 invalid strings and 3 parameter limits, `verifyPin` match and mismatch
-- [ ] 1.2 Implement `services/sync/src/operators/verifier.ts` with `node:crypto`; make 1.1 pass
-- [ ] 1.3 Write failing tests for `checkPinRules` (the 9-row table) and implement it
-- [ ] 1.4 Write `services/sync/contracts/operator-verifier/vectors.json` and its contract test (version 1, 2 vectors, 4 invalid strings, recomputation equals stored)
-- [ ] 1.5 Lint test: no `===` or `==` between hash buffers or strings in `verifier.ts`
-- [ ] 1.6 Refactor: one place for the base64url helpers
+- [x] 1.1 Write failing tests: `deriveVerifier` vectors 1 and 2, the default-maxmem failure, 89 characters, `parseVerifier` on 4 invalid strings and 3 parameter limits, `verifyPin` match and mismatch
+- [x] 1.2 Implement `services/sync/src/operators/verifier.ts` with `node:crypto`; make 1.1 pass
+- [x] 1.3 Write failing tests for `checkPinRules` (the 9-row table) and implement it
+- [x] 1.4 Write `services/sync/contracts/operator-verifier/vectors.json` and its contract test (version 1, 2 vectors, 4 invalid strings, recomputation equals stored)
+- [x] 1.5 Lint test: no `===` or `==` between hash buffers or strings in `verifier.ts`
+- [x] 1.6 Refactor: one place for the base64url helpers
 
 ## 2. Tables (failing DB test, changeset, harness registration for each)
 
-- [ ] 2.1 Write failing DB tests for `pos_operator` and `pos_operator_store`: columns and checks, unique `(tenant_id, operator_id)`, RLS forced, app role cannot read another tenant; add `operators/0200-pos-operator.sql` from `tenant-table.sql` with rollback; register both tables in the isolation harness of `services/sync`
-- [ ] 2.2 Same three-part task for `pos_role` (`0201`) and `pos_directory_state` (`0202`, one row per tenant created on first write by `INSERT ... ON CONFLICT DO NOTHING`)
-- [ ] 2.3 Same for `pos_operator_revocation` (`0203`) and `pos_device_revocation` (`0204`, index on `(tenant_id, store_id, version)`)
-- [ ] 2.4 Same for `pos_directory_audit` (`0205`) plus the trigger that refuses UPDATE and DELETE; test as the app role
-- [ ] 2.5 `npm run check:service-changelogs` passes (numbers inside 0200 to 0299, rollbacks present, ids equal file names); `npm run db:reset` then `db:migrate` twice is idempotent
+- [x] 2.1 Write failing DB tests for `pos_operator` and `pos_operator_store`: columns and checks, unique `(tenant_id, operator_id)`, RLS forced, app role cannot read another tenant; add `operators/0200-pos-operator.sql` from `tenant-table.sql` with rollback; register both tables in the isolation harness of `services/sync`
+- [x] 2.2 Same three-part task for `pos_role` (`0201`) and `pos_directory_state` (`0202`, one row per tenant created on first write by `INSERT ... ON CONFLICT DO NOTHING`)
+- [x] 2.3 Same for `pos_operator_revocation` (`0203`) and `pos_device_revocation` (`0204`, index on `(tenant_id, store_id, version)`)
+- [x] 2.4 Same for `pos_directory_audit` (`0205`) plus the trigger that refuses UPDATE and DELETE; test as the app role
+- [ ] 2.5 `npm run check:service-changelogs` passes (numbers inside 0200 to 0299, rollbacks present, ids equal file names); `npm run db:reset` then `db:migrate` twice is idempotent Build note: `check:service-changelogs` is ok; the `db:reset` and double `db:migrate` run is pending (the POS slot project collided on port 55435).
 - [ ] 2.6 Harness audit test: all 7 tables of this change appear as isolated and the leaky canary is still caught
 
 ## 3. Directory logic (ports and in-memory fake first)
 
-- [ ] 3.1 Write failing tests for `OperatorDirectory` against an in-memory fake: create, list paging (120 operators, pages 50, 50, 20), patch with versions, reset PIN, deactivate and reactivate idempotence, version increments, limits (lowered), role checks
-- [ ] 3.2 Implement `src/operators/directory.ts` (pure rules) and the in-memory fake; make 3.1 pass
-- [ ] 3.3 Write failing DB tests for the PostgreSQL adapter with the same cases plus atomic rollback (fault after the first insert), concurrent `If-Match` (two parallel patches, one wins), and audit rows; implement `src/operators/pg-directory.ts` using `withTenant`; parameterised queries only
-- [ ] 3.4 Write failing tests for the snapshot builder (scope by store, expiry arithmetic 72 h, revoked within 30 days, roles used only, 5,000-operator size estimate below 4 MiB) and implement `src/operators/snapshot.ts`
-- [ ] 3.5 Type-level test: the snapshot (plus `receivedAt`, with `roleDefinitions`) is accepted by `createInMemoryStore().repositories.operator.replaceSnapshot` and `getRoleDefinitions()` returns the same definitions (amendment A-4)
-- [ ] 3.6 Write failing tests for the revocation list (create, lift idempotent, since, paging 250 entries, 30-day window, limit) and implement `src/operators/revocations.ts`
+- [x] 3.1 Write failing tests for `OperatorDirectory` against an in-memory fake: create, list paging (120 operators, pages 50, 50, 20), patch with versions, reset PIN, deactivate and reactivate idempotence, version increments, limits (lowered), role checks
+- [x] 3.2 Implement `src/operators/directory.ts` (pure rules) and the in-memory fake; make 3.1 pass
+- [x] 3.3 Write failing DB tests for the PostgreSQL adapter with the same cases plus atomic rollback (fault after the first insert), concurrent `If-Match` (two parallel patches, one wins), and audit rows; implement `src/operators/pg-directory.ts` using `withTenant`; parameterised queries only Build note: DB tests pass in `pg-directory.db.test.ts` (22 DB tests with the isolation suite).
+- [x] 3.4 Write failing tests for the snapshot builder (scope by store, expiry arithmetic 72 h, revoked within 30 days, roles used only, 5,000-operator size estimate below 4 MiB) and implement `src/operators/snapshot.ts`
+- [x] 3.5 Type-level test: the snapshot (plus `receivedAt`, with `roleDefinitions`) is accepted by `createInMemoryStore().repositories.operator.replaceSnapshot` and `getRoleDefinitions()` returns the same definitions (amendment A-4)
+- [x] 3.6 Write failing tests for the revocation list (create, lift idempotent, since, paging 250 entries, 30-day window, limit) and implement `src/operators/revocations.ts`
 
 ## 4. HTTP handlers and wiring
 
-- [ ] 4.1 Write failing handler tests (neutral request in, response out) for authentication: no token, expired, device token on an administrator route, user token on a device route, role missing, store mismatch, revoked generation
-- [ ] 4.2 Implement `src/operators/handlers.ts` (administrator and device handlers), using the verifier of `cloud-kit`; the tenant comes from the token only
-- [ ] 4.3 Write failing tests for body validation (closed bodies, ranges, 428 and 412, 304, 413 guard, role id pattern, the closed set of 5 limit names with `LIMIT_NAME_UNKNOWN`, decimal-string limit values) and implement the validators
-- [ ] 4.4 Add the 15 `httpApi` events to `services/sync/serverless.yml` and a test that counts them (13 administrator, 2 device) and checks CORS `exposedResponseHeaders` contains `ETag`
-- [ ] 4.5 Log hygiene test: capture logs during a create, a PIN reset, a snapshot read and an error; 0 occurrences of the PINs, `scrypt$`, the display name and the token
-- [ ] 4.6 `serverless package` runs without credentials and the package patterns allow only `dist/src/**` (test reads the zip listing)
-- [ ] 4.7 Refactor: remove duplicated error mapping between handlers
+- [x] 4.1 Write failing handler tests (neutral request in, response out) for authentication: no token, expired, device token on an administrator route, user token on a device route, role missing, store mismatch, revoked generation
+- [x] 4.2 Implement `src/operators/handlers.ts` (administrator and device handlers), using the verifier of `cloud-kit`; the tenant comes from the token only
+- [x] 4.3 Write failing tests for body validation (closed bodies, ranges, 428 and 412, 304, 413 guard, role id pattern, the closed set of 5 limit names with `LIMIT_NAME_UNKNOWN`, decimal-string limit values) and implement the validators
+- [x] 4.4 Add the 15 `httpApi` events to `services/sync/serverless.yml` and a test that counts them (13 administrator, 2 device) and checks CORS `exposedResponseHeaders` contains `ETag` Build note: the 15 events sit on the `api` function; `allowedMethods` gained PATCH, `etag` is exposed, `if-match` and `if-none-match` are allowed.
+- [x] 4.5 Log hygiene test: capture logs during a create, a PIN reset, a snapshot read and an error; 0 occurrences of the PINs, `scrypt$`, the display name and the token Build note: covered by the log hygiene test in `handlers.test.ts` (PINs, verifier prefixes, name and token absent from the log).
+- [ ] 4.6 `serverless package` runs without credentials and the package patterns allow only `dist/src/**` (test reads the zip listing) Build note 2026-12-12: NOT done. `tsc -p tsconfig.build.json` fails with TS6059 (rootDir vs packages/cloud-kit) on the lane HEAD before this change too, so `tests/services/serverless-package.test.ts` fails for `sync`; to be fixed at the lane gate.
+- [x] 4.7 Refactor: remove duplicated error mapping between handlers Build note: one `mapDirectoryErrors` wrapper in `handlers.ts`.
 
 ## 5. Review and Update Existing Unit Tests (MANDATORY)
 
