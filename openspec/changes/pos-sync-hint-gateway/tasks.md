@@ -36,7 +36,7 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 - [x] 3.3 Write failing tests for the limits (make-before-break with 3 connects, store cap lowered to 3, two tenants with equal ids) and implement them — built: limits in `RegistryStore.register` (insert, then evict the oldest above node and store caps in one transaction); tests: 3 connects, store cap 3, two tenants with equal ids
 - [x] 3.4 Write failing tests and implement `$disconnect` and the expiry sweep (3 of 5 expired, frame then close then delete) — built: `src/connect/disconnect.ts` (`disconnect`, `sweepExpired`: frame, close, delete; 410 and send failures do not stop the sweep)
 - [x] 3.5 Write failing tests and implement the hint on connect (head 124, master down) — built as `afterResponse` of the connect outcome. UNCONFIRMED: API Gateway does not accept a send to a connection before `$connect` returns, so the Lambda wrapper (6.x) cannot run it in the same invocation; the local server does. Until proven, the first hint reaches a node at the next rise or its own poll
-- [ ] 3.6 Log and table scan test: the token text appears nowhere; access log format test reads `serverless.yml`
+- [x] 3.6 Log and table scan test: the token text appears nowhere; access log format test reads `serverless.yml` — built: log scan in `connect.test.ts` (token and `Bearer` never in a log line, also when the registry fails); stored bytes scan in `connect.test.ts` and `seal.test.ts`; access log format test in `src/serverless-config.test.ts`
 
 ## 4. Hint source
 
@@ -44,7 +44,7 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 - [x] 4.2 Write failing tests for the head poller (only connected stores, concurrency 20 with 50 stores, timeout 800 ms, service key sent and not logged) and implement `src/hint/head-client.ts` and `src/hint/poller.ts` — built: `src/hint/head-client.ts` (800 ms timeout, `x-service-key` never in an error) and the 20-wide head reads in `ticker.ts`. ASSUMPTION: the head call also sends `x-feed-max-schema-version: 1`, because the feed contract requires that header on client routes; the service-key route is not specified
 - [x] 4.3 Write failing tests for the push (golden hint equality, no change no hint, burst sends the latest, lower value ignored, branch and terminals all receive, other store and other tenant receive nothing, 6 connections within 200 ms) and implement `src/hint/push.ts` — built: `src/hint/ticker.ts` push (golden hint equality, no change no hint, burst sends the latest, lower ignored, other store and tenant get nothing). DEVIATION: the 6-connection timing is asserted as concurrency (all 6 sent at once, at most 10 in flight), not as 200 ms on a clock
 - [x] 4.4 Write failing tests for failures (5 failed ticks log down once and up once, 410 deletes the row, a failing send does not stop the others) and implement them — built: down after 5 failed ticks, up once, 410 removes the row, a failing send does not stop the others
-- [ ] 4.5 Write the `hintPoller` handler (62 s loop, lease wait up to 5 s) over the pieces and test it with the fake clock — PARTIAL: `src/hint/poller.ts` (`runPoller`: lease wait, 62 ticks, renew, release; fake-clock tests) is built; the `hintPoller` Lambda handler is wired in 6.1
+- [x] 4.5 Write the `hintPoller` handler (62 s loop, lease wait up to 5 s) over the pieces and test it with the fake clock — `src/hint/poller.ts` (`runPoller`: lease wait, 62 ticks, renew, release; fake-clock tests) is built; the `hintPoller` Lambda handler is `src/handlers/hint-poller.ts` (composition in `src/core/compose.ts`)
 - [x] 4.6 Refactor: one place for the tick scheduler and the concurrency limiter — built early: `src/concurrency.ts` (`mapLimit`) is the one concurrency limiter, used for heads and sends; the tick scheduler is `runPoller`
 
 ## 5. Heartbeat forwarding
@@ -55,10 +55,10 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 6. Packaging and local server
 
-- [ ] 6.1 Write `services/gateway/serverless.yml` (4 functions, access log format, package patterns), the params files per stage, and the tests (function list, package content, `serverless print --stage local` without credentials, `serverless package` without credentials)
-- [ ] 6.2 Write the API Gateway management adapter with the stub-client tests (410, 200, 500)
-- [ ] 6.3 Write `src/local/server.ts` (`ws`, loopback, path, port conflict message, refuses non-local `ADAPTERS`) and the in-process end-to-end test (hint within 2,000 ms, ack within 500 ms)
-- [ ] 6.4 Refactor: remove duplicated event-to-request mapping between the three route handlers
+- [x] 6.1 Write `services/gateway/serverless.yml` (4 functions, access log format, package patterns), the params files per stage, and the tests (function list, package content, `serverless print --stage local` without credentials, `serverless package` without credentials) — built: `serverless.yml` (health + connect, disconnect, frame, hintPoller; access log with 5 fields), `params/local.yml` and `params/dev.yml`, `scripts/bundle.mjs`, `src/serverless-config.test.ts` (5 tests). `serverless print` and `serverless package --stage local` run without credentials; the zip holds `dist/src/**` and `package.json` only; the template has the WebSocket API with `$connect`, `$disconnect`, `$default`. `hintPoller` handler is `src/handlers/hint-poller.ts`
+- [x] 6.2 Write the API Gateway management adapter with the stub-client tests (410, 200, 500) — built: `src/adapters/apigw-sender.ts` over `@aws-sdk/client-apigatewaymanagementapi` (200, 410 to `GoneConnectionError`, 500 passes through, close treats 410 as closed), stub-client tests
+- [x] 6.3 Write `src/local/server.ts` (`ws`, loopback, path, port conflict message, refuses non-local `ADAPTERS`) and the in-process end-to-end test (hint within 2,000 ms, ack within 500 ms) — built: `src/local/server.ts` (`ws` on 127.0.0.1, path `/k9/v1/socket`, 404 on another path, port conflict message, refuses non-local `ADAPTERS`, answers `k9.v1`); `server.test.ts` end to end: hint within 2,000 ms, ack within 500 ms. The local poller refreshes the store list every tick
+- [x] 6.4 Refactor: remove duplicated event-to-request mapping between the three route handlers — built: the three route handlers are 3 to 5 lines each over `src/handlers/websocket.ts` (`WebSocketEvent`, `senderFor`, `runtimeOf`) and `src/core/compose.ts`; no duplicated event mapping
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
