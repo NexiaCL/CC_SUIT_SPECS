@@ -45,3 +45,25 @@ After the repin the user could not press retry: the run was `running` on `smoke-
 
 Follow-up: an action to run a step again for an active customer (rather than editing the run by hand) would have made both recoveries of this day a button.
 
+## Verification of `docs/aws-deployment-and-liquibase.md` and cost of the customer (task 15.1 of the parent change)
+
+Run on 2026-12-15 against `dealer`, read-only.
+
+| Check of section 4 | Result |
+| --- | --- |
+| `https://admin.dealer.nexia.cl/` headers | 200; `x-frame-options: DENY`; `strict-transport-security: max-age=31536000; includeSubDomains`; CSP with `connect-src 'self' https://api.dealer.nexia.cl https://admin-api-qa.nexia.cl` |
+| `config.json` | 200, `cache-control: no-cache`, `{"apiBaseUrl":"https://api.dealer.nexia.cl","issuerBaseUrl":"https://admin-api-qa.nexia.cl","defaultLocale":"es-CL"}` |
+| Deep link `/stores/any-id` | 200 |
+| CORS preflight from the console to the identity API and to its own API | 204 with `access-control-allow-origin: https://admin.dealer.nexia.cl` |
+
+The browser part of the section (network tab and CSP violations in the console) was done by the user, not by this session.
+
+**Resources created for `dealer`** (three stacks plus three objects outside them):
+
+- `dealer-qa-tenant-admin-api`: 1 HTTP API with 25 routes, 4 Lambda functions (`api`, `k3Relay`, `enrolmentCleanup`, `tenantAdminBootstrap`) with 4 versions and 4 log groups, 2 EventBridge rules, 1 custom domain and mapping, 2 DNS records, 1 IAM role.
+- `dealer-qa-maestra`: 1 HTTP API with 87 routes, 4 Lambda functions (`maestraApi`, `profileLoad`, `feedRetention`, `tenantBootstrap`) with 4 versions and 4 log groups, 1 EventBridge rule, 1 custom domain and mapping, 2 DNS records, 1 IAM role.
+- `dealer-qa-tenant-admin-web`: 1 S3 bucket and policy, 1 CloudFront distribution with its origin access control and response headers policy, 2 DNS records.
+- Outside the stacks: the KMS key `alias/ccsuite/dealer`, the hosted zone `dealer.nexia.cl`, and two ACM certificates (regional and CloudFront). The database `t_dealer` lives on the shared QA instance, so it adds no instance of its own.
+
+**Cost.** Not measured: Cost Explorer filtered by the tag of the customer returns 0 (the customer is one day old, or the tag is not activated as a cost allocation tag). Estimate from AWS list prices, to be checked on the first invoice: fixed cost about US$1.50 per month (hosted zone US$0.50, KMS key US$1.00); ACM certificates are free; Lambda, HTTP API, CloudFront, S3 and CloudWatch Logs are priced by use and are cents at this traffic. There is no NAT gateway and no instance per customer. To measure it, activate the tag `ccsuite:tenant` as a cost allocation tag and read it after a full month.
+

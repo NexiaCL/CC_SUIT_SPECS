@@ -228,9 +228,9 @@ failure. The decisions are in `openspec/changes/tenant-provisioning-automation/d
 | 4   | `kms-key`          | Creates the key `alias/ccsuite/<alias>`                                                            | (alias recorded in `tenant_database`)                           |
 | 5   | `database`         | Creates `t_<alias>`, a schema and the roles of each service, their secrets, and the keys no other customer shares | `<unit>/db/{host,port,name,schema}`, `<unit>/db/<role>-secret` and `<unit>/secrets/*` |
 | 6   | `migrations`       | Runs the changelog of each service as its migrator, contexts `schema,reference-data`, then leaves each service the K1 event `tenant-activated` it seeds its partition from at its first start | `<unit>/tenant/bootstrap`                                       |
-| 7   | `tenant-admin-api` | Deploys the stack `<alias>-<env>-tenant-admin-api` of the pinned release                           |                                                                 |
+| 7   | `tenant-admin-api` | Deploys the stack `<alias>-<env>-tenant-admin-api` of the pinned release, then invokes `tenantAdminBootstrap`, which gives the customer its `tenant_ref` row |                                                                 |
 | 8   | `tenant-admin-web` | Deploys `<alias>-<env>-tenant-admin-web`, publishes the console and its `config.json`             |                                                                 |
-| 9   | `maestra-services` | Deploys `<alias>-<env>-maestra`                                                                    |                                                                 |
+| 9   | `maestra-services` | Deploys `<alias>-<env>-maestra`, then invokes `tenantBootstrap`, which seeds its tenant partition                 |                                                                 |
 | 10  | `smoke-checks`     | Front and `/health` of both APIs answer 200; each service opens its database as its app role      |                                                                 |
 | 11  | `activate`         | The tenant becomes `active` and the first invitation is sent                                       |                                                                 |
 
@@ -343,6 +343,37 @@ message that are safe to show. Retry (permission `tenant.provisioning.retry`) re
 | `stack_timeout`, `stack_failed`, `stack_outputs_missing`, `site_publish_failed`       | The stack did not complete in time, could not be deployed, did not report its outputs, or the console could not be copied. |
 | `smoke_check_failed`                                                                  | Names the endpoint or the unit that still fails. A name that has not propagated resolves by itself; retry. |
 | `step_timeout`, `step_failed`, `step_not_wired`                                       | The step ran past its limit, failed with an error that is not shown, or is not wired in this stage.     |
+
+#### A run that stays `running`
+
+If the ADMIN database is down at the moment a step ends, the worker cannot record the result: the message uses its three
+receives and lands in `ccsuite-<env>-provisioning-dlq`, and the step stays `running`, which disables retry (seen on
+2026-12-15). Nothing alerts on that queue, so look at it when a run does not move. To recover, with the authorization of the
+owner of the environment: set the stuck step to `pending` in `provisioning_step` (one row, in a transaction), then
+`aws sqs start-message-move-task` from the DLQ to `ccsuite-<env>-provisioning`. The engine reclaims a `running` step on its own
+once its lease has expired, so when the step itself was fine, moving the message is enough.
+
+#### A fix for a unit whose step already succeeded
+
+A retry repeats only the failed step, and a step reads the release pinned in `release/version` when it runs. A new release of a
+unit therefore reaches a customer only if that unit's step runs again. Publish a manifest with the new version
+(`release-manifests/m-<hash>.json`, the id is the first 16 hex of the sha256 of `tenant-admin-api=<v>`, `maestra=<v>` and `web=<v>`
+joined by newlines), write its id to `release/version`, and set the step of that unit to `pending`. For a customer that is
+already `active` the run is `succeeded` and the engine ignores it: set the run to `pending` too, send
+`{"tenant_id":"<id>"}` to the provisioning queue, and when the worker finishes put the run back to `succeeded` with its
+original `finished_at`. Take a copy of the rows first. Do not reset `activate`: it requires the tenant in `provisioning` and
+would send a second invitation. There is no button for this yet (see the follow-ups of the report of the change
+`tenantadmin-aws-runtime-adapters`).
+
+#### The console of a customer cannot sign in or accept an invitation
+
+The console of a customer is served from its own origin (`https://admin.<alias>.nexia.cl`) and signs in at the identity API of
+ADMIN, which is another origin. The browser blocks the call, and the screen reads "No hay conexión con el servidor", unless that
+origin is in the CORS list of the API of ADMIN. Until the origin follows the customers (OQ-17 of `tenant-provisioning-automation`),
+add `https://admin.<alias>.nexia.cl` to `corsAllowedOrigins` in `serverless/params.<stage>.yml` of `CC_SUIT_ADMIN`, update the
+test that pins the list, and let the pipeline of ADMIN deploy it. Check with the preflight:
+`curl -si -X OPTIONS <identity>/auth/invitations/accept -H 'Origin: https://admin.<alias>.nexia.cl' -H 'Access-Control-Request-Method: POST'`
+must answer with `access-control-allow-origin`.
 
 ### 8.6 Cleaning a half-built customer
 
