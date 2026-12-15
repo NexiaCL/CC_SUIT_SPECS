@@ -85,3 +85,26 @@ so that the same file deploys a customer by hand and by the run.
 #### Scenario: Stack failure
 - **WHEN** CloudFormation rolls a stack back
 - **THEN** the step is `failed` with the failing resource and its reason, without secrets
+
+### Requirement: The identity API accepts calls from the console of each customer
+The console of a customer is served from its own origin (`https://<names/admin host>`) and signs in and accepts invitations at the identity origin, which is another origin. The API of the admin unit SHALL therefore allow that origin in its CORS configuration, or the browser blocks every call of the console before it is sent. Until the allowed origins follow the customers (OQ-17), the list of the stage SHALL carry the console origin of every customer that has been created.
+
+#### Scenario: The console of a customer accepts an invitation
+- **WHEN** the console of `dealer` at `https://admin.dealer.nexia.cl` sends the preflight of `POST /auth/invitations/accept` to the identity origin
+- **THEN** the answer allows that origin, so the browser sends the call
+
+#### Scenario: An origin that belongs to no customer
+- **WHEN** a page at an origin that is neither the console of ADMIN nor the console of a customer calls the identity origin
+- **THEN** its preflight allows nothing
+
+### Requirement: Each unit of a customer is seeded with its tenant before the run goes on
+Maestra and the tenant admin SHALL each have a function that applies the `tenant-activated` event the run recorded for the customer, and the step that deploys the stack of a unit SHALL invoke it once the stack exists and fail the step when the function finds no event, answers something the run does not understand, or fails. The function names differ between units (`tenantBootstrap` for Maestra, `tenantAdminBootstrap` for the tenant admin), and the executor SHALL be allowed to invoke exactly those two forms in a customer stack of its environment.
+
+#### Scenario: The tenant admin of a new customer
+- **WHEN** the step `tenant-admin-api` has deployed its stack
+- **THEN** it invokes `<alias>-<env>-tenantAdminBootstrap`, the tenant admin holds the row of the customer, and its data endpoints no longer answer `TENANT_NOT_PROVISIONED`
+
+#### Scenario: The event is missing
+- **WHEN** the function of a unit answers `absent`
+- **THEN** the step fails with `tenant_bootstrap_absent` and the customer is not activated
+

@@ -262,7 +262,7 @@ Decisions (2026-12-10):
   which starts with the stack name `<alias>-<env>-...`).
 
 
-- OQ-14 (Maestra half resolved 2026-12-13 by the change `maestra-aws-runtime-adapters`: SSM adapter, per-function start, the function `tenantBootstrap`, layers in the release and a pipeline that publishes it; the tenant admin half: its release, layers and pipelines are delivered by `tenantadmin-release-pipeline` (2026-12-13); its AWS adapters remain) (found while starting 9.2; resolved 2026-12-10: the AWS adapters are a separate change, not part of this spec): the services of a customer cannot run in a Lambda yet. The tenant admin
+- OQ-14 (Maestra half resolved 2026-12-13 by the change `maestra-aws-runtime-adapters`: SSM adapter, per-function start, the function `tenantBootstrap`, layers in the release and a pipeline that publishes it; the tenant admin half: its release, layers and pipelines are delivered by `tenantadmin-release-pipeline` (2026-12-13); its AWS adapters were resolved 2026-12-15 by the change `tenantadmin-aws-runtime-adapters`: SSM start per function, the `aws` adapter set, the device credential closed with a 501 and the K3 relay off; the first customer, `dealer`, activated) (found while starting 9.2; resolved 2026-12-10: the AWS adapters are a separate change, not part of this spec): the services of a customer cannot run in a Lambda yet. The tenant admin
   refuses to start unless `ADAPTERS=local` (`assertLocalAdapters` in `src/handlers/runtime.ts`: "the AWS adapters are not
   built yet, no fallback to files"), and its local adapters write the K3 events and read the K1 events as JSON lines
   files (`jsonl-event-publisher.ts`, `jsonl-k1-event-source.ts`); the unit marks the AWS adapters as a later change
@@ -284,6 +284,7 @@ prefix).
   that builds the AWS adapters, since neither service can start before it.
 
 - OQ-16 (found while starting 9.11; resolved 2026-12-10: candidate (a), a changeset of each unit in the context `tenant-seed`): seeding `tenant_ref` is not one insert. The two tables differ (tenant admin:
+- OQ-17 (found 2026-12-15, when the first invitation of `dealer` could not be accepted): how the identity API learns the console origin of each customer. The CORS of the ADMIN API is a fixed list in API Gateway (`corsAllowedOrigins` of `params.<stage>.yml`) and HTTP API CORS documents no wildcard in the host part, so every new customer needs its origin added by hand and a pipeline run of ADMIN. Interim (task 10.19): list the origin of each customer in the stage params. Candidates for the real fix: CORS in the application over the console hosts of the active customers, or a same-origin route of the console of the customer to the identity API (no CORS). To decide in its own change before the second customer.
   `status`, `max_stores`, `entitlements_version`, `last_k1_version`, `event_seq`; Maestra: `entitlements` as jsonb,
   `activated_at`, `source_event_id`, and `tenant_change_counter` that references it), both have row-level security forced
   (the owner is bound too, so the tenant context must be set), and today each unit's K1 consumer decides what else an
