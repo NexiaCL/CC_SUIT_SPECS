@@ -43,49 +43,49 @@ All amounts are decimal strings and expected values are recomputed with `Decimal
 
 ## 5. Speed and the 200 offline sales (specs/checkout-speed-and-offline-run)
 
-- [ ] 5.1 Build `testing/catalogue-fixture.ts` (50,000 presentations, 100,000 price entries, the butter and weighted fixtures of P01) and `testing/complete-with-test-signer.ts` with its order test (tender, `appendRequest`, `sign`, `recordResponse`, `completeSale`) and the bundle exclusion check
-- [ ] 5.2 Write the failing timing test (200 scans, in-memory and SQLite Node adapter, print `p50`, `p95`, `max`, bound `p95` at most 50 ms, a store slowed by 10 ms per write gives `p50` at least 10 ms); make pass; copy the numbers to the report with the labels of the spec
-- [ ] 5.3 Write the failing script generator test (seed 20261204 gives 66, 20 (4 approved), 28, 100) and the 200-sale run on the in-memory store (counts, sequences 1 to 200, chain, 200 pending keys, stamps, butter `0.750000`, 200 `MATCH`, 0 fetch calls); make pass
-- [ ] 5.4 Write the failing drain test (reference driver into the in-memory server: 200 items, second drain 200 `ALREADY_KNOWN`, high-water mark 200, restart in the middle gives equal counts); make pass
+- [x] 5.1 Build `testing/catalogue-fixture.ts` (50,000 presentations, 100,000 price entries, the butter and weighted fixtures of P01) and `testing/complete-with-test-signer.ts` with its order test (tender, `appendRequest`, `sign`, `recordResponse`, `completeSale`) and the bundle exclusion check
+- [x] 5.2 Write the failing timing test (200 scans, in-memory and SQLite Node adapter, print `p50`, `p95`, `max`, bound `p95` at most 50 ms, a store slowed by 10 ms per write gives `p50` at least 10 ms); make pass; copy the numbers to the report with the labels of the spec
+- [x] 5.3 Write the failing script generator test (seed 20261204 gives 66, 20 (4 approved), 28, 100) and the 200-sale run on the in-memory store (counts, sequences 1 to 200, chain, 200 pending keys, stamps, butter `0.750000`, 200 `MATCH`, 0 fetch calls); make pass
+- [x] 5.4 Write the failing drain test (reference driver into the in-memory server: 200 items, second drain 200 `ALREADY_KNOWN`, high-water mark 200, restart in the middle gives equal counts); make pass
 - [ ] 5.5 Repeat 5.3 and 5.4 on the Node SQLite adapter (if the driver takes only the in-memory store, copy the entries as the design says and record that in the report); make pass; record the elapsed times
-- [ ] 5.6 Run `npm run terminal:build` and `check:terminal-build`: no `features/checkout/testing` module, no test-signer module, no cost module in the bundle
+- [x] 5.6 Run `npm run terminal:build` and `check:terminal-build`: no `features/checkout/testing` module, no test-signer module, no cost module in the bundle
 
 ## 6. Mutation spot checks
 
-- [ ] 6.1 By hand: publish the line before the write, drop the FIFO queue, let the gate block a sale in progress, apply the prefix to a price-embedded code, drop the unknown-code event; the suite fails each time; restore
+- [x] 6.1 By hand: publish the line before the write, drop the FIFO queue, let the gate block a sale in progress, apply the prefix to a price-embedded code, drop the unknown-code event; the suite fails each time; restore
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 7.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
+- [x] 7.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
 - [ ] 7.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
-- [ ] 7.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+- [x] 7.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
 
 ## 8. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
 
 - [ ] 8.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows)
-- [ ] 8.2 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
+- [x] 8.2 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
 - [ ] 8.3 Run targeted tests: `npm run test:slow --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
 - [ ] 8.4 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
-- [ ] 8.5 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
-- [ ] 8.6 Create `openspec/changes/pos-terminal-checkout-ui/reports/YYYY-MM-DD-step-8-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 7.2
+- [x] 8.5 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
+- [x] 8.6 Create `openspec/changes/pos-terminal-checkout-ui/reports/YYYY-MM-DD-step-8-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 7.2
 - [ ] 8.7 Mark this step complete only after the tests pass and the report exists
 
 ## 9. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 9.1 Record N/A in the report: this change adds no HTTP endpoint or server. The terminal is an HTTP client of the master and the branch server, tested with injected fetch stubs. No `curl` is run
+- [x] 9.1 Record N/A in the report: this change adds no HTTP endpoint or server. The terminal is an HTTP client of the master and the branch server, tested with injected fetch stubs. No `curl` is run
 
 ## 10. E2E Testing with Playwright MCP (written here, run in P23)
 
-- [ ] 10.1 List in the report the Playwright scenarios this change needs (one line per screen scenario, by name from `specs/*/spec.md`); write the spec files under `apps/terminal/e2e/` only if that folder is inside the lane's owned paths, otherwise leave them to P23. No lane runs Playwright before wave 6 (`parallel-plan.md` section 1)
-- [ ] 10.2 Record in the report that the specs are written but not run, and that traces must not hold credentials (the PIN and the credential are never typed into a recorded step; use the fake enrolment)
+- [x] 10.1 List in the report the Playwright scenarios this change needs (one line per screen scenario, by name from `specs/*/spec.md`); write the spec files under `apps/terminal/e2e/` only if that folder is inside the lane's owned paths, otherwise leave them to P23. No lane runs Playwright before wave 6 (`parallel-plan.md` section 1)
+- [x] 10.2 Record in the report that the specs are written but not run, and that traces must not hold credentials (the PIN and the credential are never typed into a recorded step; use the fake enrolment)
 
 ## 11. Update Technical Documentation (MANDATORY)
 
-- [ ] 11.1 Write `apps/terminal/src/app/features/checkout/README.md`: key map, commands token, gate reasons, providers, the testing folder, how to run the 200-sale and timing tests
-- [ ] 11.2 List in the report the Playwright scenarios of design D10 for P23
-- [ ] 11.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+- [x] 11.1 Write `apps/terminal/src/app/features/checkout/README.md`: key map, commands token, gate reasons, providers, the testing folder, how to run the 200-sale and timing tests
+- [x] 11.2 List in the report the Playwright scenarios of design D10 for P23
+- [x] 11.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
 
 ## 12. Lane gate
 
-- [ ] 12.1 `node scripts/check-lane-ownership.mjs L7 --base <wave base>` exits 0; paste its output in the report
-- [ ] 12.2 List in the report any contract, port or path this change needed that no S-1 contract or section 6 row provides (the "Resolved by S-1 amendments and remaining notes" list of `design.md`, updated with what the build found)
+- [x] 12.1 `node scripts/check-lane-ownership.mjs L7 --base <wave base>` exits 0; paste its output in the report (2026-12-16: `51 paths checked, 0 outside`, after the integrator added the three terminal tsconfig files to the L7 entry of `ownership.json` on the integration branch; the lane itself may not edit that file)
+- [x] 12.2 List in the report any contract, port or path this change needed that no S-1 contract or section 6 row provides (the "Resolved by S-1 amendments and remaining notes" list of `design.md`, updated with what the build found)

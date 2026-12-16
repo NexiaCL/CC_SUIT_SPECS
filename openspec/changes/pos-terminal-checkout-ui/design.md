@@ -85,6 +85,16 @@ Without a credential nothing starts and the route shows the blocked banner `NO_O
 5. "After the network returns": the queue is drained through the reference driver of `@cc-suit/sync-core/conformance` into `createInMemorySyncServer({role: 'CLOUD'})`; the server holds exactly 200 `SALE` items, a second drain changes nothing (`ALREADY_KNOWN` for all 200), and the high-water mark of the terminal is 200. If the driver accepts only the in-memory store, the SQLite run first copies the 200 entries into a fresh in-memory store with `list` and `enqueue` (documented limitation, the drain logic is the same).
 6. Timing: the in-memory run is expected under 60 seconds and the SQLite run under 120 seconds on the reference machine (placeholders that catch a quadratic loop, not requirements).
 
+**Differences found in the build (2026-12-15).**
+- The service has no discount command, so the run applies `applyManualDiscount` in the domain and goes to tender through the domain for the 20 sales with a discount (the service would overwrite the discounted sale with its own copy).
+- The weighted line of the script is a scale label of the catalogue (source `SCALE`), not a typed weight from the scale fake.
+- The identities of the run are UUIDs (the signing key and the sync contract require them) and the catalogue fixture takes the tenant as a parameter; the clock moves 5 s per sale so that the queue entries have distinct times and the server sees the sequences in order.
+- The drain runs in a Node process of its own (`testing/drain-entries.cjs`, loaded with jiti): the in-memory server finds the contract files from `__dirname`, which the ESM runner of the terminal does not give. The proposed Jest `slow` project was not needed.
+- The timing test spreads its 200 scans over sales of 100 lines (a sale holds at most `MAX_LINES` = 172).
+- The SQLite run (item 1, second store) waits for `tender.sqlite.ts` and `fiscal-journal.sqlite.ts`, which are stubs of other lanes.
+- The queue also would hold `AUDIT_EVENT` entries for unknown codes; the run has none, and asserts so.
+- Shared files touched, one line each: `apps/terminal/tsconfig.json` (alias `@cc-suit/test-signer`), `tsconfig.app.json` (excludes `src/**/testing/**`), `tsconfig.spec.json` (includes it).
+
 ### D9. Accessibility and the UX rules
 
 The cart is `role="grid"` with `aria-rowcount`; the selected row has `aria-selected="true"`; adding, voiding and a blocked scan are announced in a polite live region ("Added Butter 250 g, 3, total 5.970") and an assertive one for errors; colour is never the only signal (icons and text); contrast follows the shell's palette (checked with the Tailwind tokens, not by a new colour); focus is visible; dialogs trap focus and restore it. Loading state while the store opens and the catalogue loads (the first sync shows "Loading prices"); every error has a visible text and, when it can be retried, a retry button; buttons are disabled while their operation runs; a double press of `F9` or `Enter` runs once (the operation queue ignores a second `pay` while the first runs). Strings are `checkout.*` keys in `es-CL.json` and `en.json` (lane L7 owns the key); a test asserts that every key used by the feature exists in both files and that no string literal with letters is rendered by a template outside the catalogue.
