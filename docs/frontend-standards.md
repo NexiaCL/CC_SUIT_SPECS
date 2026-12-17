@@ -263,6 +263,30 @@ export class ProductService {
 }
 ```
 
+### CC Suite consoles (`CC_SUIT_*`) — design tokens
+
+The `CC_SUIT_TENANT_ADMIN`, `CC_SUIT_ADMIN` and `CC_SUIT_MAESTRA` consoles do not use `cc-library-front`. Their tokens come from the approved Stitch design systems (project `8184313551218293133`: "Consola de administración" light, "Consola Operativa Oscura" dark).
+
+- Canonical file: [`docs/design/design-tokens.css`](./design/design-tokens.css), with its contract test `docs/design/design-tokens.test.mjs` (`node --test docs/design/design-tokens.test.mjs`): same roles in both themes, Stitch anchor values, WCAG AA contrast.
+- Each console keeps a byte-identical copy at `frontend/src/design-tokens.css`. Never edit a copy; change the canonical file and copy it.
+- Light is the default; dark follows `prefers-color-scheme`, and `data-theme="light"` or `"dark"` on `<html>` overrides it.
+- Success, warning and neutral roles are additions, not Stitch roles.
+- `npm run check:design-tokens` compares the copy with its recorded `design-tokens.sha256` and, when `CC_SUIT_SPECS` is checked out next to the repository, with the canonical file. The release pipeline checks out only the console, so there only the recorded hash is verified.
+- The theme choice (System, Light, Dark) is stored in `localStorage` key `console.theme`; templates use token utilities (`bg-surface-container-lowest`, `text-on-surface`, `border-outline-variant`, `bg-primary`) and `npm run check:i18n` fails on fixed palette classes or colour literals.
+- Change: `tenantadmin-stitch-design-tokens` (TENANT_ADMIN first; ADMIN and MAESTRA follow in their own changes).
+
+### CC Suite consoles (`CC_SUIT_*`) — layout
+
+Applied first to `CC_SUIT_TENANT_ADMIN` (change `tenantadmin-stitch-layout`); ADMIN and MAESTRA adopt it later.
+
+- **Shell:** from `lg` (1024 px) a fixed 256 px sidebar (brand, tenant alias block, navigation, footer with language, theme and sign-out); no top bar unless a feature needs one. Below `lg` a strip with a menu button opens the same sidebar in a native modal `<dialog id="nav-drawer">`: focus moves to "Cerrar menú", Escape, the close button, a backdrop click and navigation close it and return focus to the menu button, the page behind is inert and does not scroll, and it closes if the viewport grows to `lg`.
+- **Theme button:** one button cycles system, light, dark; its accessible name states the current and the next choice and a polite status region announces the change. The stored choice (`console.theme`) is applied from the root component, so screens without the sidebar follow it.
+- **Icons:** inline SVG through `ui-icon`, paths from `@material-symbols/svg-400` kept in `shared/ui/icons.ts`. Icon fonts and external font addresses are banned (CSP, one request less) and `check-sources` fails on them. Inter is served from `public/fonts` (OFL licence next to it).
+- **Elevation:** `--shadow-card`, `--shadow-raised`, `--shadow-primary`, `--shadow-primary-hover` and `--shadow-drawer`, built from `--color-shadow`; no shadow colour literal in templates.
+- **Radii:** Stitch `rounded-lg` is `rounded-md` in the app and `rounded-xl` is `rounded-lg`.
+- **Filters:** chips (`ui-filter-group`) for the stores list, a segmented control for terminals; both set `aria-pressed` and show a check icon on the pressed option.
+- **Status:** pills with a dot (`ui-badge`); the meaning is always in the text.
+
 ---
 
 ## State Management
