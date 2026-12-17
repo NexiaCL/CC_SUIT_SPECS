@@ -93,7 +93,7 @@ SQLite tables: Liquibase does not apply; the migration runner and the `tender` c
 
 - [x] 12.1 Write `apps/terminal/src/app/features/tender/README.md` and `features/receipt/README.md`: order of effects, outcomes and what each means for the cashier, the manual card adapter, the receipt format and the golden files, how P24 and P25 provide the gateway
 - [x] 12.2 List in the report the Playwright scenarios of design D9 for P23 and the open items OQ-P10-4 and OQ-P10-5
-- [ ] 12.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+- [x] 12.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
 
 ## 13. Lane gate
 
