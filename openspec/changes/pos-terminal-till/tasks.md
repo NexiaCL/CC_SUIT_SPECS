@@ -8,7 +8,7 @@ Amounts are decimal strings; expected values are recomputed with `Decimal` of `@
 ## 0. Setup: Create Feature Branch (MANDATORY - FIRST STEP)
 
 - [x] 0.1 Use the branch of lane L8 that the factory worktree provides; outside the factory create `feature/pos-terminal-till` from the wave 2 base. Do not create a second branch
-- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change
+- [ ] 0.2 Verify branch and clean status; run `npm run verify:fast` and confirm it is green before any change (left open: `verify:fast` is not green on the integration base, steps outside this lane; see the report)
 - [x] 0.3 Confirm the inputs: P01 (`evaluatePermission` with the limit mapping, `recordUploadedEventIn`, `TillContext`, `ApprovalRequester`), P02 (runner), E4 (`till.sqlite.ts` stub and the pre-created `src/adapter/repositories.ts`, `till` conformance block, the `list` order guarantee), P01 (`formatDecimal`, `format-vectors.json`). If `recordUploadedEventIn` is missing, stop and report
 
 ## 1. Kinds, amounts and the expected-cash formula (pure)
