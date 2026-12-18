@@ -66,131 +66,131 @@ params files; CORS is not touched; the shared drift check (`bash scripts/check-s
 
 ## A4. Issue and revoke (TDD, Docker slot)
 
-- [ ] A4.1 Write failing unit tests for `DeviceIssuerAuthenticator` (constant-time compare, callers `tenant-admin` and `mfl-fiscal-config`, MFL absent when unconfigured, a wrong key and a missing header give null) and for the key validator (accepts the example key; refuses `d`, extra members, other `crv`, short `x` and `y`, non-base64url)
-- [ ] A4.2 Implement both in `src/issuer/device-credentials.ts` (and `src/issuer/device-key.ts` if the file grows past one screen)
-- [ ] A4.3 Write failing DB tests `src/issuer/device-credentials.db.test.ts` for the scenarios of `device-credential-issuance`: first issue (generation 1, row content, hash only, 365-day expiry), supersede (generation 2, first row `revoked`/`superseded`), generation never reused after revoke, parallel issues for one node (advisory lock; exactly one active at the end), node identity conflict, tenant states (404, 403 suspended, 403 pending), node type per caller, MFL branch server, audit records and their content, no credential text in audit or logs (the scan helper `test-support/audit-scan.ts`)
-- [ ] A4.4 Implement the issue transaction in `src/issuer/device-credentials.ts` (`withTenant`, `pg_advisory_xact_lock(hashtextextended(node_id::text, 0))`, supersede, insert, `recordAudit`, `newTenantToken`). Make A4.3 pass
-- [ ] A4.5 Write failing DB tests for revoke: row changed and audited; twice; unknown node; other tenant's node untouched; other node type untouched with 204; no audit for a no-op
-- [ ] A4.6 Implement revoke. Make A4.5 pass
-- [ ] A4.7 Write failing route tests (`src/handlers/api.test.ts` style over the real router): 401 without key without opening a connection, 422 shapes, 201 with `Cache-Control: no-store`, 204 revoke. Add the two routes to `src/issuer/device-routes.ts`, register them in `src/app/routes.ts`, wire `DeviceIssuerAuthenticator` in `src/app/deps.ts` and `compose.ts`. Make them pass
+- [x] A4.1 Write failing unit tests for `DeviceIssuerAuthenticator` (constant-time compare, callers `tenant-admin` and `mfl-fiscal-config`, MFL absent when unconfigured, a wrong key and a missing header give null) and for the key validator (accepts the example key; refuses `d`, extra members, other `crv`, short `x` and `y`, non-base64url)
+- [x] A4.2 Implement both in `src/issuer/device-credentials.ts` (and `src/issuer/device-key.ts` if the file grows past one screen)
+- [x] A4.3 Write failing DB tests `src/issuer/device-credentials.db.test.ts` for the scenarios of `device-credential-issuance`: first issue (generation 1, row content, hash only, 365-day expiry), supersede (generation 2, first row `revoked`/`superseded`), generation never reused after revoke, parallel issues for one node (advisory lock; exactly one active at the end), node identity conflict, tenant states (404, 403 suspended, 403 pending), node type per caller, MFL branch server, audit records and their content, no credential text in audit or logs (the scan helper `test-support/audit-scan.ts`)
+- [x] A4.4 Implement the issue transaction in `src/issuer/device-credentials.ts` (`withTenant`, `pg_advisory_xact_lock(hashtextextended(node_id::text, 0))`, supersede, insert, `recordAudit`, `newTenantToken`). Make A4.3 pass
+- [x] A4.5 Write failing DB tests for revoke: row changed and audited; twice; unknown node; other tenant's node untouched; other node type untouched with 204; no audit for a no-op
+- [x] A4.6 Implement revoke. Make A4.5 pass
+- [x] A4.7 Write failing route tests (`src/handlers/api.test.ts` style over the real router): 401 without key without opening a connection, 422 shapes, 201 with `Cache-Control: no-store`, 204 revoke. Add the two routes to `src/issuer/device-routes.ts`, register them in `src/app/routes.ts`, wire `DeviceIssuerAuthenticator` in `src/app/deps.ts` and `compose.ts`. Make them pass (done in `src/issuer/device-routes.db.test.ts`; the two issue and revoke `httpApi` events and the count of 25 routes were added in the same commit so that the parity test stays green under the commit hook; the A6.1 and A6.2 work for these two routes is therefore done, `POST /device/v1/tokens` stays for A5.4; `compose.ts` now also passes `deviceTtlSeconds`)
 
 ## A5. Proof and exchange (TDD, Docker slot)
 
-- [ ] A5.1 Write failing unit tests for the proof verifier (`src/issuer/device-proof.ts`): the golden proof accepted at its `iat`; every defect of the spec "Each defect is refused with the same answer" returns the one internal result `invalid`; `jwk` header ignored (still invalid); `iat` 60 s accepted and 61 s `stale` in both directions; `ath` of another credential refused
-- [ ] A5.2 Implement the verifier with `crypto.verify('sha256', data, { key: publicJwk, dsaEncoding: 'ieee-p1363' }, signature)` over the stored JWK. Make A5.1 pass
-- [ ] A5.3 Write failing DB tests `src/issuer/device-token.db.test.ts` for the spec "Exchange a credential and a proof for an access token": success and claims for a terminal and a branch server, the order of checks table (unknown prefix, wrong random part, wrong proof, all identical answers byte for byte including headers), revoked with valid proof, revoked with invalid proof, expired and one second before, tenant suspended and after reinstatement, replay sequential and parallel, pruning of rows older than 300 s, body limits, no secret in captured logs
-- [ ] A5.4 Implement `POST /device/v1/tokens` in `src/issuer/device-routes.ts` per D6 (steps 1 to 9; `databaseRole: 'tenant'`; signing after commit). Make A5.3 pass
-- [ ] A5.5 Write the failing test of the revocation bound (spec "Token in flight (R-6)") with a fake clock and a barrier between the row read and the signing; implement the barrier hook as a test seam in the exchange (a dependency passed in `AppDeps`, no production behaviour). Make it pass and print `exp - t` in the test title
-- [ ] A5.6 Write the failing key rotation tests (spec "JWKS publication and rotation"): token of `k1` verifies after rotation until `exp`; `retireKeys` does not retire `k1` before `TTL + max-age`; credentials survive two rotations; `examples/jwks.json` moduli are at least 2,048 bits. Make them pass (no new production code expected; if one is needed, record it)
+- [x] A5.1 Write failing unit tests for the proof verifier (`src/issuer/device-proof.ts`): the golden proof accepted at its `iat`; every defect of the spec "Each defect is refused with the same answer" returns the one internal result `invalid`; `jwk` header ignored (still invalid); `iat` 60 s accepted and 61 s `stale` in both directions; `ath` of another credential refused
+- [x] A5.2 Implement the verifier with `crypto.verify('sha256', data, { key: publicJwk, dsaEncoding: 'ieee-p1363' }, signature)` over the stored JWK. Make A5.1 pass
+- [x] A5.3 Write failing DB tests `src/issuer/device-token.db.test.ts` for the spec "Exchange a credential and a proof for an access token": success and claims for a terminal and a branch server, the order of checks table (unknown prefix, wrong random part, wrong proof, all identical answers byte for byte including headers), revoked with valid proof, revoked with invalid proof, expired and one second before, tenant suspended and after reinstatement, replay sequential and parallel, pruning of rows older than 300 s, body limits, no secret in captured logs
+- [x] A5.4 Implement `POST /device/v1/tokens` in `src/issuer/device-routes.ts` per D6 (steps 1 to 9; `databaseRole: 'tenant'`; signing after commit). Make A5.3 pass (the body limit of 4,096 bytes is checked on the parsed body by its JSON size, because the Lambda adapter has already read it under its 1 MiB limit; the `httpApi` event and the route count of 26 are added in the same commit, so A6.2 only needs the package check)
+- [x] A5.5 Write the failing test of the revocation bound (spec "Token in flight (R-6)") with a fake clock and a barrier between the row read and the signing; implement the barrier hook as a test seam in the exchange (a dependency passed in `AppDeps`, no production behaviour). Make it pass and print `exp - t` in the test title (the seam is the optional `AppDeps.beforeDeviceTokenSigning`; exp - t is 602 s with a 2 s barrier delay)
+- [x] A5.6 Write the failing key rotation tests (spec "JWKS publication and rotation"): token of `k1` verifies after rotation until `exp`; `retireKeys` does not retire `k1` before `TTL + max-age`; credentials survive two rotations; `examples/jwks.json` moduli are at least 2,048 bits. Make them pass (no new production code expected; if one is needed, record it) (no new production code; the 2,048-bit moduli check already exists in `tests/contracts/k2-device-golden.test.ts`)
 
 ## A6. Lambda wiring and parity (TDD)
 
-- [ ] A6.1 Write the failing assertion in `src/handlers/serverless-config.test.ts` that the three routes have `httpApi` events (the parity test already fails once the routes exist)
-- [ ] A6.2 Add the three `httpApi` events to `serverless.yml` (`POST /k2/v1/device-credentials`, `POST /k2/v1/device-credentials/revoke`, `POST /device/v1/tokens`); run `npm run print:http-api-events` and compare. Make the parity and wiring guard tests pass
-- [ ] A6.3 Run `npx serverless package --stage local` with no AWS credentials; exit 0; record the function list and the zip size
+- [x] A6.1 Write the failing assertion in `src/handlers/serverless-config.test.ts` that the three routes have `httpApi` events (the parity test already fails once the routes exist) (done with A4.7 and A5.4: the test lists all three routes)
+- [x] A6.2 Add the three `httpApi` events to `serverless.yml` (`POST /k2/v1/device-credentials`, `POST /k2/v1/device-credentials/revoke`, `POST /device/v1/tokens`); run `npm run print:http-api-events` and compare. Make the parity and wiring guard tests pass (done with A4.7 and A5.4; parity and wiring guard tests pass)
+- [x] A6.3 Run `npx serverless package --stage local` with no AWS credentials; exit 0; record the function list and the zip size (2026-12-17: exit 0 without AWS credentials; functions `api` and `k1Relay`; `.serverless/cc-suit-admin.zip` 2,123,606 bytes; the `provider.runtime` validation warning was there before this change)
 
 ## A7. Review and update existing unit tests (MANDATORY)
 
-- [ ] A7.1 Review every test touched by the token service change, the config, the router table and the schema; names state input and expected result; no test depends on order or on the system clock; no hard-coded secret
-- [ ] A7.2 Update the tests that count routes, config keys, tables or changesets (`tests/db/migrations.db.test.ts`, `src/app/role-wiring.test.ts`, `src/app/role-wiring.db.test.ts`) only where the count changed for a stated reason
+- [x] A7.1 Review every test touched by the token service change, the config, the router table and the schema; names state input and expected result; no test depends on order or on the system clock; no hard-coded secret
+- [x] A7.2 Update the tests that count routes, config keys, tables or changesets (`tests/db/migrations.db.test.ts`, `src/app/role-wiring.test.ts`, `src/app/role-wiring.db.test.ts`) only where the count changed for a stated reason
 
 ## A8. Run unit tests and verify database state (MANDATORY)
 
-- [ ] A8.1 Start the local database (`npm run db:up && npm run db:migrate`) through the Docker slot script when present; capture the pre-test baseline: row counts of every table, `databasechangelog` count (expect +2 after migrate), roles present
-- [ ] A8.2 Run targeted tests: `npx jest --selectProjects unit src/issuer src/tokens src/config tests/contracts`, then `npx jest --selectProjects db --runInBand src/issuer tests/db tests/isolation`
-- [ ] A8.3 Run `npm run verify`; record totals, runtime, flaky tests
-- [ ] A8.4 Verify the post-test state equals the baseline; restore with `npm run db:reset` if not and document it
-- [ ] A8.5 Write `openspec/changes/pos-device-credential-k2-extension/reports/YYYY-MM-DD-A-step-8-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
-- [ ] A8.6 Mark this group complete only after the tests pass and the report exists
+- [x] A8.1 Start the local database (`npm run db:up && npm run db:migrate`) through the Docker slot script when present; capture the pre-test baseline: row counts of every table, `databasechangelog` count (expect +2 after migrate), roles present
+- [x] A8.2 Run targeted tests: `npx jest --selectProjects unit src/issuer src/tokens src/config tests/contracts`, then `npx jest --selectProjects db --runInBand src/issuer tests/db tests/isolation`
+- [x] A8.3 Run `npm run verify`; record totals, runtime, flaky tests
+- [x] A8.4 Verify the post-test state equals the baseline; restore with `npm run db:reset` if not and document it
+- [x] A8.5 Write `openspec/changes/pos-device-credential-k2-extension/reports/YYYY-MM-DD-A-step-8-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
+- [x] A8.6 Mark this group complete only after the tests pass and the report exists
 
 ## A9. Manual endpoint testing with curl (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] A9.1 Start the database and `npm run dev` (harness over the Lambda handler); create a tenant and activate it with the dev tooling; use a generated P-256 key with a one-off Node script that is not committed
-- [ ] A9.2 With `curl` run: issue (201, `cache-control: no-store`), issue again (generation 2), exchange with a proof from the script (200, decode the token and compare with D5), `GET /.well-known/jwks.json` and verify the token with the script, exchange again with the same proof (401 `DEVICE_CREDENTIAL_INVALID`), revoke (204), exchange with a fresh proof (401 `DEVICE_CREDENTIAL_REVOKED`), issue without key (401), issue with `d` in the key (422 `DEVICE_KEY_REJECTED`), 413 and 422 bodies
-- [ ] A9.3 Run `npx serverless invoke local -f api --stage local --path events/<sample>.json` for the exchange and the issue (add the two sample events under `events/`); status and body must equal the curl answers
-- [ ] A9.4 Restore the database (`npm run db:reset` or delete the rows created); stop the harness; confirm the baseline of A8
-- [ ] A9.5 Record every command and response (credentials and tokens replaced by `<redacted>`) in `reports/YYYY-MM-DD-A-step-9-curl-verification.md`
+- [x] A9.1 Start the database and `npm run dev` (harness over the Lambda handler); create a tenant and activate it with the dev tooling; use a generated P-256 key with a one-off Node script that is not committed
+- [x] A9.2 With `curl` run: issue (201, `cache-control: no-store`), issue again (generation 2), exchange with a proof from the script (200, decode the token and compare with D5), `GET /.well-known/jwks.json` and verify the token with the script, exchange again with the same proof (401 `DEVICE_CREDENTIAL_INVALID`), revoke (204), exchange with a fresh proof (401 `DEVICE_CREDENTIAL_REVOKED`), issue without key (401), issue with `d` in the key (422 `DEVICE_KEY_REJECTED`), 413 and 422 bodies
+- [x] A9.3 Run `npx serverless invoke local -f api --stage local --path events/<sample>.json` for the exchange and the issue (add the two sample events under `events/`); status and body must equal the curl answers
+- [x] A9.4 Restore the database (`npm run db:reset` or delete the rows created); stop the harness; confirm the baseline of A8
+- [x] A9.5 Record every command and response (credentials and tokens replaced by `<redacted>`) in `reports/YYYY-MM-DD-A-step-9-curl-verification.md`
 
 ## A10. E2E testing with Playwright MCP (MANDATORY if applicable)
 
-- [ ] A10.1 N/A: this change builds no user interface in this repo. Record the reason in the curl report of A9
+- [x] A10.1 N/A: this change builds no user interface in this repo. Record the reason in the curl report of A9
 
 ## A11. Update technical documentation (MANDATORY)
 
-- [ ] A11.1 Update `docs/contracts.md` K2 section (spec "Documentation of the contract") and `docs/api.md` (three routes, errors, examples, the bound)
-- [ ] A11.2 Update `CLAUDE.md`: terminals call this unit only for the token exchange and the key set; K2 provides device credentials and tokens; new config variables; the `scripts/generate-k2-golden.ts` command
-- [ ] A11.3 Run `openspec validate pos-device-credential-k2-extension --strict` and fix findings
+- [x] A11.1 Update `docs/contracts.md` K2 section (spec "Documentation of the contract") and `docs/api.md` (three routes, errors, examples, the bound)
+- [x] A11.2 Update `CLAUDE.md`: terminals call this unit only for the token exchange and the key set; K2 provides device credentials and tokens; new config variables; the `scripts/generate-k2-golden.ts` command
+- [x] A11.3 Run `openspec validate pos-device-credential-k2-extension --strict` and fix findings
 
 ## Part T: CC_SUIT_TENANT_ADMIN
 
 ## T0. Setup, create feature branch (MANDATORY - FIRST STEP)
 
-- [ ] T0.1 In `../CC_SUIT_TENANT_ADMIN` use the factory branch `factory/027-0C` (no second branch)
-- [ ] T0.2 Verify the branch and a clean `git status`; run `npm run verify` and expect green. Record the baseline counts
-- [ ] T0.3 List every use of the dev credential for the removal task: `grep -rn "DEVICE_CREDENTIAL_DEV_KEY\|DevDeviceCredential\|DevCredentialIssuer\|keyThumbprintOf\|deviceCredentialDevKey"` (expect the files named in design D10) and record them
+- [x] T0.1 In `../CC_SUIT_TENANT_ADMIN` use the factory branch `factory/027-0C` (no second branch) (the branch is `feature/tenantadmin-device-credential-k2` in the worktree `.factory-worktrees/e1-k2-device`, on the deployed line `origin/qa`; `factory/027-0C` does not exist and the `027c` worktree is on the old layout: see design D10)
+- [x] T0.2 Verify the branch and a clean `git status`; run `npm run verify` and expect green. Record the baseline counts (recorded in the T7 report: the baseline of the new worktree is the state after `db:reset`)
+- [x] T0.3 List every use of the dev credential for the removal task: `grep -rn "DEVICE_CREDENTIAL_DEV_KEY\|DevDeviceCredential\|DevCredentialIssuer\|keyThumbprintOf\|deviceCredentialDevKey"` (expect the files named in design D10) and record them (the files were found in the old layout and again in `backend/`; the grep after T5 returns no match outside this change's documents)
 
 ## T1. Port and adapter tests against the examples (can start before A1 is merged)
 
-- [ ] T1.1 Write failing tests for the port change (`src/ports/terminal-ports.ts`): `IssuedCredential.generation`, `IssueCredentialRequest` without `generation`; update `src/terminals/enrolment/exchange.db.test.ts` and the terminal fakes (`test-support/fakes/terminal-fakes.ts`) so the fake issuer assigns generations like ADMIN (max + 1); see them fail
-- [ ] T1.2 Write failing adapter tests `src/adapters/admin-device-credential-issuer.test.ts` with a local HTTP stub that answers per design D4: request shape and `x-service-key`, 201 mapping, 422 `DEVICE_KEY_REJECTED` to `DeviceKeyRejectedError`, non-JSON key text with no call, timeout, 5xx, 401, 403, 409, malformed body (all plain errors), revoke body and 204, no logging of bodies (log capture), https only unless `ADAPTERS=local`
+- [x] T1.1 Write failing tests for the port change (`src/ports/terminal-ports.ts`): `IssuedCredential.generation`, `IssueCredentialRequest` without `generation`; update `src/terminals/enrolment/exchange.db.test.ts` and the terminal fakes (`test-support/fakes/terminal-fakes.ts`) so the fake issuer assigns generations like ADMIN (max + 1); see them fail
+- [x] T1.2 Write failing adapter tests `src/adapters/admin-device-credential-issuer.test.ts` with a local HTTP stub that answers per design D4: request shape and `x-service-key`, 201 mapping, 422 `DEVICE_KEY_REJECTED` to `DeviceKeyRejectedError`, non-JSON key text with no call, timeout, 5xx, 401, 403, 409, malformed body (all plain errors), revoke body and 204, no logging of bodies (log capture), https only unless `ADAPTERS=local`
 
 ## T2. Copy the K2 fixtures (after A1)
 
-- [ ] T2.1 Copy `../CC_SUIT_ADMIN/contracts/k2/` (all files except the generator) to `contracts/consumed/k2/` at the commit tagged `k2-device-v1.0.0`; write its `MANIFEST.json` with the ADMIN commit; never edit a copied file
-- [ ] T2.2 Write `tests/contracts/provider-k2-fixtures.test.ts` for the scenarios "Consumer copy matches without the sibling" and "matches the sibling" (`CC_SUIT_ADMIN_CONTRACTS`, `CONTRACTS_REQUIRED=1`), plus the secret scan. Make it pass
-- [ ] T2.3 Run `npm run check:secrets`; green
+- [x] T2.1 Copy `../CC_SUIT_ADMIN/contracts/k2/` (all files except the generator) to `contracts/consumed/k2/` at the commit tagged `k2-device-v1.0.0`; write its `MANIFEST.json` with the ADMIN commit; never edit a copied file (at `backend/contracts/consumed/k2/`, tag `k2-device-v1.0.0` = commit 82ce92b of ADMIN)
+- [x] T2.2 Write `tests/contracts/provider-k2-fixtures.test.ts` for the scenarios "Consumer copy matches without the sibling" and "matches the sibling" (`CC_SUIT_ADMIN_CONTRACTS`, `CONTRACTS_REQUIRED=1`), plus the secret scan. Make it pass
+- [x] T2.3 Run `npm run check:secrets`; green
 
 ## T3. Issuer adapter and enrolment exchange (TDD, Docker slot)
 
-- [ ] T3.1 Implement the port change and `src/adapters/admin-device-credential-issuer.ts` over `bounded-http` (`ADMIN_ISSUER_URL`, `ADMIN_DEVICE_ISSUE_KEY`, `ISSUER_TIMEOUT_MS`); config and `.env.example`, `serverless.yml`, `serverless/params.*.yml` (`${ssm:}` only in non-local stages), `loadConfig` tests for the two variables. Make T1.2 pass
-- [ ] T3.2 Update `src/terminals/enrolment/exchange.ts` to store `issued.generation` and revoke with it on every failure path (the `onIssued` callback and the outer catch); update `reissue-pin.ts` and `retire-terminal.ts` only if the types force it. Make T1.1 and the existing `exchange.db.test.ts`, `orphan-credential.db.test.ts`, `reissue-pin.db.test.ts`, `retire-terminal.db.test.ts` pass
-- [ ] T3.3 Add the failing-then-passing DB tests of the spec scenarios "Enrolment gets a real credential", "Key refused by the issuer", "Issuer down", "Failure after the issue", "Reissue and retire revoke", with the issuer stubbed at the HTTP level (not the in-memory fake) in at least the first and the last
-- [ ] T3.4 Check `src/terminals/enrolment/enrolment-body.ts` still accepts the JSON text of a JWK in `device_public_key` within its 4,096-character limit and its whitespace rule (`/\s{2,}/`); a compact JWK must pass. Add the test with the example key
+- [x] T3.1 Implement the port change and `src/adapters/admin-device-credential-issuer.ts` over `bounded-http` (`ADMIN_ISSUER_URL`, `ADMIN_DEVICE_ISSUE_KEY`, `ISSUER_TIMEOUT_MS`); config and `.env.example`, `serverless.yml`, `serverless/params.*.yml` (`${ssm:}` only in non-local stages), `loadConfig` tests for the two variables. Make T1.2 pass (the two values come from SSM for a customer stack and from `serverless/params.*.yml` otherwise)
+- [x] T3.2 Update `src/terminals/enrolment/exchange.ts` to store `issued.generation` and revoke with it on every failure path (the `onIssued` callback and the outer catch); update `reissue-pin.ts` and `retire-terminal.ts` only if the types force it. Make T1.1 and the existing `exchange.db.test.ts`, `orphan-credential.db.test.ts`, `reissue-pin.db.test.ts`, `retire-terminal.db.test.ts` pass
+- [x] T3.3 Add the failing-then-passing DB tests of the spec scenarios "Enrolment gets a real credential", "Key refused by the issuer", "Issuer down", "Failure after the issue", "Reissue and retire revoke", with the issuer stubbed at the HTTP level (not the in-memory fake) in at least the first and the last (`src/terminals/enrolment/admin-issuer.db.test.ts`, ADMIN stubbed at the HTTP level)
+- [x] T3.4 Check `src/terminals/enrolment/enrolment-body.ts` still accepts the JSON text of a JWK in `device_public_key` within its 4,096-character limit and its whitespace rule (`/\s{2,}/`); a compact JWK must pass. Add the test with the example key
 
 ## T4. K9 verifier and token confusion (TDD, Docker slot for the ingest tests)
 
-- [ ] T4.1 Write failing tests: `K2DeviceCredentialVerifier` over the 12 golden tokens and the golden JWKS (spec "Golden tokens"), the former HMAC form refused, the user verifier refusing the golden device tokens (`verify-tenant-token.test.ts`), the user tokens refused by the device verifier
-- [ ] T4.2 Change `DeviceCredentialVerifier.verify` to return a promise (`src/fleet-contract/ports.ts`), add `verifyDeviceToken` to `KeySetTokenVerifier` (`src/auth/verify-tenant-token.ts`) and the refusal of `node_type` in `verify`, write `K2DeviceCredentialVerifier`, await it in `src/fleet/wire.ts` (`processHeartbeat`, `processBatch` relay and entries, `handleHeartbeatFrame`), update `src/fleet/fleet-types.ts` and `test-support/k9/credentials.ts` (the fake authority signs RS256 device tokens of the contract shape). Make T4.1 pass
-- [ ] T4.3 Write failing DB tests in `src/fleet/ingest-routes.db.test.ts` and `k9-conformance.db.test.ts`: heartbeat accepted with a golden-shaped token; stale generation refused at once; batch with an expired entry token, a branch-server entry token (`CREDENTIAL_MISMATCH`), a terminal relay token (whole batch refused); socket frame after expiry; console route `GET /v1/stores` and `GET /v1/fleet/stores` with a device token give 401. Make them pass
-- [ ] T4.4 Confirm `src/fleet/ingest.ts` `identityProblem` keeps the generation check and accepts the new `cnf` string (the `jkt`); change only its types if needed
+- [x] T4.1 Write failing tests: `K2DeviceCredentialVerifier` over the 12 golden tokens and the golden JWKS (spec "Golden tokens"), the former HMAC form refused, the user verifier refusing the golden device tokens (`verify-tenant-token.test.ts`), the user tokens refused by the device verifier (`src/adapters/k2-device-credential-verifier.test.ts` and `src/fleet/k2-device-token.db.test.ts`)
+- [x] T4.2 Change `DeviceCredentialVerifier.verify` to return a promise (`src/fleet-contract/ports.ts`), add `verifyDeviceToken` to `KeySetTokenVerifier` (`src/auth/verify-tenant-token.ts`) and the refusal of `node_type` in `verify`, write `K2DeviceCredentialVerifier`, await it in `src/fleet/wire.ts` (`processHeartbeat`, `processBatch` relay and entries, `handleHeartbeatFrame`), update `src/fleet/fleet-types.ts` and `test-support/k9/credentials.ts` (the fake authority signs RS256 device tokens of the contract shape). Make T4.1 pass (the asynchronous port is `AsyncDeviceCredentialVerifier` of this unit; the shared K9 port is untouched: design D10)
+- [x] T4.3 Write failing DB tests in `src/fleet/ingest-routes.db.test.ts` and `k9-conformance.db.test.ts`: heartbeat accepted with a golden-shaped token; stale generation refused at once; batch with an expired entry token, a branch-server entry token (`CREDENTIAL_MISMATCH`), a terminal relay token (whole batch refused); socket frame after expiry; console route `GET /v1/stores` and `GET /v1/fleet/stores` with a device token give 401. Make them pass
+- [x] T4.4 Confirm `src/fleet/ingest.ts` `identityProblem` keeps the generation check and accepts the new `cnf` string (the `jkt`); change only its types if needed (no change needed: `identityProblem` keeps the generation check and accepts the string `cnf`)
 
 ## T5. Remove the development credential and add the local stand-in
 
-- [ ] T5.1 Write `test-support/k2/local-device-authority.ts` (implements the issuer port, signs the D5 claims with an in-memory RSA key, writes the `KEYSET_FILE` for the local stage) with its own tests (payload validates against the copied schema; the K9 verifier accepts it; generations increase; revoke is idempotent)
-- [ ] T5.2 Delete `src/adapters/dev-credential-issuer.ts`, `src/adapters/dev-device-credential.ts` and their tests, remove `DEVICE_CREDENTIAL_DEV_KEY` and `deviceCredentialDevKey` from config, `compose.ts`, `serverless.yml`, params, `.env.example`, `docs/dev-environment.md`; compose the stand-in under `ADAPTERS=local` and the HTTP adapter and K2 verifier otherwise
-- [ ] T5.3 Make the smallest edit to `test-support/k9-http/http-driver.ts`, `web/playwright.config.ts`, `web/e2e/fleet.spec.ts` and `web/e2e/zz-resilience.spec.ts` so they obtain tokens from the stand-in (OQ-E1-8). Run the grep of T0.3 again: only the line of `docs/security-pin.md` allowed
+- [x] T5.1 Write `test-support/k2/local-device-authority.ts` (implements the issuer port, signs the D5 claims with an in-memory RSA key, writes the `KEYSET_FILE` for the local stage) with its own tests (payload validates against the copied schema; the K9 verifier accepts it; generations increase; revoke is idempotent) (built as `src/dev/dev-device-authority.ts`: design D10)
+- [x] T5.2 Delete `src/adapters/dev-credential-issuer.ts`, `src/adapters/dev-device-credential.ts` and their tests, remove `DEVICE_CREDENTIAL_DEV_KEY` and `deviceCredentialDevKey` from config, `compose.ts`, `serverless.yml`, params, `.env.example`, `docs/dev-environment.md`; compose the stand-in under `ADAPTERS=local` and the HTTP adapter and K2 verifier otherwise
+- [x] T5.3 Make the smallest edit to `test-support/k9-http/http-driver.ts`, `web/playwright.config.ts`, `web/e2e/fleet.spec.ts` and `web/e2e/zz-resilience.spec.ts` so they obtain tokens from the stand-in (OQ-E1-8). Run the grep of T0.3 again: only the line of `docs/security-pin.md` allowed (the e2e files are under `frontend/`; the Playwright run itself is T9)
 
 ## T6. Review and update existing unit tests (MANDATORY)
 
-- [ ] T6.1 Review every test touched by the port change, the async verifier and the removal; names state input and expected result; no test depends on order; no hard-coded secret
-- [ ] T6.2 Update the K9 and terminal tests that built dev credentials (`fleet-adapters.test.ts`, `terminal-adapters.test.ts`, `serverless-config.test.ts`, `runtime.db.test.ts`) only where the credential shape or the variable changed
+- [x] T6.1 Review every test touched by the port change, the async verifier and the removal; names state input and expected result; no test depends on order; no hard-coded secret
+- [x] T6.2 Update the K9 and terminal tests that built dev credentials (`fleet-adapters.test.ts`, `terminal-adapters.test.ts`, `serverless-config.test.ts`, `runtime.db.test.ts`) only where the credential shape or the variable changed
 
 ## T7. Run unit tests and verify database state (MANDATORY)
 
-- [ ] T7.1 Start the local database and capture the pre-test baseline: row counts of every table, `databasechangelog` count (no change expected), roles present
-- [ ] T7.2 Run targeted tests: `npx jest --selectProjects unit src/adapters src/auth src/fleet-contract tests/contracts`, then `npx jest --selectProjects db --runInBand src/terminals src/fleet`
-- [ ] T7.3 Run `npm run verify`; record totals, runtime and flaky tests
-- [ ] T7.4 Verify the post-test state equals the baseline; restore with `npm run db:reset` if not and document it
-- [ ] T7.5 Write `reports/YYYY-MM-DD-T-step-7-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
-- [ ] T7.6 Mark this group complete only after the tests pass and the report exists
+- [x] T7.1 Start the local database and capture the pre-test baseline: row counts of every table, `databasechangelog` count (no change expected), roles present
+- [x] T7.2 Run targeted tests: `npx jest --selectProjects unit src/adapters src/auth src/fleet-contract tests/contracts`, then `npx jest --selectProjects db --runInBand src/terminals src/fleet`
+- [x] T7.3 Run `npm run verify`; record totals, runtime and flaky tests
+- [x] T7.4 Verify the post-test state equals the baseline; restore with `npm run db:reset` if not and document it
+- [x] T7.5 Write `reports/YYYY-MM-DD-T-step-7-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
+- [x] T7.6 Mark this group complete only after the tests pass and the report exists
 
 ## T8. Manual endpoint testing with curl (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] T8.1 Start the database and `npm run dev` with `ADAPTERS=local` (stand-in issuer) and, in a second run, against the ADMIN dev server of group A9 (`ADMIN_ISSUER_URL=http://127.0.0.1:<port>`); create a store and a terminal
-- [ ] T8.2 With `curl`: `POST /device/v1/enrolments` with the PIN and a compact JWK (201, credential present, generation 1); the PIN again (401 `ENROLMENT_REJECTED`); reissue the PIN and enrol again (generation 2); exchange the credential at ADMIN for a token (second run); `POST /k9/v1/heartbeats` with the token (202), with the expired or old-generation token (401), with a user token (401); `GET /v1/stores` with the device token (401)
-- [ ] T8.3 Stop ADMIN and repeat an enrolment: 503 `ISSUER_UNAVAILABLE` and the PIN still valid when ADMIN is back
-- [ ] T8.4 Restore the database state; stop the harness; confirm the baseline of T7
-- [ ] T8.5 Record commands and responses with credentials and tokens redacted in `reports/YYYY-MM-DD-T-step-8-curl-verification.md`
+- [x] T8.1 Start the database and `npm run dev` with `ADAPTERS=local` (stand-in issuer) and, in a second run, against the ADMIN dev server of group A9 (`ADMIN_ISSUER_URL=http://127.0.0.1:<port>`); create a store and a terminal
+- [x] T8.2 With `curl`: `POST /device/v1/enrolments` with the PIN and a compact JWK (201, credential present, generation 1); the PIN again (401 `ENROLMENT_REJECTED`); reissue the PIN and enrol again (generation 2); exchange the credential at ADMIN for a token (second run); `POST /k9/v1/heartbeats` with the token (202), with the expired or old-generation token (401), with a user token (401); `GET /v1/stores` with the device token (401)
+- [x] T8.3 Stop ADMIN and repeat an enrolment: 503 `ISSUER_UNAVAILABLE` and the PIN still valid when ADMIN is back
+- [x] T8.4 Restore the database state; stop the harness; confirm the baseline of T7
+- [x] T8.5 Record commands and responses with credentials and tokens redacted in `reports/YYYY-MM-DD-T-step-8-curl-verification.md`
 
 ## T9. E2E testing with Playwright MCP (MANDATORY if applicable)
 
-- [ ] T9.1 Start the backend (`ADAPTERS=local`) and the console; run the existing `web/e2e/fleet.spec.ts` and `zz-resilience.spec.ts` with Playwright MCP, with no traces that contain credentials; they must pass with the stand-in. Record the run in `reports/YYYY-MM-DD-T-step-9-playwright.md`
+- [x] T9.1 Start the backend (`ADAPTERS=local`) and the console; run the existing `web/e2e/fleet.spec.ts` and `zz-resilience.spec.ts` with Playwright MCP, with no traces that contain credentials; they must pass with the stand-in. Record the run in `reports/YYYY-MM-DD-T-step-9-playwright.md`
 
 ## T10. Update technical documentation (MANDATORY)
 
-- [ ] T10.1 Update `docs/security-pin.md` (the residual-risk line "Proof of possession ... is Phase 2" becomes the K2 model; the credential is issued by ADMIN; one line recording the removal of the dev credential), `docs/contracts.md` (K9 authentication: device access token, claims, the stale generation rule, batch entries and the token lifetime), `docs/dev-environment.md` (stand-in, new variables)
-- [ ] T10.2 Update `CLAUDE.md`: no dev credential; the two ADMIN variables; where the fixtures are and how to refresh them
-- [ ] T10.3 Run `openspec validate pos-device-credential-k2-extension --strict`
+- [x] T10.1 Update `docs/security-pin.md` (the residual-risk line "Proof of possession ... is Phase 2" becomes the K2 model; the credential is issued by ADMIN; one line recording the removal of the dev credential), `docs/contracts.md` (K9 authentication: device access token, claims, the stale generation rule, batch entries and the token lifetime), `docs/dev-environment.md` (stand-in, new variables)
+- [x] T10.2 Update `CLAUDE.md`: no dev credential; the two ADMIN variables; where the fixtures are and how to refresh them
+- [x] T10.3 Run `openspec validate pos-device-credential-k2-extension --strict`
 
 ## Part M: CC_SUIT_MAESTRA
 

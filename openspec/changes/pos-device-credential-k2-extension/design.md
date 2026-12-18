@@ -156,7 +156,8 @@ safe, because a generation is never reused. TENANT_ADMIN stores the returned val
 whether or not a row changed. The update is limited to `node_type` values the caller may use; a row of another type is
 left alone and the answer is the same. Idempotent. Audit only when a row changed.
 
-Audit (`recordAudit`, `actorType` `system`, `actorId` the caller id): `device_credential.issued`
+Audit (`recordAudit`, `actorType` `system`, `actorId` null because `platform_audit.actor_id` is a uuid and a service
+caller has none, the caller id in `reason`; the same convention as the sign-in limit): `device_credential.issued`
 (changes: `node_id`, `node_type`, `generation`), `device_credential.superseded` (one entry per row changed by an
 issue) and `device_credential.revoked`. No credential, key or proof appears in an audit record, a log line or an error
 message. The exchange itself is not audited per call (volume); refusals are logged by code and credential id only.
@@ -384,6 +385,25 @@ Release: the orchestrator tags ADMIN `k2-device-v1.0.0` when group A1 is merged 
 - New config: `ADMIN_ISSUER_URL` (https, or loopback http only when `ADAPTERS=local`, same rule as `isTransportAllowed` in `src/config/index.ts`),
   `ADMIN_DEVICE_ISSUE_KEY`. The existing `TOKEN_ISSUER` and key set settings are reused.
 
+**Differences found while building (2026-12-17), decided before the code:**
+
+- Layout and branch. The unit now keeps its backend in `backend/` and the deployed line is `feature/tenantadmin-stitch-layout`
+  (`origin/qa`), so every path above is under `backend/` and the work is on the branch `feature/tenantadmin-device-credential-k2`
+  (worktree `.factory-worktrees/e1-k2-device`), not on `factory/027-0C`, which does not exist.
+- The shared K9 port stays synchronous. `src/fleet-contract/ports.ts` and `test-support/k9/` are shared byte for byte with
+  the consumer copy of POS (the drift check), so the asynchronous verifier is a port of this unit, `AsyncDeviceCredentialVerifier`
+  in `src/fleet/fleet-types.ts`. A synchronous verifier is wrapped where the shared test support is used.
+- The local stand-in is `src/dev/dev-device-authority.ts`, not `test-support/k2/`: `compose.ts` imports it and the Lambda
+  package must not carry test support. It signs with the existing development key (`ensureDevKeys`, `DEV_KEY_FOLDER`) and the
+  local verifier reads its public half. With `ADMIN_ISSUER_URL` set the local stage uses the HTTP adapter instead.
+- Customer stacks read `ADMIN_ISSUER_URL` and `ADMIN_DEVICE_ISSUE_KEY` from SSM, `/ccsuite/<env>/platform/tenantadmin/admin-issuer-url`
+  and `.../device-issue-key`, as the other platform values (`TENANT_ADMIN_ENVIRONMENT_SPEC`), and both are required. **The two
+  parameters must exist before the new release starts**, or the API fails to start for every request.
+- The consumed K2 files are in `backend/contracts/consumed/k2/` (as the tasks say), with the test
+  `tests/contracts/provider-k2-fixtures.test.ts`.
+- `ClosedDeviceCredentialIssuer` and `ClosedDeviceCredentialVerifier` (the 501 adapters of the AWS set) are deleted: the AWS
+  set now issues through ADMIN and verifies K2 tokens.
+
 ### D11. MAESTRA consumer changes
 
 `src/auth/token-verifier.ts` (`TokenVerifier.verify`): keep every existing check; add: `node_type`, when present, must be
@@ -492,3 +512,4 @@ M06 can build both sides before the issuer exists.
 | OQ-E1-11 | LAN grace after token expiry and the branch server revocation list | `LAN_TOKEN_GRACE_SECONDS` 86,400 (UNCONFIRMED against the store offline duration target); the local MFL instance revokes through its registration, the branch server list is built by P15 |
 | OQ-E1-12 | How the terminal receives the server certificate pin | Entered with the enrolment PIN at the terminal (scan or type); P04 and P15 own the screens |
 | OQ-E1-10 | Throttling of `POST /device/v1/tokens` at the API gateway | Infrastructure, outside this change. The endpoint does at most two reads before the proof check and no write for an unknown credential |
+| OQ-E1-13 | A K9 batch of 100 entries with K2 tokens | A token is about 1.1 KB, so 100 entries exceed the 100 KiB of the shared K9 batch limit and are refused with 413. About 50 entries fit. The shared K9 limit is not changed here; the relay (P16, P17) sends at most 50 entries per batch, or the K9 limit is raised by a K9 change |

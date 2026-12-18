@@ -89,7 +89,8 @@ to `revoked` with reason `revoked`, and SHALL answer 204 whether or not a row ch
 
 ### Requirement: Audit of issue, supersede and revoke
 Each issue, each superseded row and each revoke that changed a row SHALL write a platform audit record in the tenant
-transaction with `actorType` `system` and the caller id as `actorId`.
+transaction with `actorType` `system`, a null `actorId` (the column is a uuid and a service caller has none) and the
+caller id in `reason`.
 
 #### Scenario: Audit content
 - **WHEN** an issue supersedes one credential
