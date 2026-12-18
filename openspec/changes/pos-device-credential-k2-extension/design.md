@@ -55,7 +55,7 @@ maps to `feed.pull` (`CC_SUIT_MAESTRA/src/auth/permissions.ts`).
 
 ### D2. The credential record
 
-Table `device_credential` (changeset `0019-device-credential.sql`, tenant-table template with forced RLS, roles
+Table `device_credential` (changeset `device-credential.sql`, number `0019` on the line the first build used and `0024` on the deployed one, tenant-table template with forced RLS, roles
 `admin_app_tenant` and `admin_migrator`; no platform policy, nothing reads it across tenants):
 
 | Column | Type | Rule |
@@ -80,7 +80,7 @@ Constraints: `UNIQUE (tenant_id, node_id, generation)`; partial `UNIQUE (tenant_
 `UPDATE (status, revoked_at, revoke_reason)`. No `DELETE`. Rationale for opaque over a signed credential: revocation
 is a row update, nothing about the credential needs to be public, and a stolen verifier key never forges one.
 
-Table `device_proof_seen` (changeset `0020-device-proof-seen.sql`, same template): `tenant_id`, `credential_id`
+Table `device_proof_seen` (changeset `device-proof-seen.sql`, number `0020` and `0025`, same template): `tenant_id`, `credential_id`
 (FK, `ON DELETE CASCADE`), `jti` uuid, `seen_at`, `PRIMARY KEY (credential_id, jti)`. Grants `SELECT, INSERT, DELETE`.
 Rows older than 300 s are deleted by the exchange that writes a new row for the same credential (no scheduled job).
 

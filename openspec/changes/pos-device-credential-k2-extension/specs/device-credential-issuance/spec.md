@@ -97,13 +97,13 @@ caller id in `reason`.
 - **THEN** the audit table SHALL hold `device_credential.issued` (changes: `node_id`, `node_type`, `generation`) and `device_credential.superseded` (changes: `node_id`, `generation`), and no record SHALL contain a key named `credential`, `token`, `password`, `private_key` or a JWK member
 
 ### Requirement: Tables with tenant isolation
-`device_credential` and `device_proof_seen` SHALL be tenant tables created by Liquibase changesets `0019` and `0020`
+`device_credential` and `device_proof_seen` SHALL be tenant tables created by two Liquibase changesets, the next two numbers after the last one (`0024` and `0025` on the deployed line)
 from the tenant-table template (forced row level security, policies for `admin_app_tenant` and `admin_migrator`), SHALL
 be registered in the isolation harness, and SHALL give the application role only the grants of design D2.
 
 #### Scenario: Migration and rollback
 - **WHEN** the changesets are applied to an empty database, rolled back and applied again
-- **THEN** both succeed and `npm run check:changelog` reports gapless numbering (`0019`, `0020` follow `0018`)
+- **THEN** both succeed and `npm run check:changelog` reports gapless numbering (`0024`, `0025` follow `0018`)
 
 #### Scenario: Tenant isolation
 - **WHEN** the isolation harness runs with a credential and a proof row of tenant A
