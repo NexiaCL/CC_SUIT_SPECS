@@ -403,6 +403,10 @@ Release: the orchestrator tags ADMIN `k2-device-v1.0.0` when group A1 is merged 
   `tests/contracts/provider-k2-fixtures.test.ts`.
 - The ADMIN group A was built on `factory/027c-wave0-platform-identity` and has to be ported to the deployed line (`origin/qa`: backend in
   `backend/`, Sequelize models in `layers/database`) before ADMIN can be released: tasks A12.
+- Found on the first real enrolment from the terminal (2026-12-18): the 201 answer of `POST /device/v1/enrolments` must also carry
+  `credential_id`, `generation` and `expires_at` (S-1 amendment A-11 of the terminal enrolment; the terminal validates eight fields and
+  refuses a five-field answer as `ENROLMENT_DEFECT`). `IssuedCredential` gains `credentialId`, the exchange outcome carries it and the
+  generation, and `expires_at` equals `device_credential_expires_at`. Built and released in `73636b4`.
 - `ClosedDeviceCredentialIssuer` and `ClosedDeviceCredentialVerifier` (the 501 adapters of the AWS set) are deleted: the AWS
   set now issues through ADMIN and verifies K2 tokens.
 
