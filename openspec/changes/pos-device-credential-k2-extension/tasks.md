@@ -121,6 +121,22 @@ params files; CORS is not touched; the shared drift check (`bash scripts/check-s
 - [x] A11.2 Update `CLAUDE.md`: terminals call this unit only for the token exchange and the key set; K2 provides device credentials and tokens; new config variables; the `scripts/generate-k2-golden.ts` command
 - [x] A11.3 Run `openspec validate pos-device-credential-k2-extension --strict` and fix findings
 
+## A12. Port group A to the deployed line of ADMIN (found 2026-12-17, before the first deploy)
+
+The group A above was built and verified on `factory/027c-wave0-platform-identity`, which is 11 commits ahead of and 38 behind
+`origin/qa`, the line that deploys. The deployed line moved the backend to `backend/` and the data access to Sequelize models in
+`layers/database` (`withTenant(deps.tenantDb, ...)`, `TransactionUnit`, `tx.models.<x>Model`), so the 11 commits do not apply as they
+are (`git apply --3way` of the whole diff is refused: `backend/src/db/tenant-transaction.db.test.ts` no longer exists). The patches of
+the 11 commits, split into backend and docs, are in the scratchpad of the session; the clean target is the worktree
+`.factory-worktrees/e1-k2-device/CC_SUIT_ADMIN`, branch `feature/admin-device-credential-k2`, on `origin/qa` (4fcda43).
+
+- [ ] A12.1 Apply the contract files (`backend/contracts/k2/**`), the Liquibase changesets `0019` and `0020` (check the next free number on `origin/qa`), the config, `device-key.ts`, `device-proof.ts`, the token service change and `src/issuer/secrets` users as they are; they use no data access
+- [ ] A12.2 Add the Sequelize models `DeviceCredentialModel` and `DeviceProofSeenModel` to `layers/database` (tenant models, register them in `ServiceModel`, rebuild the layer), with the column grants and the forced row level security unchanged
+- [ ] A12.3 Port `issueDeviceCredential`, `revokeDeviceCredential` and `exchangeDeviceCredential` from `withTenant(deps.tenantPool, ...)` and raw SQL to `withTenant(deps.tenantDb, ...)`, the models and `tx.advisoryLock`; keep the order of the checks, the audit records and the answers byte for byte
+- [ ] A12.4 Port the database tests (`device-credentials.db.test.ts`, `device-routes.db.test.ts`, `device-token.db.test.ts`, `device-credential-tables.db.test.ts`) to the test support of the deployed line; the 25, 14, 24 and table scenarios must pass again, with the mutation checks of the A8 report
+- [ ] A12.5 Apply the docs patch (`docs/api.md`, `docs/contracts.md`, `CLAUDE.md`) and the sample events, update the route count tests, run `npm run verify` and the packaging check
+- [ ] A12.6 Repeat the curl run of A9 and the T8 second run against this build; write `reports/YYYY-MM-DD-A-step-12-port-to-qa-line.md` and tag `k2-device-v1.0.0` on the commit that holds the contract files of the deployed line
+
 ## Part T: CC_SUIT_TENANT_ADMIN
 
 ## T0. Setup, create feature branch (MANDATORY - FIRST STEP)

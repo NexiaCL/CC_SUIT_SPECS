@@ -401,6 +401,8 @@ Release: the orchestrator tags ADMIN `k2-device-v1.0.0` when group A1 is merged 
   parameters must exist before the new release starts**, or the API fails to start for every request.
 - The consumed K2 files are in `backend/contracts/consumed/k2/` (as the tasks say), with the test
   `tests/contracts/provider-k2-fixtures.test.ts`.
+- The ADMIN group A was built on `factory/027c-wave0-platform-identity` and has to be ported to the deployed line (`origin/qa`: backend in
+  `backend/`, Sequelize models in `layers/database`) before ADMIN can be released: tasks A12.
 - `ClosedDeviceCredentialIssuer` and `ClosedDeviceCredentialVerifier` (the 501 adapters of the AWS set) are deleted: the AWS
   set now issues through ADMIN and verifies K2 tokens.
 
