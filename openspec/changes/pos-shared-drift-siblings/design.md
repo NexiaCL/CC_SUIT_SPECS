@@ -55,3 +55,18 @@ A hook or script added to a shared path in POS or MFL alone is reported by every
 | OQ-E8-1 | Should POS and MFL default lists also name each other and the Phase 1 repos | No (D2). S-1 frozen, transitive |
 | OQ-E8-2 | Compare `../CC_SUIT_POS/vendor/k9` from TENANT_ADMIN | No (D3). POS's vendor check does it |
 | OQ-E8-3 | Move `check-shared-drift.sh` itself into the shared set | No, a separate proposal. The three copies differ on purpose (K9 section) |
+
+## Update 2026-12-24 (decided by the user: option A, build now without MFL)
+
+- **E6 is not built.** `../CC_SUIT_MFL` has no `scripts/check-shared-drift.sh` (MFL waits, "POS first"). The five-entry default list of D1 stays: a missing MFL is the warning already specified, exit 0. `--require-all` (D4) fails until MFL exists, which is the intended gate for P23.
+- **Paths.** In ADMIN, TENANT_ADMIN and MAESTRA the script, its tests and `test-support/` live under `backend/` (`backend/scripts/check-shared-drift.sh`, `backend/tests/shared/`); docs stay under `docs/` of the repo. Read every path of this change with that prefix.
+- **D1 of shared-files (2026-12-23) already aligned the shared files** (`eslint.config.mjs`, `scripts/check-secrets.sh`) in the four repos, so with POS beside them the four-repo comparison must print `identical to` for POS once the siblings are on `qa` at `824b20e` or later. Expected lines with the four repos side by side: three `identical to` and one warning for MFL.
+- Task expectations of "four `identical to` lines" (3.3, 4.5, 7.1) read "three `identical to` lines and the MFL warning" until MFL exists.
+
+## Update 2026-12-24 (build lane par5-e8: differences found against `origin/qa`)
+
+- **Sibling paths read `../../CC_SUIT_X`.** The scripts run with the backend folder as root, so the default list is `../../CC_SUIT_ADMIN ../../CC_SUIT_MAESTRA ../../CC_SUIT_TENANT_ADMIN ../../CC_SUIT_POS ../../CC_SUIT_MFL` and every message prints that spelling (`identical to ../../CC_SUIT_POS`, `required sibling not found: ../../CC_SUIT_MFL`, `(only in ../../CC_SUIT_POS)`). Read every `../CC_SUIT_X` of the specs and tasks as `../../CC_SUIT_X`. Tests for the default list use a nested fixture (`<parent>/CC_SUIT_X/backend/...`).
+- **The scripts and tests are not identical today.** ADMIN and MAESTRA scripts differ in their two-entry default lists (each omits itself); the TENANT_ADMIN list has three. The new list is the same five entries in all three, so after E8 the ADMIN and MAESTRA scripts are identical and TENANT_ADMIN differs by the K9 section only. The ADMIN test file also holds the "accepted deviations" cases that the MAESTRA and TENANT_ADMIN files lack, so the copy to MAESTRA and the edit in TENANT_ADMIN bring them in; TENANT_ADMIN keeps its own K9 test file.
+- **Accepted deviations.** The scripts read `scripts/shared-drift-accepted.txt` (accepted differences print `accepted deviation:` and do not fail). The extra rule line of D5 is printed only with an unaccepted drift report. The accepted file is not changed.
+- **K9 default consumer** is `../../CC_SUIT_POS`; the K9 consumer check also accepts `backend/contracts/k9`. The de-duplication key is the real path after that adjustment.
+- Baseline is `origin/qa` (ADMIN `e484205`, MAESTRA `9a7df87d`, TENANT_ADMIN `8cdaf2f`), not `main`.

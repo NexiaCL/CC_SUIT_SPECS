@@ -69,7 +69,7 @@ TDD applies throughout: write the failing test first, then the implementation.
 - [ ] 6.4 Write failing tests for deduplication: the first dispatch of an emitter/type/folio claims the folio, a second dispatch of the same tuple is answered `DUPLICATE_FOLIO` without enqueueing, and different folios both pass
 - [ ] 6.5 Implement the folio claim as a conditional S3 write on the archive key (`If-None-Match`), which fails when the key already exists, recording the claiming `correlationId` on the object
 - [ ] 6.6 Write failing tests for claim resumption: enqueue failure returns a retryable `INTERNAL_ERROR` without deleting the claim, a retry with the same `correlationId` enqueues and succeeds, a different `correlationId` gets `DUPLICATE_FOLIO`, and a retry whose predecessor was delivered is collapsed by queue deduplication
-- [ ] 6.7 Implement enqueueing with `MessageDeduplicationId = sha256(rutEmisor|tipoDTE|folio)` and `MessageGroupId = rutEmisor` as the second, in-window layer of protection
+- [ ] 6.7 Implement enqueueing with `MessageDeduplicationId = sha256(environment|rutEmisor|tipoDTE|folio)` and `MessageGroupId = rutEmisor` as the second, in-window layer of protection
 - [ ] 6.8 Implement the S3 archive of the exact submitted bytes under the deterministic key, with the collision behaviour the spec requires
 - [ ] 6.9 Write failing tests for the consumer with a mocked SII: multipart fields, `TOKEN` cookie scoped to the upload host, trackId captured, response without trackId treated as a rejection
 - [ ] 6.10 Implement the consumer submission

@@ -150,7 +150,7 @@ descriptions and asserts byte equality against golden files.
 ### D7 — Dispatch over a FIFO queue, deduplicated by folio
 
 `dispatchEnvelope` writes one message to an SQS FIFO queue with
-`MessageDeduplicationId = sha256(rutEmisor | tipoDTE | folio)` and `MessageGroupId = rutEmisor`. A
+`MessageDeduplicationId = sha256(environment | rutEmisor | tipoDTE | folio)` (RUT normalised, no document date) and `MessageGroupId = rutEmisor`. A
 consumer function drains the queue, obtains a token and uploads to the SII.
 
 The deduplication id is the idempotency mechanism: two invocations for the same folio inside the

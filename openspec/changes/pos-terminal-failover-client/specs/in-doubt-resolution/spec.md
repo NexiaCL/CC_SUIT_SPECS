@@ -59,7 +59,7 @@
 - **THEN** the result SHALL be returned for P10 to refuse with `PAYLOAD_HASH_DIFFERS` and `SIGN_RECONCILE_DIFFERENCE` SHALL be written
 
 #### Scenario: Two instances signed
-- **WHEN** the local and the standby both answer `signed` for the key
+- **WHEN** the instance asked first does not answer `signed` (unreachable or `not_found`) and two others both answer `signed` for the key (a `signed` from the instance asked first is returned at once, so the others are not asked)
 - **THEN** the central active document SHALL be fetched and returned, or, with the central unreachable, the first in order, and `SIGN_PAIR_SUSPECTED` SHALL be written
 
 ### Requirement: Signed elsewhere is resolved to the surviving document

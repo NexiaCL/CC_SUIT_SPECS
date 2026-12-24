@@ -58,7 +58,7 @@ The grid shows line number, description, quantity with the sold unit (`3 x PACK-
 
 ### D5. Start gate (`CheckoutGate`)
 
-`CheckoutGate` (a computed signal) combines, in order: the `SaleStartGate` of P01/P06 (default closed), the replica (`ReplicaStatusService.canSell` of P03: `NEVER_SYNCED` gives `NO_REPLICA`, `BLOCK` gives `REPLICA_TOO_OLD`), and the till (`TillContext.activeTill()` null gives `NO_TILL`). The first failing reason is shown in `BlockedBannerComponent` with its action text: `NO_OPERATOR` and `SESSION_LOCKED` ("sign in"), `REVOKED` ("sign in again"), `LEASE_EXPIRED` ("connect this terminal to a server"), `SNAPSHOT_EXPIRED` ("connect to refresh operators"), `NO_REPLICA` ("prices are loading" with the loading state), `REPLICA_TOO_OLD` ("prices are older than the limit: connect to update"), `NO_TILL` ("open the till"). The gate decides only whether a **new** sale may start: with at least one line in the cart the cashier can finish the sale (open sales finish, doc 3 section 8.5). A `WARN` level shows the replica age in the status bar slot of P03 and does not block (criterion 10, warning half). With the gate closed and an empty cart, the scan field is disabled, the banner is `role="alert"`, and scans from the scanner port are ignored and **counted** in the banner ("2 scans ignored").
+`CheckoutGate` (a computed signal) combines, in order: the `SaleStartGate` of P01/P06 (default closed), the replica (`ReplicaStatusService.canSell` of P03: `NEVER_SYNCED` gives `NO_REPLICA`, `BLOCK` gives `REPLICA_TOO_OLD`), and the till (`TillContext.activeTill()` null gives `NO_TILL`). The first failing reason is shown in `BlockedBannerComponent` with its action text: `NO_OPERATOR` and `SESSION_LOCKED` ("sign in"), `REVOKED` ("sign in again"), `LEASE_EXPIRED` ("connect this terminal to a server"), `SNAPSHOT_EXPIRED` ("connect to refresh operators"), `NO_REPLICA` ("prices are loading" with the loading state), `REPLICA_TOO_OLD` ("prices are older than the limit: connect to update"), `NO_TILL` ("open the till"). With `till.open` the action text is a link to `/till` (change `pos-terminal-navigation-menu`, D4). The gate decides only whether a **new** sale may start: with at least one line in the cart the cashier can finish the sale (open sales finish, doc 3 section 8.5). A `WARN` level shows the replica age in the status bar slot of P03 and does not block (criterion 10, warning half). With the gate closed and an empty cart, the scan field is disabled, the banner is `role="alert"`, and scans from the scanner port are ignored and **counted** in the banner ("2 scans ignored").
 
 ### D6. Providers and the replica trigger
 
@@ -68,6 +68,7 @@ The grid shows line number, description, quantity with the sold unit (`3 x PACK-
 3. `CatalogueCache` (P01) is created after the first applied page and `refresh()` runs on every `onApplied`.
 4. `OperatorContext`, `TillContext`, `SaleStartGate` and `ApprovalRequester` are **read** (optional injection, fail-closed defaults of P01) and not provided here; P06 and P09 provide them.
 5. `CHECKOUT_COMMANDS` entries for search, quantity, void, pay and cancel.
+6. `CHECKOUT_READY` is the function the page awaits before it opens (credential read, catalogue cache built). Its factory reads `CHECKOUT_RUNTIME` **when the token is created**, inside the injection context, and the function it returns only uses that runtime; the page calls it from `ngOnInit`, where `inject()` is no longer allowed (NG0203). The page test replaces the token with a fake, so only a test of the real providers can see this.
 Without a credential nothing starts and the route shows the blocked banner `NO_OPERATOR`.
 
 ### D7. Speed proof (criterion 8)
@@ -137,3 +138,13 @@ The cart is `role="grid"` with `aria-rowcount`; the selected row has `aria-selec
 | OQ-P07-5 | Timing numbers | p95 50 ms in process, 150 ms scan-to-line labelled | Constants |
 | OQ-P07-6 | Duplicated completion helper | Test-only, replaced in P23 | P10 exposes a testing entry point |
 | OQ-P07-7 | Maximum lines on screen | 200 (P01 `MAX_LINES`) | Follows P01 |
+
+## Differences found by the first real run (2026-12-22)
+
+- **The page never opened on a real build.** `CHECKOUT_READY` was provided as `() => () => inject(CHECKOUT_RUNTIME).ready()`: the `inject()` ran when the page called the function from `ngOnInit`, outside the injection context, so Angular threw NG0203, `load()` caught it without a log and the page showed "No se pudo cargar la venta" with a retry that failed the same way. The page specs replaced the token with a fake, so no test reached the real factory. Fixed in D6 item 6 and task 4.2. The silent `catch` of `load()` hid the cause; it was found with a temporary log and the page still logs nothing (a logging port for the terminal is a separate decision).
+
+## Added after the first real run: the shopper reads this screen (2026-12-22)
+
+The checkout page is split into a customer zone and a cashier zone, and its dialogs are `absolute` over the cashier
+zone, by the change `pos-terminal-customer-facing-till` (not archived yet). Nothing in D1 to D9 above is removed; the
+banner, the key hints, the operator name and the notices stay in the cashier zone.

@@ -70,7 +70,7 @@ The relay SHALL apply the table of design D8: per-key `ACCEPTED`, `ALREADY_KNOWN
 - **THEN** `IN_FLIGHT` rows SHALL return to `PENDING` at start and the cloud SHALL end with each key once
 
 ### Requirement: Gap confirmations are relayed
-A confirmation accepted at the branch (route 4) SHALL be inserted in `relay_confirmation` in the same transaction and sent to the cloud route 4 in requests of at most 100 until each answers `RECORDED`, `NOT_A_GAP` or `ALREADY_RESOLVED`, with the retry rules above.
+A confirmation accepted at the branch (route 4) SHALL be inserted in `relay_confirmation` inside the transaction of the P12 receiver, through its `onConfirmed(tx, confirmation)` hook (finding F-10, decided 2026-12-23), so the confirmation and its relay row commit together or not at all (a failure of the insert answers 503 and rolls the confirmation back; once per `(terminal, sequence)`), and sent to the cloud route 4 in requests of at most 100 until each answers `RECORDED`, `NOT_A_GAP` or `ALREADY_RESOLVED`, with the retry rules above.
 
 #### Scenario: Confirmation reaches the cloud
 - **WHEN** a terminal confirms sequence 4 as `CANCELLED` and the cloud is reachable

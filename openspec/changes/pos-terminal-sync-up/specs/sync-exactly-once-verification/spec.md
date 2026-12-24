@@ -5,11 +5,15 @@ Proof that the real client keeps exactly one record per sale at each hop over a 
 ## ADDED Requirements
 
 ### Requirement: Receiver adapter over the E5 in-memory server
-A test-only `HttpPort['fetch']` SHALL route a request to a method of `SyncServerUnderTest.receiver` (optionally wrapped by `createChaosTransport`) by method and path through the 9 rows of `contracts/sync-v1/routes.json`, SHALL supply a `CallerContext` of `nodeType` `terminal` with the test identity, SHALL turn a `SyncReply` into an `HttpResponse` (status, headers, JSON text), and SHALL turn a chaos network failure into a rejected promise. It SHALL NOT be part of the package barrel or the browser build.
+A test-only `HttpPort['fetch']` SHALL route a request to a method of `SyncServerUnderTest.receiver` (optionally wrapped by `createChaosTransport`) by method and path through the 9 rows of `contracts/sync-v1/routes.json`, SHALL supply a `CallerContext` of `nodeType` `terminal` with the test identity, SHALL turn a `SyncReply` into an `HttpResponse` (status, headers, JSON text), and SHALL turn a chaos network failure into a rejected promise. When the answers of an upload are a permutation of the request keys (a reordered batch) it SHALL return them in the order of the client's request; any other answer is passed through unchanged. It SHALL NOT be part of the package barrel or the browser build. It SHALL import nothing from `conformance/` (the receiver is passed in by the test file), because the outside-src guard of E5 forbids it for every file of `src` that is not a `.test.ts`.
 
 #### Scenario: Route table
 - **WHEN** the adapter is called for each of the 4 routes the client uses and for the 5 recall routes
 - **THEN** the 4 SHALL reach the right receiver method and the 5 SHALL answer 404 `NOT_SUPPORTED` at a `CLOUD` receiver
+
+#### Scenario: Reordered batch answered in request order
+- **WHEN** the chaos plan reorders the items of a batch of 5 and the receiver answers in the reordered order
+- **THEN** the adapter SHALL return the 5 answers in the order of the client's request and the client SHALL accept the response
 
 #### Scenario: Faults surface as failures
 - **WHEN** the chaos plan drops a response

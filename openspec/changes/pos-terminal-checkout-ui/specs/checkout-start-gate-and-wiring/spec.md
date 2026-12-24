@@ -62,6 +62,10 @@
 - **WHEN** the client reports an applied page
 - **THEN** `CatalogueCache.refresh()` SHALL run once and a scan after it SHALL see the new price
 
+#### Scenario: The page can wait for the runtime
+- **WHEN** the real providers of the feature are configured and the function of `CHECKOUT_READY` is called from outside an injection context, as the page does in `ngOnInit`
+- **THEN** it SHALL call `ready()` of the runtime once and resolve, and it SHALL NOT throw NG0203
+
 #### Scenario: No credential
 - **WHEN** the device has no credential
 - **THEN** no client SHALL be built, no request SHALL be sent and the banner SHALL show `NO_OPERATOR`

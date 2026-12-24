@@ -114,7 +114,7 @@ Error cases (each throws the `code`):
 
 #### Scenario: Consumer parity
 - **WHEN** the parity test of a consumer imports its own re-export and the barrel export
-- **THEN** `Object.is` of the two SHALL be true and the 38 vectors SHALL pass through the re-export
+- **THEN** `Object.is` of the two SHALL be true and the 38 vectors SHALL pass through the re-export (on the base no consumer keeps a re-export: `format.test.ts` asserts `Object.is` of the barrel and module exports, `apps/terminal/src/app/features/till/till-format-parity.spec.ts` runs the vectors through the barrel, and `checkout/format-parity.spec.ts` imports the module path, which the terminal test runner loads as a second copy, so `Object.is` is not asserted across the two paths there)
 
 #### Scenario: Exported from the barrel
 - **WHEN** a test imports `formatDecimal` and `FormatDecimalError` from `@cc-suit/pos-core`

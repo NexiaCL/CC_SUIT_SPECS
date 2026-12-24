@@ -121,6 +121,17 @@ The first accepted item of a terminal SHALL insert the `sync_terminal` row with 
 - **WHEN** the hook throws for a batch of 4 new items
 - **THEN** the answer SHALL be 503, `sync_item` SHALL hold 0 rows for them and a retry with a working hook SHALL accept all 4
 
+### Requirement: Confirmation hook
+`createPgSyncReceiver` SHALL accept an optional `onConfirmed(tx, confirmation)` port, added on 2026-12-23 after finding F-10 of `pos-branch-server-sync-relay`. It SHALL be called inside the transaction of a gap confirmation (route 4) when the confirmation was newly recorded (`RECORDED`), after the gap is updated and before the commit, with the same transaction handle and `{terminalId, sequence, resolution}`. It SHALL NOT be called for `NOT_A_GAP` or `ALREADY_RESOLVED`. The default SHALL do nothing. A hook that throws SHALL roll back the whole request (503 `UNAVAILABLE`) and leave the gap open, so a resend records it again.
+
+#### Scenario: Hook sees only a new confirmation
+- **WHEN** a gap is confirmed `CANCELLED` with a recording hook, then the same confirmation is sent again, then a sequence that is no gap is confirmed
+- **THEN** the hook SHALL be called once, with the transaction handle that updated the gap, and not for the second and third requests
+
+#### Scenario: Confirmation hook failure rolls back
+- **WHEN** the hook throws while a gap is confirmed
+- **THEN** the answer SHALL be 503, the gap SHALL stay open and a retry with a working hook SHALL record it and call the hook once
+
 ### Requirement: Sale body validator
 `createBodyValidator()` SHALL be the default `bodyValidator` of `createPgSyncReceiver` and of the service composition. For an item of kind `SALE` it SHALL first require the body root member `kind` to be the string `SALE` or `RETURN` (`SALE_BODY_KINDS` of `@cc-suit/sync-core`, case sensitive) and otherwise reject with `BODY_KIND_INVALID` (S-1 amendment A-12). It SHALL then reject with `VALIDATION_FAILED` an item whose body root has a member `saleId`, `terminalId` or `sequence` that differs from the key part (`uuid`, `terminalId`, `sequence`) of the same item, and SHALL accept other absent members. For the other three kinds only the identity rule SHALL apply and `kind` SHALL NOT be read. It SHALL run after rows 2 to 4 and before rows 1 and 5, a rejected item SHALL store nothing and raise no alert, and it SHALL be replaceable by composition.
 

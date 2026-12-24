@@ -50,10 +50,10 @@ Each of `sync_terminal`, `sync_item`, `sync_gap`, `sync_alert`, `relay_item`, `r
 - **THEN** the insert SHALL fail
 
 ### Requirement: Shared ingest DDL is a verified copy
-`db/changelog/core/0001` to `0004` SHALL be byte copies of the four files of `services/sync/db/changelog/core/` with `pos_sync_app` replaced by `pos_branch_app`, produced by `scripts/copy-shared-ddl.mjs`, and a test SHALL compare them.
+`db/changelog/core/0001` to `0004` SHALL be byte copies of the four files of `services/sync/db/changelog/core/` with three textual replacements (`pos_sync_app` to `pos_branch_app`, `${appRole}` to `pos_branch_app`, `${migratorRole}` to `pos_migrator`, because the branch master of E3 defines no Liquibase property and is not edited here), produced by `scripts/copy-shared-ddl.mjs`, and a test SHALL compare them.
 
 #### Scenario: Parity
-- **WHEN** the parity test applies the replacement to the cloud files and compares with the branch files
+- **WHEN** the parity test applies the replacements to the cloud files and compares with the branch files
 - **THEN** all 4 SHALL be equal
 
 #### Scenario: Drift is caught

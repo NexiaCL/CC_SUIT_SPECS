@@ -9,7 +9,7 @@ Route 5 SHALL call `GET {OUTBOX_URL}/v1/outbox/documents` with the caller's bear
 
 #### Scenario: Projection
 - **WHEN** the fake outbox returns the canonical example document
-- **THEN** the answer item SHALL have exactly the 11 listed members and none of the 4 omitted ones
+- **THEN** the answer item SHALL have exactly the 13 listed members and none of the 4 omitted ones
 
 #### Scenario: Filters are forwarded
 - **WHEN** the request has `status=rejected` and the range 2030-01-01 to 2030-01-31 in `America/Santiago`

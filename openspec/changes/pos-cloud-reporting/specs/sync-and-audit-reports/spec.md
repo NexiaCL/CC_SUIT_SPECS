@@ -70,16 +70,16 @@ Route 6 SHALL return `pos_directory_audit` rows of the tenant in the date range 
 - **THEN** it SHALL see no row of the first tenant
 
 ### Requirement: Authentication of all report routes
-Every route SHALL require a K2 user token with `aud` `cc-suite`, no `node_type`, and the role `tenant_admin` or `pos_report_viewer`. A device token SHALL be 401, a user token without either role SHALL be 403 `FORBIDDEN`, and the tenant SHALL be the token's.
+Every route SHALL require a K2 user token with `aud` `cc-suite`, no `node_type`, and a role admitted by the allow-list `REPORT_ROLES` (default `*`: any role of the tenant; a comma list such as `tenant_admin,pos_report_viewer` restricts to those roles; a later change lets a tenant deselect roles in its console). A device token SHALL be 401, a user token whose roles are all outside a restricting list SHALL be 403 `FORBIDDEN`, and the tenant SHALL be the token's.
 
 #### Scenario: Device token
 - **WHEN** a terminal token calls route 2
 - **THEN** the answer SHALL be 401 and no connection to the database SHALL be opened
 
-#### Scenario: Viewer role
-- **WHEN** a token with only `pos_report_viewer` calls routes 1 to 6
+#### Scenario: Any role by default
+- **WHEN** `REPORT_ROLES` is `*` and a token with only `cashier_admin` calls routes 1 to 6
 - **THEN** all SHALL be allowed (route 5 depends on the outbox permission, see `fiscal-reports`)
 
-#### Scenario: Wrong role
-- **WHEN** a token with roles `["cashier_admin"]` calls route 1
+#### Scenario: Role outside a restricting list
+- **WHEN** `REPORT_ROLES` is `tenant_admin,pos_report_viewer` and a token with roles `["cashier_admin"]` calls route 1
 - **THEN** the answer SHALL be 403

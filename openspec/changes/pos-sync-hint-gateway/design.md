@@ -23,7 +23,7 @@ Non-goals: the node side (P17, P18), a K4 data push, a post-commit notice from t
 | Connection lifetime | At most the token's `exp` (K2 lifetime 600 s by default, 300 to 900): the gateway closes the connection at `exp`; the node reconnects with a fresh token, make-before-break (two connections per node may overlap) |
 | Roles allowed | `node_type` `terminal` or `branch_server`; any other token is refused |
 | Origin | A request with an `Origin` header must match `GATEWAY_ALLOWED_ORIGINS` (comma list, empty list refuses every browser origin); a request with no `Origin` (a server client) passes |
-| Limits | 2 open connections per `(tenant, node)`, 100 per store (configuration `MAX_CONNECTIONS_PER_NODE`, `MAX_CONNECTIONS_PER_STORE`); the third connection of a node closes its oldest |
+| Limits | 2 open connections per `(tenant, node)`, 100 per store (configuration `MAX_CONNECTIONS_PER_NODE`, `MAX_CONNECTIONS_PER_STORE`); the third connection of a node closes its oldest, and a connection above the store cap closes the oldest of the store (never a 503) |
 
 The management API's `DeleteConnection` carries no close code. Before closing for an expired token the gateway sends a `heartbeat-rejected` frame with `UNAUTHENTICATED`; a node treats any close as "reconnect with a fresh token".
 
@@ -104,3 +104,14 @@ Resolved by S-1 amendment A-20: the former F-9 (K2 fixtures). Tests read `vendor
 | A flood of connects | Registry growth | Caps per node and per store; API Gateway throttling; sweeper deletes expired rows |
 | Hint storm after a bulk price import | One hint per store per tick at most | The rise rule sends the latest `latestSeq` once per tick, never one per change |
 | Wrong store reached by a hint | Information disclosure | A hint holds tenant, store and a sequence only; the registry lookup is per tenant and store; test with two tenants |
+
+## Differences found by the build (closing session of 2026-12-23)
+
+Found while closing the change (sections 7 to 11); none touches a frozen contract (`vendor/k2`, `vendor/k9`, `contracts/**`).
+
+| # | Difference | Resolution |
+|---|---|---|
+| B-1 | The requirement "Registry rows and limits" and the scenario "Store cap" say a new connection above the store cap is refused with 503 and no row is added. The registry built in task 3.3 does the opposite: `register` inserts the row and evicts the oldest connection of the store, so the new node connects (200) and the oldest is closed; `ConnectResponse` has no 503. The real run with `MAX_CONNECTIONS_PER_STORE=3` confirmed it (node 4 got 101, node 1 was closed, 3 rows). The contract test `with the store cap lowered to 3 the fourth node closes the oldest connection of the store` encodes the built behaviour | DECIDED 2026-12-23 by the user: option A (the spec follows the built behaviour). The requirement and the scenario "Store cap" in `specs/gateway-connections/spec.md` now say the oldest connection of the store is closed and the new one accepted; no code change. Options as recorded by the builder: Option A (keep the built behaviour): reword the requirement and the scenario to "the oldest connection of the store is closed"; the node's make-before-break still works at a full store and a flood is bounded by the per-node cap of 2. Option B (follow the text): `register` refuses when the store holds `perStore` rows after the node's own eviction and `connect` answers 503; a node with one open connection cannot reopen while its store is full. Recommendation: A, taken |
+| B-2 | The first connection of a store receives the hint twice: the one sent after `$connect` and the first push of the poller (the store has no persisted hint yet, so the head counts as a rise). Seen in the real run (`hint:124` twice for the first node, once for the second) | none: a hint is idempotent (K9: a node that already has the sequence does nothing). Noted for the node clients |
+| B-3 | The mutation spot check (7.3) found a rule no test pinned: the store filter of `openConnections` (a hint reaching the connections of another store of the same tenant, the "Wrong store reached by a hint" risk); tests used one store per tenant | a test in the shared store contract (memory and PostgreSQL) |
+| B-4 | `services/gateway/README.md` was the skeleton stub and `services/gateway/CLAUDE.md` did not exist | both written (tasks 11.1 and 11.2) |

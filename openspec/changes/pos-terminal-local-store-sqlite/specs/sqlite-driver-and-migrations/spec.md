@@ -43,7 +43,7 @@
 
 #### Scenario: Fresh store
 - **WHEN** `migrate()` runs on an empty file with the 10 files of this change (replica 100 to 102, sale 200 to 202, log 400 and 401, queue 500 and 501)
-- **THEN** `applied` SHALL be 10 and `schema` SHALL be replica 102, sale 202, till 0, log 401, queue 501, identity 0, fiscal 0
+- **THEN** `applied` SHALL be 10 and `schema` SHALL be replica 102, sale 202, till 0, log 401, queue 501, identity 0, fiscal 0 (the numbers of the files of this change alone; the base registry also holds the till and identity files of other lanes and reports till 320, identity 651 over 16 files, which `tests/store/sqlite-store.test.ts` pins; `tests/runner/migration-runner.test.ts` proves the same property on synthetic files)
 
 #### Scenario: Second run
 - **WHEN** `migrate()` runs again
@@ -77,12 +77,12 @@ Every migration file SHALL be named `NNN-lower-kebab.sql` inside its area range,
 - **THEN** it SHALL exit 0
 
 ### Requirement: Bundled source for the browser
-`scripts/bundle-migrations.mjs` SHALL generate `src/migrations/bundle.generated.ts` from the folders, SHALL be deterministic, SHALL be wired as the `prebuild` npm script of the workspace (E3 `terminal:build` runs the `prebuild` of every workspace, amendment A-22), and the generated file SHALL be ignored by git. `createBundledMigrationSource(bundle)` SHALL give the same list as the file-system source.
+`createBundledMigrationSource(migrations)` SHALL take the migration modules (TypeScript files `NNN-name.ts` that export `{ id, sql }`, E4 D5 amendment), SHALL map each id to its area by the E4 ranges, SHALL refuse an id outside every range and SHALL give the same list as the file-system source for the same content. The compiler bundles the modules, so there is no generated bundle file, no `scripts/bundle-migrations.mjs` and no `prebuild` script in this workspace (amended at the ceremony, 2026-12-22; see task 2.4).
 
 #### Scenario: Same list
-- **WHEN** the bundle is generated and both sources are listed
+- **WHEN** both sources are given the same content
 - **THEN** the two lists SHALL be deep-equal (area, number, name, sql)
 
-#### Scenario: Deterministic
-- **WHEN** the script runs twice
-- **THEN** both outputs SHALL be byte-equal
+#### Scenario: Id outside every range
+- **WHEN** a module with an id that no area range contains is given to the bundled source
+- **THEN** it SHALL throw and list nothing

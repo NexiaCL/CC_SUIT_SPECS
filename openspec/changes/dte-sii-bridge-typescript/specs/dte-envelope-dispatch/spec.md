@@ -213,6 +213,37 @@ any query over it.
   message, SHALL additionally POST the result to that URL, and a callback failure SHALL NOT prevent
   the result notification from being published
 
+#### Scenario: Callback URL restrictions
+- **WHEN** a `callbackUrl` is supplied
+- **THEN** the bridge SHALL accept it only if it is an `https` URL with no userinfo, no query string,
+  no fragment and no non-default port, whose host is an exact (case-folded) match of an entry in the
+  `CALLBACK_HOST_ALLOWLIST` setting, and SHALL refuse literal IP hosts, `localhost` forms and
+  look-alike hosts with `VALIDATION_ERROR` before claiming the folio
+- **AND** WHEN the allowlist is empty or unset, every `callbackUrl` SHALL be refused
+- **AND** the delivery SHALL refuse redirects and SHALL enforce a deadline
+
+### Requirement: Envelope identity is verified before the claim
+`dispatchEnvelope` SHALL verify the submitted envelope before the irreversible folio claim: the
+outer signature and every enclosed document signature SHALL verify inside the envelope, the bytes
+SHALL contain exactly one document, and the emitter RUT, document type and folio read from the
+envelope SHALL equal the request fields `rutEmisor`, `tipoDTE` and `folio`.
+
+#### Scenario: Envelope does not match the request
+- **WHEN** the envelope carries a different emitter, type or folio than the request, or more than one
+  document, or fails signature verification
+- **THEN** the bridge SHALL return `VALIDATION_ERROR` and SHALL NOT claim the folio or enqueue
+
+#### Scenario: Receiver copy refused at dispatch
+- **WHEN** the envelope's `RutReceptor` is not the SII RUT
+- **THEN** the bridge SHALL return `VALIDATION_ERROR` before the claim
+
+#### Scenario: Upload answers that are not a judgement of the document
+- **WHEN** the upload answers `STATUS` 5 (not authenticated)
+- **THEN** the consumer SHALL invalidate the token, clear the attempt marker and retry
+- **AND WHEN** it answers `STATUS` 9 (system blocked) **THEN** the consumer SHALL clear the marker and
+  retry without recording a rejection; `STATUS` 1, 2, 3, 6, 7 and 8 remain rejections (the status
+  table is UNVERIFIED, U-6)
+
 ### Requirement: Envelope archival in S3
 Each dispatched envelope SHALL be stored in S3 under a deterministic key derived from the target
 `environment`, the emitter RUT normalised to digits plus check digit, the document type and the

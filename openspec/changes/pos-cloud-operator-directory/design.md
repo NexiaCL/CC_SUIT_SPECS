@@ -95,7 +95,7 @@ Resolved by S-1 amendment A-4: the former F-2 (role definitions and limits are `
 | OQ-P05-2 | PIN length and trivial PINs | 4 to 8 digits, all-same and straight runs refused. UNCONFIRMED against the customer's policy |
 | OQ-P05-3 | scrypt cost on cheap terminals | N 32768, r 8, p 1. P06 measures on the reference terminal and may ask for a lower N through a spec update (the string carries the parameters) |
 | OQ-P05-4 | Store scope of an operator | Empty set means every store of the tenant; otherwise the listed stores |
-| OQ-P05-5 | Permission and limit names | Permissions are free strings `^[a-z][a-z0-9_.]{1,63}$` (the catalogue is `pos-core`, P01, and a later check can tighten validation). Role ids `^[a-z][a-z0-9_]{1,31}$`. Limit names are the closed set `maxDiscountPercent`, `maxLineVoidAmount`, `maxCashMovement`, `maxReturnAmount`, `maxVarianceAmount` (the names P01 and P06 use; closes P06 finding 6), values `DecimalString` |
+| OQ-P05-5 | Permission and limit names | Permissions are free strings `^[a-z][a-z0-9_.-]{1,63}$` (the catalogue is `pos-core`, P01, and a later check can tighten validation). The hyphen is part of the class because the catalogue holds `return.retired-product`; the first pattern of this row left it out and the service refused that permission (found 2026-12-22 by the first real use of the tenant console screen). Role ids `^[a-z][a-z0-9_]{1,31}$`. Limit names are the closed set `maxDiscountPercent`, `maxLineVoidAmount`, `maxCashMovement`, `maxReturnAmount`, `maxVarianceAmount` (the names P01 and P06 use; closes P06 finding 6), values `DecimalString` |
 | OQ-P05-6 | Source of device revocations | Administrator route; K3 `terminal-retired` consumer is a follow-up |
 
 ## Risks

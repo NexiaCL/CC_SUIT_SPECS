@@ -1,0 +1,139 @@
+diff --git a/packages/store-sqlite/package.json b/packages/store-sqlite/package.json
+index 601d1d7..9914644 100644
+--- a/packages/store-sqlite/package.json
++++ b/packages/store-sqlite/package.json
+@@ -9,7 +9,7 @@
+     "check:store-migrations": "node scripts/check-store-migrations.mjs",
+     "test:crash": "jest --selectProjects crash --maxWorkers=2",
+     "test:unit": "npm run check:store-migrations && npm run test:crash && jest --selectProjects unit --maxWorkers=2",
+-    "test:conformance": "jest --selectProjects unit --testPathPattern tests/conformance/sqlite.conformance.test.ts --testNamePattern \"^sqlite (transactions|replica|sale|event-log|upload-queue|encryption-status|device-credential|till|tender) \" --maxWorkers=2",
++    "test:conformance": "jest --selectProjects unit --testPathPattern tests/conformance/sqlite.conformance.test.ts --testNamePattern \"^sqlite (transactions|replica|sale|event-log|upload-queue|encryption-status|device-credential|till|tender|fiscal-journal) \" --maxWorkers=2",
+     "test:stub-fails": "jest --config jest.stub-fails.config.cjs --maxWorkers=2",
+     "lint": "eslint src"
+   }
+diff --git a/packages/store-sqlite/src/adapter/wipe.ts b/packages/store-sqlite/src/adapter/wipe.ts
+index 9d0d79e..79f9a42 100644
+--- a/packages/store-sqlite/src/adapter/wipe.ts
++++ b/packages/store-sqlite/src/adapter/wipe.ts
+@@ -22,7 +22,7 @@ export async function wipeInTransaction(session: DatabaseSession, allowUnsynced:
+   }
+   await sql.run('PRAGMA defer_foreign_keys = ON');
+   // SQLite DDL is transactional: a failure below restores the triggers together with the rows.
+-  const triggers = await sql.all("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('event_log', 'till_movement', 'tender') ORDER BY name");
++  const triggers = await sql.all("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name IN ('event_log', 'till_movement', 'tender', 'fiscal_journal') ORDER BY name");
+   for (const trigger of triggers) await sql.run('DROP TRIGGER ' + quoteName(textOf(trigger, 'name')));
+   const tables = await sql.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+   for (const table of tables) {
+diff --git a/packages/store-sqlite/tests/conformance/conformance-pattern.test.ts b/packages/store-sqlite/tests/conformance/conformance-pattern.test.ts
+index 46fd1bc..b2da441 100644
+--- a/packages/store-sqlite/tests/conformance/conformance-pattern.test.ts
++++ b/packages/store-sqlite/tests/conformance/conformance-pattern.test.ts
+@@ -3,7 +3,7 @@ import { join } from 'node:path';
+ import { CONFORMANCE_TEST_IDS } from '@cc-suit/store-ports/conformance';
+ import { IMPLEMENTED_BLOCKS } from '../support/conformance-blocks';
+ 
+-const IMPLEMENTED = ['transactions', 'replica', 'sale', 'event-log', 'upload-queue', 'encryption-status', 'device-credential', 'till', 'tender'];
++const IMPLEMENTED = ['transactions', 'replica', 'sale', 'event-log', 'upload-queue', 'encryption-status', 'device-credential', 'till', 'tender', 'fiscal-journal'];
+ const SCRIPTS = (JSON.parse(readFileSync(join(__dirname, '..', '..', 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
+ 
+ function patternOfScript(): RegExp {
+diff --git a/packages/store-sqlite/tests/store/payments-200.sqlite.test.ts b/packages/store-sqlite/tests/store/payments-200.sqlite.test.ts
+index 91cd9bf..de13dcc 100644
+--- a/packages/store-sqlite/tests/store/payments-200.sqlite.test.ts
++++ b/packages/store-sqlite/tests/store/payments-200.sqlite.test.ts
+@@ -4,9 +4,7 @@ import { SCRIPT_SEED, runScript } from '../../../pos-core/src/payments/script.te
+ import { createTestSignerGateway } from '../../../pos-core/src/payments/testing/test-signer-gateway';
+ import { openTempStore, type OpenedStore } from '../support/open-store';
+ 
+-// The fiscal journal of the SQLite store is still a NOT_IMPLEMENTED stub (the aggregate belongs to P24), so the
+-// document half of the 200 sales cannot run here yet. The half this change owns runs: the tenders, the till movements
+-// and the sales on SQLite. `the document half` below fails the day the journal exists: then run the whole script.
++// The tender half runs with `documents: false`; the last test runs the whole script, documents and receipts included, on the SQLite fiscal journal (P24).
+ 
+ describe('200 sales with tender on the Node SQLite adapter (the tender half)', () => {
+   let opened: OpenedStore;
+@@ -48,9 +46,14 @@ describe('200 sales with tender on the Node SQLite adapter (the tender half)', (
+     expect((await opened.store.repositories.till.getOpenTill('10000000-0000-4000-8000-000000000001'))?.status).toBe('OPEN');
+   }, 120_000);
+ 
+-  it('the document half still waits for the SQLite fiscal journal: remove this test and run the whole script when it exists', async () => {
+-    await expect(runScript(generate(SCRIPT_SEED).data, { store: opened.store, gateway: createTestSignerGateway(), sales: 1 })).rejects.toMatchObject({
+-      name: 'NotImplementedError',
+-    });
+-  }, 120_000);
++  it('runs the whole script: one document per sale, every journal entry answered, none left unanswered', async () => {
++    const report = await runScript(generate(SCRIPT_SEED).data, { store: opened.store, gateway: createTestSignerGateway() });
++    console.info(`200 sales, whole script (SQLite): completed ${report.completed}, elapsed ${report.elapsedMs} ms`);
++    expect(report.completed).toBe(200);
++    expect(report.documentNumbers).toEqual(Array.from({ length: 200 }, (_value, index) => index + 1));
++    expect(report.answeredEntries).toBe(200);
++    expect(report.unanswered).toBe(0);
++    expect(report.cashMovements).toBe(report.cashTenders);
++    expect(report.expectedCash).toBe(report.floatPlusCash);
++  }, 600_000);
+ });
+diff --git a/packages/store-sqlite/tests/store/sqlite-store.test.ts b/packages/store-sqlite/tests/store/sqlite-store.test.ts
+index e574a3b..c597303 100644
+--- a/packages/store-sqlite/tests/store/sqlite-store.test.ts
++++ b/packages/store-sqlite/tests/store/sqlite-store.test.ts
+@@ -16,8 +16,8 @@ describe('createSqliteStore', () => {
+   });
+ 
+   it('runs the runner and reports the schema of every area', async () => {
+-    expect(await opened.store.schemaInfo()).toEqual({ replica: 102, sale: 202, till: 320, log: 401, queue: 501, identity: 651, fiscal: 0 });
+-    expect(await opened.driver.reader.get('SELECT COUNT(*) AS n FROM schema_migrations')).toEqual({ n: 16 });
++    expect(await opened.store.schemaInfo()).toEqual({ replica: 102, sale: 202, till: 320, log: 401, queue: 501, identity: 651, fiscal: 700 });
++    expect(await opened.driver.reader.get('SELECT COUNT(*) AS n FROM schema_migrations')).toEqual({ n: 17 });
+   });
+ 
+   it('serialises transactions first in first out', async () => {
+@@ -64,11 +64,10 @@ describe('createSqliteStore', () => {
+     await expect(opened.store.repositories.uploadQueue.counts()).rejects.toMatchObject({ code: 'STORE_CLOSED' });
+   });
+ 
+-  it('keeps the fiscal journal as a NOT_IMPLEMENTED stub, markInDoubt included, and returns the real operator repository', async () => {
++  it('returns the real operator repository and the real fiscal journal', async () => {
+     const { operator, fiscalJournal } = opened.store.repositories;
+     await expect(operator.getSnapshotMeta()).resolves.toBeNull();
+-    expect(typeof fiscalJournal.markInDoubt).toBe('function');
+-    await expect((fiscalJournal.markInDoubt as unknown as () => Promise<unknown>)()).rejects.toMatchObject({ code: 'NOT_IMPLEMENTED' });
++    await expect(fiscalJournal.get('NO-SUCH-KEY')).resolves.toBeNull();
+   });
+ 
+   it('leaves the E4 wiring file unchanged against the wave base', () => {
+diff --git a/packages/store-sqlite/tests/store/wipe.test.ts b/packages/store-sqlite/tests/store/wipe.test.ts
+index 38c066f..d25a9e0 100644
+--- a/packages/store-sqlite/tests/store/wipe.test.ts
++++ b/packages/store-sqlite/tests/store/wipe.test.ts
+@@ -51,7 +51,7 @@ describe('LocalStore.wipe over SQLite', () => {
+     const schema = await opened.store.schemaInfo();
+     await opened.store.wipe({ allowUnsynced: false });
+     const counts = await tableCounts();
+-    expect(counts['schema_migrations']).toBe(16);
++    expect(counts['schema_migrations']).toBe(17);
+     expect(Object.entries(counts).filter(([name, n]) => name !== 'schema_migrations' && n !== 0)).toEqual([]);
+     expect(await opened.store.schemaInfo()).toEqual(schema);
+     expect((await repos().sale.createDraft({ saleId: uuid(1), terminalId: 'T1', createdAt: AT, body: {} })).sequence).toBe(1);
+diff --git a/packages/store-sqlite/tests/support/conformance-blocks.ts b/packages/store-sqlite/tests/support/conformance-blocks.ts
+index 9473476..bdc9725 100644
+--- a/packages/store-sqlite/tests/support/conformance-blocks.ts
++++ b/packages/store-sqlite/tests/support/conformance-blocks.ts
+@@ -4,16 +4,14 @@ import { registerStoreConformance, type Registrar, type StoreFactory } from '@cc
+  * The blocks of the E4 conformance suite this change implements so far (the suite has no block filter, OQ-P02-3):
+  * a block outside the list is not registered at all, so no test is skipped. It is the six blocks of design D8 plus `device-credential` (lane L1, P04), `till` (lane L8, P09) and `tender` (lane L8, P10); the other three belong to P06 and P24.
+  */
+-export const IMPLEMENTED_BLOCKS: readonly string[] = ['transactions', 'replica', 'sale', 'event-log', 'upload-queue', 'encryption-status', 'device-credential', 'till', 'tender'];
++export const IMPLEMENTED_BLOCKS: readonly string[] = ['transactions', 'replica', 'sale', 'event-log', 'upload-queue', 'encryption-status', 'device-credential', 'till', 'tender', 'fiscal-journal'];
+ 
+ /**
+  * Cases of the six blocks whose set-up calls an aggregate that is still a `NOT_IMPLEMENTED` stub in this change
+  * (`till` since lane L8 no longer waits). They are not registered here; `awaiting-aggregates.test.ts` proves each
+  * still fails and fails the build when it starts to pass, so the id must then be removed from this list.
+  */
+-export const AWAITING_OTHER_AGGREGATES: readonly string[] = [
+-  'transactions.wipe-of-a-synced-store',
+-];
++export const AWAITING_OTHER_AGGREGATES: readonly string[] = [];
+ 
+ /** Registers the suite through Jest, keeping only the blocks of `blocks`. */
+ export function registerSelectedConformance(name: string, factory: StoreFactory, blocks: readonly string[] = IMPLEMENTED_BLOCKS): readonly string[] {

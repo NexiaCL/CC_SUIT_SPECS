@@ -87,14 +87,14 @@ The client SHALL append unchained event-log entries (`chained: false`) of exactl
 
 #### Scenario: Key string in the quarantine payload
 - **WHEN** a `SALE` entry is quarantined
-- **THEN** `key` SHALL be the 81-character key string of the entry and `reason` the quarantine string
+- **THEN** `key` SHALL be the key string of the entry (79 characters plus the digits of the sequence, so 81 for sequence 42) and `reason` the quarantine string
 
 ### Requirement: Cycle scheduling
 After a cycle the next wake SHALL be: immediately after `PROGRESS`; `IDLE_POLL_MS` (5,000 ms, jittered plus or minus 10 percent) after `IDLE`; the backoff delay after `BACKOFF` or `HOLD`; and `IDLE_POLL_MS` after a defect `BLOCKED` (only to observe identity and target changes, nothing is sent). `kick()` and `drainOnce()` SHALL clear a pending timer and run at once. No code in `src/client` SHALL call the global timer functions; only the `timers` port.
 
 #### Scenario: Idle cadence
 - **WHEN** the queue is empty and the fake clock runs 60 s
-- **THEN** between 10 and 14 cycles SHALL have run and no request SHALL have been sent
+- **THEN** between 10 and 14 cycles SHALL have run and no request SHALL have been sent after the mark check of the first cycle (the one request an empty queue makes, D8)
 
 #### Scenario: Progress runs again at once
 - **WHEN** 250 entries are due

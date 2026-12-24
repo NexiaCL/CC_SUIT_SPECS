@@ -39,7 +39,7 @@ A `$connect` with an `Origin` header SHALL be accepted only when the origin is i
 - **THEN** the answer SHALL be 403
 
 ### Requirement: Registry rows and limits
-Each accepted connection SHALL insert one `gateway_connection` row in `withTenant` of the token's tenant with `state` `OPEN` and `sealed_token`. A node (tenant and node id) SHALL have at most `MAX_CONNECTIONS_PER_NODE` (2) open connections: a third connection SHALL succeed and the oldest connection of that node SHALL be closed and its row deleted. A store SHALL have at most `MAX_CONNECTIONS_PER_STORE` (100) open connections: above that the new connection SHALL be refused with 503.
+Each accepted connection SHALL insert one `gateway_connection` row in `withTenant` of the token's tenant with `state` `OPEN` and `sealed_token`. A node (tenant and node id) SHALL have at most `MAX_CONNECTIONS_PER_NODE` (2) open connections: a third connection SHALL succeed and the oldest connection of that node SHALL be closed and its row deleted. A store SHALL have at most `MAX_CONNECTIONS_PER_STORE` (100) open connections: above that the new connection SHALL succeed and the oldest open connection of the store SHALL be closed and its row deleted, so a store never holds more than the cap and a reconnecting node is never refused by a full store.
 
 #### Scenario: Make before break
 - **WHEN** a node connects 3 times
@@ -47,7 +47,7 @@ Each accepted connection SHALL insert one `gateway_connection` row in `withTenan
 
 #### Scenario: Store cap
 - **WHEN** 100 connections of a store are open (cap lowered to 3 in the unit test) and another node of the store connects
-- **THEN** the answer SHALL be 503 and no row SHALL be added
+- **THEN** the answer SHALL be 101 (accepted), the oldest connection of the store SHALL be closed through the sender and its row deleted, and the store SHALL keep 100 open rows
 
 #### Scenario: Two tenants, same ids
 - **WHEN** tenant A and tenant B each connect a node with the same node id and store id values

@@ -80,34 +80,34 @@ Tables are SQLite tables: Liquibase and PostgreSQL tenant isolation do not apply
 
 ## 10. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 10.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
-- [ ] 10.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
-- [ ] 10.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+- [x] 10.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test) (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 10.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 10.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 
 ## 11. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 11.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows)
-- [ ] 11.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
-- [ ] 11.3 Run targeted tests: `npm run test:conformance --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
-- [ ] 11.4 Run targeted tests: `npm run test:crash --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
+- [x] 11.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows) (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 11.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 11.3 Run targeted tests: `npm run test:conformance --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 11.4 Run targeted tests: `npm run test:crash --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 - [ ] 11.5 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
-- [ ] 11.6 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
-- [ ] 11.7 Create `openspec/changes/pos-terminal-local-store-sqlite/reports/YYYY-MM-DD-step-11-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 10.2
+- [x] 11.6 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 11.7 Create `openspec/changes/pos-terminal-local-store-sqlite/reports/YYYY-MM-DD-step-11-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 10.2 (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 - [ ] 11.8 Mark this step complete only after the tests pass and the report exists
 
 ## 12. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 12.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The store is an in-process library. No `curl` is run
+- [x] 12.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The store is an in-process library. No `curl` is run (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 
 ## 13. E2E Testing with Playwright MCP (N/A with reason)
 
-- [ ] 13.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6
+- [x] 13.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6 (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 
 ## 14. Update Technical Documentation (MANDATORY)
 
-- [ ] 14.1 Write `packages/store-sqlite/docs/adapter.md` (inside the owned path): driver port, adapters, migration rules, how to add a migration in your own range, how to run the crash tests, the PoC-8 device checklist
-- [ ] 14.2 Tell the owners of the other five aggregates (P04, P06, P09, P10, P24) in the report that each replaces only its own `src/repositories/<aggregate>.sqlite.ts` stub in place and edits no wiring (A-10), and tell P24 that `markInDoubt` and the `IN_DOUBT` state are its SQLite work
-- [ ] 14.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+- [x] 14.1 Write `packages/store-sqlite/docs/adapter.md` (inside the owned path): driver port, adapters, migration rules, how to add a migration in your own range, how to run the crash tests, the PoC-8 device checklist (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 14.2 Tell the owners of the other five aggregates (P04, P06, P09, P10, P24) in the report that each replaces only its own `src/repositories/<aggregate>.sqlite.ts` stub in place and edits no wiring (A-10), and tell P24 that `markInDoubt` and the `IN_DOUBT` state are its SQLite work (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
+- [x] 14.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report (par-ver 2026-12-22: reports/2026-12-22-step-11-unit-test-and-state-verification.md)
 
 ## 15. Lane gate
 

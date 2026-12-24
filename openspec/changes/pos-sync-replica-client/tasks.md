@@ -61,34 +61,34 @@ No real network is used. The vendored K4 files are read in tests only.
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 7.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
-- [ ] 7.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
-- [ ] 7.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+- [x] 7.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test) (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 7.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 7.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 
 ## 8. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 8.1 Prepare: no database is used by this change; record that fact. The Docker slot script is not needed
-- [ ] 8.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/replica-client`; record passed, failed, skipped (0 skipped expected)
-- [ ] 8.3 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
+- [x] 8.1 Prepare: no database is used by this change; record that fact. The Docker slot script is not needed (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 8.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/replica-client`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 8.3 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 - [ ] 8.4 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
-- [ ] 8.5 Verify the post-test state equals the baseline (no change under `vendor/**`, no leftover process); restore if not
-- [ ] 8.6 Create `openspec/changes/pos-sync-replica-client/reports/YYYY-MM-DD-step-8-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 7.2
+- [x] 8.5 Verify the post-test state equals the baseline (no change under `vendor/**`, no leftover process); restore if not (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 8.6 Create `openspec/changes/pos-sync-replica-client/reports/YYYY-MM-DD-step-8-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 7.2 (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 - [ ] 8.7 Mark this step complete only after the tests pass and the report exists
 
 ## 9. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 9.1 Record N/A in the report: this change adds no HTTP endpoint or server. The transport is a client of the master's K4 routes, tested with an injected fetch and the vendored fixtures. Optional: if `../CC_SUIT_MAESTRA` is running locally (compose slot), run one `curl -i` against `GET /v1/stores/{storeId}/feed/head` with a development token and record the status; otherwise record that no master was available
+- [x] 9.1 Record N/A in the report: this change adds no HTTP endpoint or server. The transport is a client of the master's K4 routes, tested with an injected fetch and the vendored fixtures. Optional: if `../CC_SUIT_MAESTRA` is running locally (compose slot), run one `curl -i` against `GET /v1/stores/{storeId}/feed/head` with a development token and record the status; otherwise record that no master was available (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 
 ## 10. E2E Testing with Playwright MCP (written here, run in P23)
 
-- [ ] 10.1 List in the report the Playwright scenarios this change needs (one line per screen scenario, by name from `specs/*/spec.md`); write the spec files under `apps/terminal/e2e/` only if that folder is inside the lane's owned paths, otherwise leave them to P23. No lane runs Playwright before wave 6 (`parallel-plan.md` section 1)
-- [ ] 10.2 Record in the report that the specs are written but not run, and that traces must not hold credentials (the PIN and the credential are never typed into a recorded step; use the fake enrolment)
+- [x] 10.1 List in the report the Playwright scenarios this change needs (one line per screen scenario, by name from `specs/*/spec.md`); write the spec files under `apps/terminal/e2e/` only if that folder is inside the lane's owned paths, otherwise leave them to P23. No lane runs Playwright before wave 6 (`parallel-plan.md` section 1) (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 10.2 Record in the report that the specs are written but not run, and that traces must not hold credentials (the PIN and the credential are never typed into a recorded step; use the fake enrolment) (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 
 ## 11. Update Technical Documentation (MANDATORY)
 
-- [ ] 11.1 Write `packages/replica-client/docs/replica-client.md` (inside the owned path): outcomes, the applied sequence in the cursor state, policy settings, how P07 and P15 assemble the client
-- [ ] 11.2 Write `apps/terminal/src/app/features/replica-status/README.md`: token, slot, strings, store binding
-- [ ] 11.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+- [x] 11.1 Write `packages/replica-client/docs/replica-client.md` (inside the owned path): outcomes, the applied sequence in the cursor state, policy settings, how P07 and P15 assemble the client (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 11.2 Write `apps/terminal/src/app/features/replica-status/README.md`: token, slot, strings, store binding (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
+- [x] 11.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report (par-ver 2026-12-22: reports/2026-12-22-step-8-unit-test-and-state-verification.md)
 
 ## 12. Lane gate
 

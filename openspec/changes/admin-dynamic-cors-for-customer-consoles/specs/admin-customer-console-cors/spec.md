@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: The identity API allows the ADMIN console and the console of each active customer, and no other origin
-The API of ADMIN SHALL allow an origin when it is exactly one of: an entry of the static list of the stage (the ADMIN console), or `https://admin.<alias>.<base domain>` of a tenant whose status is `active`, where the host is the one the provisioning run names for the customer. The comparison SHALL be equality of the whole origin string. It SHALL NOT allow a prefix, a suffix, another scheme, a port, another case, a trailing slash, `null`, an empty value or `*`, and it SHALL NOT allow the console of a tenant that is `provisioning`, `suspended` or unknown.
+The API of ADMIN SHALL allow an origin when it is exactly one of: an entry of the static list of the stage (the ADMIN console), or `https://admin.<alias>.<base domain>` or `https://catalogue.<alias>.<base domain>` of a tenant whose status is `active`, where each host is the one the provisioning run names for the customer. The comparison SHALL be equality of the whole origin string. It SHALL NOT allow a prefix, a suffix, another scheme, a port, another case, a trailing slash, `null`, an empty value or `*`, and it SHALL NOT allow the console of a tenant that is `provisioning`, `suspended` or unknown.
 
 #### Scenario: The console of an active customer
 - **WHEN** a page at `https://admin.dealer.nexia.cl` calls the identity API and the tenant `dealer` is `active`
 - **THEN** the origin is allowed, with no change in ADMIN and no deploy
+
+#### Scenario: The catalogue console of an active customer
+- **WHEN** a page at `https://catalogue.dealer.nexia.cl` calls the identity API and the tenant `dealer` is `active`
+- **THEN** the origin is allowed, and `https://catalogue.dealer.nexia.cl.evil.example` and `http://catalogue.dealer.nexia.cl` are not
 
 #### Scenario: A customer that is not active
 - **WHEN** the tenant `dealer` is `provisioning` or `suspended`

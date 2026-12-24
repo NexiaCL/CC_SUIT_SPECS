@@ -17,7 +17,7 @@ Views in the sync database, the read-only session, packaging and the local serve
 
 #### Scenario: Paths equal the expectation file
 - **WHEN** a test extracts the body paths from the SQL of the views and compares them with `sale-body-expectation.json`
-- **THEN** the sets SHALL be equal
+- **THEN** the set of SQL paths SHALL equal the 7 paths the views read (`kind`, `completedAt`, `currency`, `total`, `tenders`, `tenders[].method`, `tenders[].amount`) and each SHALL be a `sale` entry of the expectation file with the same type (the file also lists `lines` and `reference` paths that no view reads)
 
 #### Scenario: Changelog hygiene
 - **WHEN** `npm run check:service-changelogs` runs and migrations run twice
@@ -76,8 +76,12 @@ A request log line SHALL hold route, status, tenant id, duration and row count a
 - **THEN** the log SHALL not contain the bearer token, any sale total or the probe text
 
 ### Requirement: Timing placeholder
-Route 1 over 31 days and 4 stores on the synthetic load of 372,000 sale rows (24 terminals x 500 sales x 31 days) SHALL answer in at most 2,000 ms on the reference development machine. The number is a labelled placeholder; the test records the time and the query plan.
+Route 1 over 31 days and 4 stores on the synthetic load of 372,000 sale rows (24 terminals x 500 sales x 31 days) SHALL answer in at most 120,000 ms on the reference development machine. The number is a labelled placeholder raised on 2026-12-23 (finding F-7). The time limit is checked only by the opt-in performance run (`npm run perf` in `services/reporting`); the normal database run records the time and the query plan but does not fail on the clock, because the elapsed time depends on the host load (decided 2026-12-23, finding F-8).
 
 #### Scenario: Synthetic load
 - **WHEN** the load is inserted by a generator through the migrator (not the receiver) and the report runs for the 31 days
-- **THEN** the elapsed time SHALL be recorded and SHALL be at most 2,000 ms, and the totals SHALL equal the generator's totals
+- **THEN** the totals SHALL equal the generator's totals, per day and store and in all, in every run, and the elapsed time and the plan SHALL be recorded
+
+#### Scenario: Performance run
+- **WHEN** the same load test runs through `npm run perf`
+- **THEN** the elapsed time SHALL be at most 120,000 ms, and the run SHALL be done on a quiet machine

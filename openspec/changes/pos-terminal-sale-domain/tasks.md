@@ -106,32 +106,32 @@ Money and quantities are decimal strings everywhere. Every example number is rec
 
 ## 9. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 9.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test)
-- [ ] 9.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing
-- [ ] 9.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore
+- [x] 9.1 Run the tests of every package this change touches and the terminal tests; fix any test that fails only because a signature or a name moved in this change (documents first: if the cause is a requirement, update the spec before the test) (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 9.2 Map every scenario of `specs/*/spec.md` to a test in the report (table: scenario, test file, test name); add the tests that are missing (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 9.3 Mutation spot check by hand on the rules this change adds (change one comparison, drop one guard, swap one constant); the suite must fail each time; restore (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 
 ## 10. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 10.1 Prepare: no database is used by this change; record that fact. The Docker slot script is not needed
-- [ ] 10.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/pos-core`; record passed, failed, skipped (0 skipped expected)
+- [x] 10.1 Prepare: no database is used by this change; record that fact. The Docker slot script is not needed (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 10.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/pos-core`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 - [ ] 10.3 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
-- [ ] 10.4 Verify the post-test state equals the baseline (no change under `vendor/**`, no leftover process); restore if not
-- [ ] 10.5 Create `openspec/changes/pos-terminal-sale-domain/reports/YYYY-MM-DD-step-10-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 9.2
+- [x] 10.4 Verify the post-test state equals the baseline (no change under `vendor/**`, no leftover process); restore if not (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 10.5 Create `openspec/changes/pos-terminal-sale-domain/reports/YYYY-MM-DD-step-10-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 9.2 (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 - [ ] 10.6 Mark this step complete only after the tests pass and the report exists
 
 ## 11. Manual Endpoint Testing with curl (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 11.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The domain functions are in-process. No `curl` is run
+- [x] 11.1 Record N/A in the report: this change adds no HTTP endpoint, handler or server. The domain functions are in-process. No `curl` is run (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 
 ## 12. E2E Testing with Playwright MCP (N/A with reason)
 
-- [ ] 12.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6
+- [x] 12.1 Record N/A in the report: this change has no screen. The screens that use it are written by other changes and run in P23. No lane runs Playwright before wave 6 (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 
 ## 13. Update Technical Documentation (MANDATORY)
 
-- [ ] 13.1 Write `packages/pos-core/conformance/sale/README.md` (inside the owned path; the package `README.md` belongs to lane 0A): public functions of the four areas, error codes, the placeholder policy table, how to run the 1,000-basket test and regenerate the fixtures, and `formatDecimal` with its vector file
-- [ ] 13.2 Add the list of `SaleDomainError` codes to the report
-- [ ] 13.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report
+- [x] 13.1 Write `packages/pos-core/conformance/sale/README.md` (inside the owned path; the package `README.md` belongs to lane 0A): public functions of the four areas, error codes, the placeholder policy table, how to run the 1,000-basket test and regenerate the fixtures, and `formatDecimal` with its vector file (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 13.2 Add the list of `SaleDomainError` codes to the report (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
+- [x] 13.3 Update `design.md` of this change if the build found a difference (a signature, a code, a number), documents first (AGENTS.md section 7), and name the change in the report (par-ver 2026-12-22: reports/2026-12-22-step-10-unit-test-and-state-verification.md)
 
 ## 14. Lane gate
 

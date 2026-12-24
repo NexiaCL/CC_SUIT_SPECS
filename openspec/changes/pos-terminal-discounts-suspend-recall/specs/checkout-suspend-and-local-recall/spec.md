@@ -90,4 +90,4 @@ Recalling an own published sale SHALL, when the branch server answers, claim it,
 
 #### Scenario: Re-suspend
 - **WHEN** the resumed sale is suspended again
-- **THEN** version 2 SHALL be published and `publishedVersion` SHALL become 2
+- **THEN** version 2 SHALL be published and `publishedVersion` SHALL become 2 (the reference server answers 200 but does not list the sale again until E5 D12 says a higher version re-lists it; the sale stays recallable locally and is never offered for retirement by absence: design, differences item 2)

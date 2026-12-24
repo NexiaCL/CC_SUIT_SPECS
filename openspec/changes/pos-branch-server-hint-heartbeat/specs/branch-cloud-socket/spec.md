@@ -23,8 +23,8 @@ The outbound WebSocket from the branch server to the gateway of P16. Design D2. 
 The cloud socket modules SHALL NOT create a server, and the process SHALL have exactly one listening handle, the LAN port. The cloud SHALL have no way to open a connection to the node.
 
 #### Scenario: Handles
-- **WHEN** the full service runs in a test with the socket connected and the test lists `process.getActiveResourcesInfo()` and the server handles
-- **THEN** exactly 1 `TCPServerWrap` SHALL be present
+- **WHEN** the socket connects to the in-process fake gateway and the test counts the `TCPServerWrap` entries of `process.getActiveResourcesInfo()` before and after the connection
+- **THEN** the count SHALL be equal (the fake gateway is itself a listener of the test process, so the absolute number cannot be 1 there; the service adds none)
 
 #### Scenario: Import rule
 - **WHEN** the lint test reads `src/extensions/cloud-socket`

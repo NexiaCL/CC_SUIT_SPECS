@@ -5,7 +5,7 @@ Retry classes, backoff with full jitter, authentication, defect and contract err
 ## ADDED Requirements
 
 ### Requirement: Full-jitter backoff from the E5 policy
-The delay after a failed request SHALL be `max(jitter, retryAfterMs)`, where `jitter` is `fullJitterDelayMs(attempt, random)` imported from `../contract` (E5, amendment A-25; an integer in `[0, retryCeilingMs(attempt)]`) and `random` returns `u32 / 2^32` from 4 big-endian bytes of `SecureRandomPort.bytes(4)`, and `attempt` is the count of consecutive failures (1 for the first). The count SHALL reset to 0 after any processed (200) answer of any route. `Retry-After` SHALL be read as whole seconds from the header or from `retryAfterSeconds` of the error body, and an invalid value SHALL be ignored.
+The delay after a failed request SHALL be `max(jitter, retryAfterMs)`, where `jitter` is `fullJitterDelayMs(attempt, random)` imported from `../contract` (E5, amendment A-25; an integer in `[0, retryCeilingMs(attempt)]`) and `random` returns `u32 / 2^32` from 4 big-endian bytes of `SecureRandomPort.bytes(4)`, and `attempt` is the count of consecutive failures (1 for the first). The count SHALL reset to 0 after a processed (200) upload answer and at the end of a cycle in which no request failed; a mark check (route 3) that works while the upload fails again SHALL NOT reset it, so that the backoff keeps growing. `Retry-After` SHALL be read as whole seconds from the header or from `retryAfterSeconds` of the error body, and an invalid value SHALL be ignored.
 
 #### Scenario: No copy of the helper
 - **WHEN** a static test reads `packages/sync-core/src/client/**`

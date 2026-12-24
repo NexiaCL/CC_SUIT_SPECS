@@ -39,4 +39,4 @@ The key bytes, their hex text and their base64 text SHALL not appear in any file
 
 #### Scenario: Schema info
 - **WHEN** a fresh store is opened
-- **THEN** `schemaInfo()` SHALL be replica 102, sale 202, till 0, log 401, queue 501, identity 0, fiscal 0
+- **THEN** `schemaInfo()` SHALL be replica 102, sale 202, till 0, log 401, queue 501, identity 0, fiscal 0 (the numbers of the files of this change; the base after the till lane L8 and the identity lanes L1 and L9 reports till 320 and identity 651 over 16 files, and `tests/store/sqlite-store.test.ts` pins those: the scenario is the property "each area reports the highest applied number")

@@ -61,7 +61,7 @@ SQLite tables: Liquibase does not apply; the migration runner and the `tender` c
 ## 7. Gate input
 
 - [x] 7.1 Run `npm run terminal:build` and `check:terminal-build`: no test-signer module, no `testing/` module, no cost module in the bundle, and the default gateway is the unavailable one (a bundle test asserts that a build with no gateway provider cannot complete a sale)
-- [ ] 7.2 Mutation spot checks by hand: print before the journal response, rebuild the draft on retry, complete on `MISMATCH`, drop the audit write of a reprint, record a card reference without the guard; the suite fails each time; restore
+- [x] 7.2 Mutation spot checks by hand: print before the journal response, rebuild the draft on retry, complete on `MISMATCH`, drop the audit write of a reprint, record a card reference without the guard; the suite fails each time; restore (par-ver 2026-12-22: reports/2026-12-22-step-9-leftovers.md)
 
 ## 8. Review and Update Existing Unit Tests (MANDATORY)
 
@@ -71,12 +71,12 @@ SQLite tables: Liquibase does not apply; the migration runner and the `tender` c
 
 ## 9. Run Unit Tests and Verify State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 9.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows)
-- [ ] 9.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/pos-core`; record passed, failed, skipped (0 skipped expected)
+- [x] 9.1 Prepare: record the list of files in the temporary store directory used by the tests (expected: empty) and the baseline of `schema_migrations` of a fresh store (expected: 0 rows) (par-ver 2026-12-22: reports/2026-12-22-step-9-leftovers.md)
+- [x] 9.2 Run targeted tests: `npm run test:unit --workspace @cc-suit/pos-core`; record passed, failed, skipped (0 skipped expected) (par-ver 2026-12-22: reports/2026-12-22-step-9-leftovers.md)
 - [x] 9.3 Run targeted tests: `npm run test:conformance --workspace @cc-suit/store-sqlite`; record passed, failed, skipped (0 skipped expected)
 - [x] 9.4 Run targeted tests: `npm run terminal:test`; record passed, failed, skipped (0 skipped expected)
 - [ ] 9.5 Run the broader suite `npm run verify:fast` (Jest `--maxWorkers=2`); run `npm run verify` through `scripts/with-docker-slot.sh` only if the lane has Docker allocated; record totals and runtime
-- [ ] 9.6 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not
+- [x] 9.6 Verify the post-test state equals the baseline (no leftover store file, no leftover child process, no change under `vendor/**`); restore if not (par-ver 2026-12-22: reports/2026-12-22-step-9-leftovers.md)
 - [x] 9.7 Create `openspec/changes/pos-terminal-tender-and-receipts/reports/YYYY-MM-DD-step-9-unit-test-and-state-verification.md` from the template of `docs/openspec-tasks-mandatory-steps.md` with the counts and the scenario map of 8.2
 - [ ] 9.8 Mark this step complete only after the tests pass and the report exists
 

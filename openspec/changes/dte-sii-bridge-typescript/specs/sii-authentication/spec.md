@@ -18,8 +18,9 @@ token.
 
 #### Scenario: Token response carries no token
 - **WHEN** the token endpoint responds without a token element
-- **THEN** the bridge SHALL fail with `SII_REJECTED` reporting the response body, and SHALL NOT
-  return an empty token
+- **THEN** the bridge SHALL fail with the retryable `SII_UNAVAILABLE` reporting an inert excerpt of
+  the response, SHALL NOT return an empty token, and the dispatch consumer SHALL NOT record a
+  `rejected` outcome, because no document was uploaded
 
 ### Requirement: Environment selected by the caller
 The target SII environment SHALL be selected by an explicit `environment` field in the payload with

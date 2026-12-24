@@ -76,7 +76,11 @@ Deactivation SHALL set `active` false, record the id in `pos_operator_revocation
 - **THEN** both answers SHALL be 200, `pos_operator_revocation` SHALL hold 1 row and `snapshot_version` SHALL have increased by 1 in total
 
 ### Requirement: Role definitions and settings
-`PUT /pos/v1/roles/{roleId}` SHALL create or replace a role with `permissions` (0 to 200 strings of the pattern of OQ-P05-5) and `limits` (0 to 5 members; names from the closed set `maxDiscountPercent`, `maxLineVoidAmount`, `maxCashMovement`, `maxReturnAmount`, `maxVarianceAmount`; values decimal strings matching `^-?\d+(\.\d+)?$`, E4 `DecimalString`), a `roleId` matching `^[a-z][a-z0-9_]{1,31}$`, increase the role `row_version` and `snapshot_version`, and answer 200. A tenant SHALL hold at most 50 roles (409 `ROLE_LIMIT_REACHED`). `PUT /pos/v1/settings` SHALL accept `snapshotTtlHours` as an integer from 1 to 720 (422 otherwise) and `GET` SHALL return it, default 72.
+`PUT /pos/v1/roles/{roleId}` SHALL create or replace a role with `permissions` (0 to 200 distinct strings of the pattern of OQ-P05-5, `^[a-z][a-z0-9_.-]{1,63}$`) and `limits` (0 to 5 members; names from the closed set `maxDiscountPercent`, `maxLineVoidAmount`, `maxCashMovement`, `maxReturnAmount`, `maxVarianceAmount`; values decimal strings matching `^-?\d+(\.\d+)?$`, E4 `DecimalString`), a `roleId` matching `^[a-z][a-z0-9_]{1,31}$`, increase the role `row_version` and `snapshot_version`, and answer 200. A tenant SHALL hold at most 50 roles (409 `ROLE_LIMIT_REACHED`). `PUT /pos/v1/settings` SHALL accept `snapshotTtlHours` as an integer from 1 to 720 (422 otherwise) and `GET` SHALL return it, default 72.
+
+#### Scenario: Every permission of the catalogue
+- **WHEN** a role is put with the 15 permissions of the `pos-core` catalogue, among them `return.retired-product`
+- **THEN** the answer SHALL be 200 and the role SHALL hold the 15 permissions; a permission with an uppercase letter, a space or a slash SHALL still be 422 `VALIDATION_FAILED`
 
 #### Scenario: Limit names and values
 - **WHEN** a role is put with the limit `discountPercentMax`, then with `maxDiscountPercent` as the JSON number 5, then with `maxDiscountPercent` as `"5"`

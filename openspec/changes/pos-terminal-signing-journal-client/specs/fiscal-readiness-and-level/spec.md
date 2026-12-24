@@ -59,11 +59,11 @@ With `readiness().ready` false the first tender SHALL be refused (P10), a sale a
 
 #### Scenario: Instance stopped
 - **WHEN** the test signer handler is stopped and a sale reaches the pay screen
-- **THEN** the pre-flight SHALL refuse with `NO_SIGNING_SERVICE` `NO_INSTANCE`, the store SHALL hold 0 tenders, and `F6` of the cart SHALL suspend the sale
+- **THEN** the pre-flight SHALL refuse with `NO_SIGNING_SERVICE` `NO_INSTANCE`, the store SHALL hold 0 tenders, and the sale, taken back to the cart, SHALL be suspendable (`F6` of the cart)
 
 #### Scenario: Instance stops after the tender
-- **WHEN** the handler stops after the cash tender
-- **THEN** `requestDocument` SHALL return `RETRYABLE` `NO_INSTANCE`, the sale SHALL stay `AWAITING_DOCUMENT`, and no `SALE` queue entry SHALL exist
+- **WHEN** the handler stops after the cash tender (the connection fails, so the outcome of the `sign` is unknown, design D2)
+- **THEN** `requestDocument` SHALL return `IN_DOUBT_UNRESOLVED` with reason `TRANSPORT_ERROR` after the bounded query by key also fails (`RETRYABLE` `NO_INSTANCE` is what it returns when the instance or its relay answers `NO_INSTANCE`), the sale SHALL stay `AWAITING_DOCUMENT`, no `SALE` queue entry SHALL exist, and once the instance is back the same request SHALL complete the sale with one number
 
 #### Scenario: No contingency level
 - **WHEN** no instance is reachable

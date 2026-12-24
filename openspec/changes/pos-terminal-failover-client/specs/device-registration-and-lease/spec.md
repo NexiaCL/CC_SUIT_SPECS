@@ -12,8 +12,8 @@
 - **THEN** the summary SHALL be stored with those fields and the state `active`, and the target SHALL no longer be flagged `NOT_REGISTERED`
 
 #### Scenario: Code normalisation
-- **WHEN** the user types `abcd-1234 efgh`
-- **THEN** the body code SHALL be `ABCD1234EFGH`; a code of 11 or 13 characters or with a symbol SHALL be refused before any request
+- **WHEN** the user types `abcd-2345 efgh`
+- **THEN** the body code SHALL be `ABCD-2345-EFGH` (12 characters in three hyphenated groups of four, the form of the vendored `RegisterDeviceRequest.code` pattern); a code of 11 or 13 characters or with a symbol SHALL be refused before any request; the alphabet (no `I`, `L`, `O`, `0`, `1`) is checked by the instance, whose `422` for a code outside it SHALL show the same one text as `REGISTRATION_CODE_INVALID`
 
 #### Scenario: Body is closed
 - **WHEN** the request is captured

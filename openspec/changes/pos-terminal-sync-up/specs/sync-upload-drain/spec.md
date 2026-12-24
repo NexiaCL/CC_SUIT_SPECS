@@ -25,7 +25,7 @@ The drain loop of the terminal upload client: claim, item building, request, per
 
 #### Scenario: No identity
 - **WHEN** `identity()` returns null at the start of a cycle
-- **THEN** the cycle SHALL resolve `IDLE`, no request and no store write SHALL happen, and the status reasons SHALL contain `AUTH`
+- **THEN** the cycle SHALL resolve `IDLE`, no request and no store write SHALL happen (the first status already reads the identity, so the state is `BLOCKED` from the start and no state-change event is written), and the status reasons SHALL contain `AUTH`
 
 #### Scenario: A new sale is picked up by the idle poll
 - **WHEN** the client is idle, a sale is enqueued, and the fake clock advances 5,500 ms

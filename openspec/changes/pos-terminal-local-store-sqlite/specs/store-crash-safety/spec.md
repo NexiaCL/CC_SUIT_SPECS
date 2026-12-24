@@ -35,7 +35,7 @@ A child SHALL open an empty file and run the migration runner. After 50 kills a 
 
 #### Scenario: Partial migration
 - **WHEN** a run is killed while migrating
-- **THEN** `schemaInfo()` SHALL equal the highest numbers of the files whose transactions committed, and a following `migrate()` SHALL apply the rest and report schema replica 102, sale 202, log 401, queue 501
+- **THEN** `schemaInfo()` SHALL equal the highest numbers of the files whose transactions committed, and a following `migrate()` SHALL apply the rest and report schema replica 102, sale 202, log 401, queue 501 (the numbers of this change alone; the registry of the base also holds till 301 to 320 and identity 601 to 651, so `tests/crash/migrate-kill.test.ts`, which lists only the files of this change, fails on the base and is to be updated by the lane that owns the till and identity files)
 
 ### Requirement: Crash tests are in the gate
 The crash tests SHALL run in a Jest project named `crash` with `--runInBand`, SHALL be part of `npm run verify`, SHALL need no Docker, and SHALL leave no child process and no temporary file.

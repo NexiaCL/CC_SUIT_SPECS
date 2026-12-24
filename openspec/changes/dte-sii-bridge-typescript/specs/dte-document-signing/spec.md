@@ -157,3 +157,12 @@ never mistaken for a folio claim.
 #### Scenario: Sign and dispatch
 - **WHEN** `signDocument` is invoked with `dispatch: true`
 - **THEN** the bridge SHALL return the signed document and SHALL enqueue the envelope exactly once
+
+### Requirement: Verification report states the schema mode
+The signing result SHALL include `verifications.schemaMode`, with the value `structural` while the
+official XSDs are not vendored and `xsd` once they are, so a caller can tell which validation ran.
+
+#### Scenario: XSDs not vendored
+- **WHEN** a document is signed and the XSDs are not vendored
+- **THEN** `verifications.schemaMode` SHALL be `structural` and XSD conformance SHALL be reported as
+  UNVERIFIED

@@ -26,7 +26,7 @@ The terminal never holds a key and never signs: it asks an instance, waits a bou
 - **Readiness and level**: health probe every 10 s and on demand, status call for the blocker, `readiness()` with reason, detail and `updateRequired`, a freshness bound of 30 s, level `N0` or blocked for one instance.
 - **Journal recovery**: at start and every 60 s, unanswered journal entries (`listUnanswered`, both states) are queried by key, answered ones are recorded, the sale is completed by the P10 flow; an entry still `REQUESTED` after the bounded wait is marked with `markInDoubt` (explicit `IN_DOUBT` state, S-1 amendment A-6); `SIGNING_JOURNAL` events for in doubt and resolved.
 - **Reconcile**: on demand, the journal window is sent to `reconcile` and the results update the in-doubt marks.
-- **SQLite**: `fiscal-journal.sqlite.ts` (stub replaced in place) and migration `fiscal/700-fiscal-journal.sql`, conformance block `fiscal-journal`.
+- **SQLite**: `fiscal-journal.sqlite.ts` (stub replaced in place) and migration `fiscal/700-fiscal-journal.ts`, conformance block `fiscal-journal`.
 - **No key on the terminal**: dependency test, key-marker scans of storage, logs, journal and a heap snapshot after 100 signings, bundle test, production guard.
 - **Terminal feature**: the provider of the gateway, the status slot (instance kind and level), the `supervisor/signing` page listing in-doubt entries with "check now".
 

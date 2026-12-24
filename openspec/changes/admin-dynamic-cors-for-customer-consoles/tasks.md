@@ -9,7 +9,7 @@ Requirements: `specs/admin-customer-console-cors/spec.md`; rationale: `design.md
 
 ## 1. The policy (red first)
 
-- [ ] 1.1 Failing tests in `src/http/cors.test.ts`: `allows` accepts an entry of the static list and `https://admin.<alias>.<base>` of each active alias, and refuses every look-alike of the spec (suffix, prefix, `http`, port, case, trailing slash, `null`, empty, `*`), a `provisioning` or `suspended` alias and an alias that `endpointNames` rejects (skipped, never allowed)
+- [ ] 1.1 Failing tests in `src/http/cors.test.ts`: `allows` accepts an entry of the static list and `https://admin.<alias>.<base>` and `https://catalogue.<alias>.<base>` of each active alias, and refuses every look-alike of the spec (suffix, prefix, `http`, port, case, trailing slash, `null`, empty, `*`), a `provisioning` or `suspended` alias and an alias that `endpointNames` rejects (skipped, never allowed)
 - [ ] 1.2 Failing tests: `preflightHeaders` and `responseHeaders` carry exactly the headers of the spec for an allowed origin and none for any other; both add `Vary: Origin`; for an allowed local origin the headers equal those of `actualResponseHeaders` of the `utils` layer
 - [ ] 1.3 Implement `corsPolicyOf` in `src/http/cors.ts` (design D2, D3); exact string equality, no regular expression built from input
 
@@ -37,7 +37,7 @@ Requirements: `specs/admin-customer-console-cors/spec.md`; rationale: `design.md
 ## 6. Deploy and verify (each write to AWS needs the authorization of the user)
 
 - [ ] 6.1 Merge to `qa`, push, and follow the pipeline of ADMIN to the end
-- [ ] 6.2 Verify with preflights: the ADMIN console and `https://admin.dealer.nexia.cl` get their origin back; `https://evil.example.com`, `http://admin.dealer.nexia.cl` and `https://admin.dealer.nexia.cl.evil.example` get no `access-control-*`; a real `POST /auth/invitations/accept` from the origin of `dealer` reaches the validation; the cold and warm time of a preflight is recorded
+- [ ] 6.2 Verify with preflights: the ADMIN console, `https://admin.dealer.nexia.cl` and `https://catalogue.dealer.nexia.cl` get their origin back; `https://evil.example.com`, `http://admin.dealer.nexia.cl` and `https://admin.dealer.nexia.cl.evil.example` get no `access-control-*`; a real `POST /auth/invitations/accept` from the origin of `dealer` reaches the validation; the cold and warm time of a preflight is recorded
 - [ ] 6.3 Remove the line of `dealer` from `corsAllowedOrigins` of `params.qa.yml`, change the test that pins the list to the ADMIN console only, deploy and repeat 6.2
 
 ## 7. Documentation and the parent change

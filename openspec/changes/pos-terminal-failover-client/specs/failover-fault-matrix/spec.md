@@ -1,6 +1,6 @@
 # Capability: failover-fault-matrix
 
-`packages/fiscal-client/tests/matrix`. The terminal half of risk R-2 over three test-signer instances and a registry shim. Design D8. The shim simulates the contract of E7 D6.7 and the registry rule of M10; the real registry is exercised by P23 and by the MFL matrix.
+`packages/fiscal-client/src/tests/matrix`. The terminal half of risk R-2 over three test-signer instances and a registry shim. Design D8. The shim simulates the contract of E7 D6.7 and the registry rule of M10; the real registry is exercised by P23 and by the MFL matrix.
 
 ## ADDED Requirements
 
@@ -45,7 +45,7 @@ The matrix SHALL run P10's `requestDocument` over the failover gateway for cases
 
 #### Scenario: S10 no instance
 - **WHEN** all instances are stopped
-- **THEN** 0 documents SHALL exist, `SIGN_BLOCKED` SHALL be written, the sale SHALL be suspended through P08 and later completed when an instance returns
+- **THEN** 0 documents SHALL exist, `SIGN_BLOCKED` SHALL be written, the sale SHALL stay unfinished: before its first tender P10's preflight refuses and the sale is suspended through P08, recalled and completed when an instance returns; after its tender it stays `AWAITING_DOCUMENT` (P08 cannot suspend it) and the retry completes it with one document
 
 #### Scenario: S11 not registered
 - **WHEN** the local answers `UNAUTHENTICATED`
@@ -56,11 +56,11 @@ The matrix SHALL run P10's `requestDocument` over the failover gateway for cases
 - **THEN** exactly 1 level change to `N1` SHALL occur and `N0` SHALL return only after 120 s of continuous readiness
 
 ### Requirement: Properties over random fault scripts
-A seeded run of 500 random scripts (20 sales each, faults drawn from S1 to S6 on random instances) SHALL satisfy: no instance assigns a number twice; no sale completes without an answered journal entry whose totals matched; every sale with two documents has `SIGN_RESENT_IN_DOUBT` and appears in the shim's pair list; every sale with one document and no S2 fault has no resend event.
+A seeded run of 500 random scripts (20 sales each, faults drawn from S1 to S6 on random instances) SHALL satisfy: no instance assigns a number twice; no sale completes without an answered journal entry whose totals matched; every sale with two documents has `SIGN_RESENT_IN_DOUBT` and appears in the shim's pair list; every sale with one document and no S2 fault has no resend event; and a sale whose first commit stayed visible to a consult (answer lost with the instance still reachable, or resolved through the registry) ends with exactly one document (a fifth property, added by the build of lane p25: the first four hold for a gateway that resends without consulting).
 
 #### Scenario: Properties hold
 - **WHEN** the 500 scripts run with the seed 20261204
-- **THEN** all 4 properties SHALL hold in every script and the run SHALL report the number of sales with a pair
+- **THEN** all 5 properties SHALL hold in every script and the run SHALL report the number of sales with a pair
 
 #### Scenario: The matrix can fail
 - **WHEN** a mutant gateway that resends without consulting first is substituted

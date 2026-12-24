@@ -86,7 +86,7 @@ A single loop (`RELAY_INTERVAL_MS` default 500 when work exists, 2,000 when idle
 | 413 | split the batch by half and retry |
 | 400, 403, 404 | `DEFECT`: rows back to `PENDING`, state `relay_defect` (visible to P17), retry at the backoff cap; nothing is quarantined for a whole-request failure |
 
-Gap confirmations accepted at the branch (route 4) are forwarded: `relay_confirmation` rows (up to 100 per request) sent to the cloud route 4 with the same retry rules until each answers `RECORDED`, `NOT_A_GAP` or `ALREADY_RESOLVED`. The relay never creates a key and never edits a body; a test compares the bytes sent with `body_text`, for a body of `kind` `SALE` and for one of `kind` `RETURN` (A-12: the relay carries `kind` transparently and does not branch on it). `DONE` rows of `relay_item` older than `RELAY_RETENTION_DAYS` (default 30) are purged; `sync_item` rows are immutable and kept, because they are the idempotency record of layer L4 (OQ-P15-5 notes that the growth of `sync_item` is bounded by a Phase 3 retention rule, not decided here).
+Gap confirmations accepted at the branch (route 4) are forwarded: `relay_confirmation` rows (written inside the confirmation transaction through the `onConfirmed(tx, confirmation)` hook of the P12 receiver, finding F-10 decided 2026-12-23; resend-safe by the unique `(terminal, sequence)`; up to 100 per request, one request per terminal) sent to the cloud route 4 with the same retry rules until each answers `RECORDED`, `NOT_A_GAP` or `ALREADY_RESOLVED`. The relay never creates a key and never edits a body; a test compares the bytes sent with `body_text`, for a body of `kind` `SALE` and for one of `kind` `RETURN` (A-12: the relay carries `kind` transparently and does not branch on it). `DONE` rows of `relay_item` older than `RELAY_RETENTION_DAYS` (default 30) are purged; `sync_item` rows are immutable and kept, because they are the idempotency record of layer L4 (OQ-P15-5 notes that the growth of `sync_item` is bounded by a Phase 3 retention rule, not decided here).
 Behaviour with the cloud unreachable: the LAN API keeps accepting at level 1, `relay_item` grows, queue depth and oldest age are exposed to P17 (`queue.depth`, `queue.oldestAgeSeconds` of K9), and nothing is dropped.
 
 ## D9. K4 relay (finding F-2, OQ-P15-1)
@@ -110,7 +110,7 @@ Migrations and the changelog check run through the root scripts `db:migrate` and
 
 ## D12. Shared DDL copy
 
-`db/changelog/core/000{1..4}-*.sql` are byte copies of P12's `services/sync/db/changelog/core/000{1..4}-*.sql` with `pos_sync_app` replaced by `pos_branch_app`. `tests/shared-ddl-parity.test.ts` reads `../sync/db/changelog/core/` and fails on any difference after that single replacement (finding F-4 of P12). The copy step is a documented script `services/branch-server/scripts/copy-shared-ddl.mjs`.
+`db/changelog/core/000{1..4}-*.sql` are byte copies of P12's `services/sync/db/changelog/core/000{1..4}-*.sql` with three textual replacements (`pos_sync_app` to `pos_branch_app`, the Liquibase placeholder `${appRole}` to `pos_branch_app`, `${migratorRole}` to `pos_migrator`; the P12 files now use the two placeholders and the branch master of E3, which this change does not edit, defines none). `tests/shared-ddl-parity.test.ts` reads `../sync/db/changelog/core/` and fails on any difference after that single replacement (finding F-4 of P12). The copy step is a documented script `services/branch-server/scripts/copy-shared-ddl.mjs`.
 
 ## D13. Findings: needed but not in a frozen input
 
@@ -124,6 +124,8 @@ Migrations and the changelog check run through the root scripts `db:migrate` and
 | F-6 | P12 must offer role `BRANCH`, ports for ack levels and recall, an `expGraceSeconds` option and a persistent key set store. | Added to P12 as the requirement "Receiver and verifier extension points". |
 | F-7 | Resolved by S-1 amendment A-20: the K2 fixtures are `vendor/k2/`, copied by the orchestrator at the end of wave 0 (gate W0). | Tests read `vendor/k2/`; if it still holds only `PENDING` the builder stops and reports, golden tests are never `todo`. |
 | F-8 | The provisioning interface that delivers the identity file (MFL M12) is later. | D6 fixes the file as the interface and the permissions rule. |
+| F-10 | P12 offered `onAccepted` for items but no hook inside the confirmation transaction of route 4. | DECIDED 2026-12-23 by the user: P12 gains `onConfirmed(tx, confirmation)` (change `pos-sync-ingest-service`, task 5.5a) and the relay row is written in the same transaction; no separate transaction, no resend trick. |
+| F-11 | The image build fetched `esbuild@0.28.1` with `npx --yes` at build time: no lockfile integrity check (found by the run 2 and 3 reports). | DECIDED 2026-12-23 by the user: pin `esbuild` as a dependency of `services/branch-server` (exact version, recorded with its integrity in `package-lock.json`) and make the Dockerfile run the locked copy, with no `npx --yes` and no network fetch of the bundler (task 1.6). |
 | F-9 | The LAN proof `htu` is "path and query"; E1 does not say whether it is the original or the decoded form. | The raw `request-target` as received (`req.originalUrl`), no normalisation. |
 
 ## Open questions (defaults used)

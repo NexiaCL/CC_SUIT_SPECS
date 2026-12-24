@@ -5,7 +5,7 @@ Route 1: daily sales by store and tender. Design D1 to D3. Tests insert sales th
 ## ADDED Requirements
 
 ### Requirement: Parameters and ranges
-The route SHALL require `from` and `to` (dates `YYYY-MM-DD`, inclusive, `from` not after `to`, at most 92 days apart), SHALL accept `storeId` (uuid), `currency` (`^[A-Z]{3}$`) and `timeZone` (an IANA name from `Intl.supportedValuesOf('timeZone')`, default `UTC`), and SHALL refuse anything else with 422 `VALIDATION_FAILED` or 422 `RANGE_TOO_LARGE` without echoing the value.
+The route SHALL require `from` and `to` (dates `YYYY-MM-DD`, inclusive, `from` not after `to`, at most 92 days apart), SHALL accept `storeId` (uuid), `currency` (`^[A-Z]{3}$`) and `timeZone` (an IANA name from `Intl.supportedValuesOf('timeZone')`, default `America/Santiago`), and SHALL refuse anything else with 422 `VALIDATION_FAILED` or 422 `RANGE_TOO_LARGE` without echoing the value.
 
 #### Scenario: Range of 92 and 93 days
 - **WHEN** the range is 2030-01-01 to 2030-04-02 (92 days inclusive) and then to 2030-04-03 (93 days)
@@ -36,7 +36,7 @@ For the same scope (tenant, dates, zone, store, currency) `totals[].salesTotal` 
 
 #### Scenario: Other tenant's sales are invisible
 - **WHEN** tenant B uploaded sales on the same dates and tenant A runs the report
-- **THEN** none of B's amounts SHALL appear, and the isolation harness SHALL report the three views isolated
+- **THEN** none of B's amounts SHALL appear, and a tenant B transaction SHALL read 0 rows of tenant A from each of the three views (views are not registered in the table harness: it seeds and write-probes tables only)
 
 ### Requirement: Business day follows `completedAt` in the zone
 A sale SHALL belong to the date of its `completedAt` in the requested zone. A half-open interval `[from 00:00, to + 1 day 00:00)` in that zone SHALL be used.

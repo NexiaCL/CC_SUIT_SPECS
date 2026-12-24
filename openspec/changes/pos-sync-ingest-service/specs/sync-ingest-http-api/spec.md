@@ -32,7 +32,7 @@ Every sync-v1 route handler SHALL check, in this order: authentication (401 `UNA
 - **THEN** the answer SHALL be 403 `STORE_MISMATCH` and `sync_item` SHALL hold 0 rows
 
 ### Requirement: Routes and response headers
-`services/sync/serverless.yml` SHALL declare six `httpApi` events for the `api` function: `POST /sync/v1/uploads`, `POST /sync/v1/uploads/status`, `GET /sync/v1/terminals/{terminalId}/high-water-mark`, `POST /sync/v1/terminals/{terminalId}/gap-confirmations`, `ANY /sync/v1/suspended-sales` and `ANY /sync/v1/suspended-sales/{proxy+}`. Every response SHALL carry `X-Sync-Max-Api-Version: 1` and `Cache-Control: no-store`; the upload response SHALL also carry `X-Sync-Max-Batch-Items: 100` and `X-Sync-Max-Batch-Bytes: 1048576`. The recall routes SHALL answer 404 `NOT_SUPPORTED`.
+`services/sync/serverless.yml` SHALL declare six `httpApi` events for the `api` function: `POST /sync/v1/uploads`, `POST /sync/v1/uploads/status`, `GET /sync/v1/terminals/{terminalId}/high-water-mark`, `POST /sync/v1/terminals/{terminalId}/gap-confirmations`, `ANY /sync/v1/suspended-sales` and `ANY /sync/v1/suspended-sales/{proxy+}`. Every response of the nine contract operations SHALL carry `X-Sync-Max-Api-Version: 1` and `Cache-Control: no-store`; the upload response SHALL also carry `X-Sync-Max-Batch-Items: 100` and `X-Sync-Max-Batch-Bytes: 1048576`. The recall routes SHALL answer 404 `NOT_SUPPORTED`. A method or path under the two `ANY` events that the contract does not define SHALL get the router's generic 404 `NOT_FOUND` (no `apiVersion` member, no `X-Sync-*` header).
 
 #### Scenario: Event list
 - **WHEN** a test parses `serverless.yml` after `serverless print` with the local params
@@ -47,7 +47,7 @@ Every sync-v1 route handler SHALL check, in this order: authentication (401 `UNA
 - **THEN** both SHALL answer 404 `NOT_SUPPORTED`
 
 ### Requirement: Same handlers for the cloud and the branch server
-The neutral handlers SHALL be exported from `@cc-suit/sync-store-pg/http` as `createSyncHandlers({receiver, role, now})` returning one `NeutralHandler` per operation, with no import of `aws-lambda`, `express` or `pg`. The Lambda wrapper SHALL be the only code that depends on `aws-lambda`.
+The neutral handlers SHALL be exported from `@cc-suit/sync-store-pg` (the code lives in its `src/http` folder) as `createSyncHandlers({receiver, role, now})` returning one `NeutralHandler` per operation, with no import of `aws-lambda`, `express` or `pg`. The Lambda wrapper SHALL be the only code that depends on `aws-lambda`.
 
 #### Scenario: Import boundary
 - **WHEN** the lint test reads the import graph of `packages/sync-store-pg/src/http`
@@ -58,7 +58,7 @@ The neutral handlers SHALL be exported from `@cc-suit/sync-store-pg/http` as `cr
 - **THEN** they SHALL answer through the same status and header rules, which is the check that P15 can reuse them
 
 ### Requirement: CORS and packaging
-CORS SHALL allow only the origins of the stage parameter (no wildcard outside the `local` stage), allow the headers `Authorization`, `Content-Type` and `X-Sync-Api-Version`, and expose `X-Sync-Max-Api-Version`, `X-Sync-Max-Batch-Items`, `X-Sync-Max-Batch-Bytes` and `Retry-After` through `exposedResponseHeaders`. The package SHALL contain only `dist/src/**` and production dependencies. `serverless package` SHALL succeed with no AWS credentials.
+CORS SHALL allow only the origins of the stage parameter (no wildcard outside the `local` stage), allow at least the headers `Authorization`, `Content-Type` and `X-Sync-Api-Version` (the file also allows `X-Correlation-Id`, `If-Match` and `If-None-Match` for the P05 routes), and expose at least `X-Sync-Max-Api-Version`, `X-Sync-Max-Batch-Items`, `X-Sync-Max-Batch-Bytes` and `Retry-After` through `exposedResponseHeaders` (the file also exposes `X-Correlation-Id` and `ETag`). The package SHALL contain only `dist/src/**` and production dependencies. `serverless package` SHALL succeed with no AWS credentials.
 
 #### Scenario: Wildcard refused
 - **WHEN** the stage parameter `corsOrigins` is `*` and the stage is `dev`

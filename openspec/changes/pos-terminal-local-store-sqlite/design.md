@@ -54,7 +54,7 @@ The browser entry `src/browser.ts` exports the Capacitor adapter, the runner, th
 
 ### D3. Migrations
 
-Files: `src/migrations/<area>/NNN-slug.sql` with the ranges of E4 (the checker `check-store-migrations.mjs` of E4 runs on them). `MigrationSource { list(): Promise<{ area: AreaName; number: number; name: string; sql: string }[]> }`. Two sources: `createFsMigrationSource(root)` (Node, tests, development) and `createBundledMigrationSource(bundle)` where `bundle` is the generated module `src/migrations/bundle.generated.ts` produced by `scripts/bundle-migrations.mjs` at build time and listed in `.gitignore` (so lanes that add migrations in their own folders never conflict on it; OQ-P02-2). The terminal build calls the script through the workspace `prebuild` of `store-sqlite`: E3 `terminal:build` runs `npm run prebuild --workspaces --if-present` before `ng build` (amendment A-22 c), so no orchestrator step is needed. The terminal wiring (P03 `replica-status.providers.ts`) imports the bundle.
+Files: `src/migrations/<area>/NNN-slug.sql` with the ranges of E4 (the checker `check-store-migrations.mjs` of E4 runs on them). `MigrationSource { list(): Promise<{ area: AreaName; number: number; name: string; sql: string }[]> }`. Two sources: `createFsMigrationSource(root)` (Node, tests, development) and `createBundledMigrationSource(migrations)` where `migrations` is the list of the migration modules (`NNN-name.ts` exporting `{ id, sql }`, E4 D5 amendment) that the compiler bundles into the terminal; there is no generated file, script or `prebuild` entry (build S1, amended at the ceremony 2026-12-22; OQ-P02-2). The terminal wiring (P03 `replica-status.providers.ts`) imports the list.
 `createMigrationRunner({ driver, source, sha256 }).migrate()`:
 1. Creates `schema_migrations(area TEXT, number INTEGER, name TEXT, sha256 TEXT, applied_at TEXT, PRIMARY KEY(area, number))` if absent (this table is the runner's, not an area's).
 2. Lists files, orders by (area registry order, number), skips applied ones, and for each pending file runs `BEGIN IMMEDIATE`, the file's statements, the `schema_migrations` insert, `COMMIT`. A failure rolls back that file and stops with `MIGRATION_FAILED` naming area and number (no SQL text).
@@ -142,7 +142,7 @@ For `findBarcodes`, `claimBatch`, `list(state)`, `listByStatus` and `getSequence
 Resolved by S-1 amendment (register in `factory/jobs/027-phase2-pos-and-signing/s1-review.md`):
 
 1. Resolved by S-1 amendment A-10: the wiring file `src/adapter/repositories.ts` is created by E4 with one import per aggregate stub (9 lines) and never edited again. P02 builds the adapter around it; the one-line edits of P04, P06, P09, P10 and P24 no longer exist.
-2. Resolved by S-1 amendment A-22 (c): `terminal:build` runs `npm run prebuild --workspaces --if-present`, so the migration bundle of D3 is produced by the build without an orchestrator step.
+2. Resolved by S-1 amendment A-22 (c): `terminal:build` runs `npm run prebuild --workspaces --if-present`, so a generated migration bundle would have needed no orchestrator step; the build did not need one because the migrations are TypeScript modules (D3, amended 2026-12-22).
 3. Resolved by S-1 amendment A-9: `LocalStore.wipe` and `UNSYNCED_DATA`; the SQLite implementation is D6.
 4. Resolved by S-1 amendment A-7: the list and claim order is E4 text and an E4 conformance scenario; D5 and D4 only implement it.
 5. Resolved by S-1 amendment A-3: `ReplicaCursorState.appliedSeq` is a column (D4, migration 101).
@@ -158,7 +158,7 @@ Still open:
 | Id | Question | Default taken | If the answer differs |
 |---|---|---|---|
 | OQ-P02-1 | Node SQLite binding | `node:sqlite`, `better-sqlite3` as fallback (D2) | One adapter file replaced |
-| OQ-P02-2 | How SQL reaches the browser bundle | Generated bundle module, not committed, produced by `prebuild` that `terminal:build` runs (D3, A-22) | A committed bundle with a drift test |
+| OQ-P02-2 | How SQL reaches the browser bundle | Migrations are TypeScript modules the compiler bundles; no generated file and no `prebuild` (D3, build S1; A-22 c stays available but is not used) | A committed bundle with a drift test |
 | OQ-P02-3 | Conformance block filter | Test name pattern (D8) | E4 adds an option |
 | OQ-P02-4 | Number of kill runs | 100, 50 and 50 (D7) | Constants |
 | OQ-P02-5 | `synchronous=FULL` cost on Android | Kept (a printed commit must be durable) | A measured relaxation to `NORMAL` needs the PoC-8 report and an R-9 review |

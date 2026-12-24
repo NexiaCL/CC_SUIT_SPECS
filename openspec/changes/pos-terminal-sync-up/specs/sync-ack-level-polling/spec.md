@@ -47,7 +47,7 @@ A status answer `REJECTED` with `rejectedBy` and `code` SHALL call `quarantine(e
 - **THEN** the quarantined entry SHALL remain
 
 ### Requirement: An entry unknown to the branch is reported, not re-sent
-An entry whose status is `UNKNOWN` in 10 consecutive polls SHALL write one `SYNC_LEVEL1_UNKNOWN {count, oldestEnqueuedAt}` event (again only when the set of such entries changes), SHALL add the status reason `AWAITING_CLOUD` once its age reaches 600 s, SHALL keep being polled, and SHALL NOT be uploaded again (E4 never lowers a level and `claimBatch` never returns level 1; open question OQ-P14-6).
+An entry whose status is `UNKNOWN` in 10 consecutive polls SHALL write one `SYNC_LEVEL1_UNKNOWN {count, oldestEnqueuedAt}` event (again only when the set of such entries changes), SHALL show the status reason `AWAITING_CLOUD` once its age reaches 600 s (the age rule of `sync-status-and-queue-port`, no separate flag), SHALL keep being polled, and SHALL NOT be uploaded again (E4 never lowers a level and `claimBatch` never returns level 1; open question OQ-P14-6).
 
 #### Scenario: Branch lost the entries
 - **WHEN** a branch answers `UNKNOWN` for 3 level-1 entries in 10 consecutive polls
@@ -58,7 +58,7 @@ An entry whose status is `UNKNOWN` in 10 consecutive polls SHALL write one `SYNC
 - **THEN** they SHALL be at level 2 and the reason `AWAITING_CLOUD` SHALL clear
 
 ### Requirement: Paging of the level-1 list tolerates equal timestamps
-The client SHALL page `list` with the cursor `afterEnqueuedAt = last.enqueuedAt minus 1 ms` and SHALL drop entries it has already seen (by `entryId`), because `afterEnqueuedAt` is exclusive. It SHALL read at most 5 pages (2,500 entries) per cycle and SHALL continue with a rotating cursor in the next cycle, wrapping after the last.
+The client SHALL page `list` with the E4 tie-break cursor `{afterEnqueuedAt: last.enqueuedAt, afterEntryId: last.entryId}` (E4 `UploadListOptions` carries `afterEntryId`, so entries that share a millisecond are neither skipped nor repeated). It SHALL read at most 5 pages (2,500 entries) per cycle and SHALL continue with a rotating cursor in the next cycle, wrapping after the last.
 
 #### Scenario: Entries share a millisecond
 - **WHEN** 7 level-1 entries have the same `enqueuedAt` and the page limit is 3
@@ -70,7 +70,7 @@ The client SHALL page `list` with the cursor `afterEnqueuedAt = last.enqueuedAt 
 
 #### Scenario: One page with equal timestamps longer than the limit
 - **WHEN** a page of 500 entries all share one millisecond and more follow
-- **THEN** the cursor SHALL move past that millisecond (accepting that the extra entries of that millisecond are polled in a later wrap) and the cycle SHALL not loop
+- **THEN** the cursor SHALL move past the last entry read, no entry of that millisecond SHALL be skipped or read twice, and the cycle SHALL not loop
 
 ### Requirement: Purge after the retention window
 After a cycle and at most once per 3,600,000 ms of monotonic time the client SHALL call `purgeAcknowledged({olderThan: now minus ACK_RETENTION_MS})` with `ACK_RETENTION_MS` defaulting to 30 days (UNCONFIRMED, OQ-P14-2; fallback 30 days). Only the queue repository deletes (level 2, not quarantined).

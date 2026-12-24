@@ -119,3 +119,13 @@ S3. The cache SHALL hold at most a bounded number of certificates and SHALL NOT 
 #### Scenario: Cache is memory only
 - **WHEN** the function's filesystem is inspected after an invocation
 - **THEN** no keystore, private key or password SHALL have been written to `/tmp` or any other path
+
+### Requirement: Buckets are pinned
+The bridge SHALL read certificates only from the bucket named by `CERTIFICATE_BUCKET` and SHALL read
+and write archived envelopes only in the archive bucket. A request or queue message naming any other
+bucket, or a key that is absolute or contains `..`, SHALL be refused with `VALIDATION_ERROR` before
+any S3, Secrets Manager or SII call. When `CERTIFICATE_BUCKET` is unset the bridge SHALL read nothing.
+
+#### Scenario: Foreign bucket
+- **WHEN** a payload or queue message names a bucket other than the pinned ones
+- **THEN** the bridge SHALL refuse it before any collaborator is called

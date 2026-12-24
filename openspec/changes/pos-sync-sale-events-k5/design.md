@@ -93,3 +93,14 @@ Sizes: a sale of 500 lines is about 500 x 230 bytes = 115 KB, below the 262,144-
 | Hook failure after item insert | Whole request fails, terminal retries | Atomic by design; retry is safe (deterministic ids) |
 | Large tenant floods the relay | Backlog | Batch 100, 20 tenants per pass, schedule every minute; backlog age is logged |
 | Event shows data it should not | Privacy | Closed schema, `referenceText` excluded, privacy scan over schemas, examples and mapper output |
+
+## Differences found by the build (closing session of 2026-12-23)
+
+Found while closing the change (sections 4.6, 5 to 10); none touches a frozen contract (`contracts/k5` schemas, `contracts/sync-v1`, `vendor/k2`). The artifacts were edited first.
+
+| # | Difference | Resolution |
+|---|---|---|
+| B-1 | D6 says each pass logs the age of the oldest pending row, but a pass whose publisher failed logged `null`: the age was taken from the batch result and the failure threw it away. The deployed function has no broker adapter (F-4), so this was the normal case of QA | the age is reported as soon as the rows are read; scenario and task 4.7 added |
+| B-2 | The mutation spot check (5.3) found a rule no test pinned: `ON CONFLICT (tenant_id, event_id) DO NOTHING` of the outbox insert (a replay upload sends `ALREADY_KNOWN` items, so the hook never sees the same item twice) | a test runs the writer twice over the same items |
+| B-3 | The leftover rows of four suites (see the step 6 report) | `emptySyncTables()` in `packages/sync-store-pg/conformance/pg-sync-factory.ts`, called in `afterAll` |
+| B-4 | `fetchPending` selected `outbox_id::text` and ordered by `ORDER BY outbox_id`; PostgreSQL resolves a bare name that is both an output column and an input column to the output column, so the rows were sorted as text (`10` before `9`, `100` before `99`). The relay therefore published out of `outbox_id` order, and took the wrong rows when more than `batchSize` were pending, whenever ids crossed a power of ten. It showed once in about 40 database runs (the identity is never reset by a truncate) and was not found by the chaos test, whose ids are read in one batch | test with the identity restarted at 9 (red), then `ORDER BY k5_outbox.outbox_id`. D6 and the scenario "Ordered publication" were already right |

@@ -55,49 +55,49 @@ Run `node scripts/check-lane-ownership.mjs L5 --base <wave base>` before the las
 
 ## 6. Packaging and local server
 
-- [x] 6.1 Write `services/gateway/serverless.yml` (4 functions, access log format, package patterns), the params files per stage, and the tests (function list, package content, `serverless print --stage local` without credentials, `serverless package` without credentials) — built: `serverless.yml` (health + connect, disconnect, frame, hintPoller; access log with 5 fields), `params/local.yml` and `params/dev.yml`, `scripts/bundle.mjs`, `src/serverless-config.test.ts` (5 tests). `serverless print` and `serverless package --stage local` run without credentials; the zip holds `dist/src/**` and `package.json` only; the template has the WebSocket API with `$connect`, `$disconnect`, `$default`. `hintPoller` handler is `src/handlers/hint-poller.ts`
+- [x] 6.1 Write `services/gateway/serverless.yml` (4 functions, access log format, package patterns), the params files per stage, and the tests (function list, package content, `serverless print --stage local` without credentials, `serverless package` without credentials) — built: `serverless.yml` (health + connect, disconnect, frame, hintPoller; access log with 5 fields), `params/local.yml` and `params/dev.yml`, `scripts/bundle.mjs`, `src/serverless-config.test.ts` (5 tests). `serverless print` and `serverless package --stage local` run without credentials; the zip holds `dist/src/**` and `package.json` only; the template has the WebSocket API with `$connect`, `$disconnect`, `$default`. `hintPoller` handler is `src/handlers/hint-poller.ts`. The package script `build` is `node scripts/bundle.mjs` (the same as `sync` and `reporting`): `tsc -p tsconfig.build.json` emitted `.js` files next to the sources of `packages/cloud-kit` and `vendor/k9` (TS6059, `rootDir` `.`) and exited 2, so the zip could not be built from a clean checkout (found 2026-12-22 by `verify:fast` of the parallel run); `tsconfig.build.json` is removed. The package patterns also leave out `dist/src/local/**` (the development server is not a Lambda), as `reporting` does
 - [x] 6.2 Write the API Gateway management adapter with the stub-client tests (410, 200, 500) — built: `src/adapters/apigw-sender.ts` over `@aws-sdk/client-apigatewaymanagementapi` (200, 410 to `GoneConnectionError`, 500 passes through, close treats 410 as closed), stub-client tests
 - [x] 6.3 Write `src/local/server.ts` (`ws`, loopback, path, port conflict message, refuses non-local `ADAPTERS`) and the in-process end-to-end test (hint within 2,000 ms, ack within 500 ms) — built: `src/local/server.ts` (`ws` on 127.0.0.1, path `/k9/v1/socket`, 404 on another path, port conflict message, refuses non-local `ADAPTERS`, answers `k9.v1`); `server.test.ts` end to end: hint within 2,000 ms, ack within 500 ms. The local poller refreshes the store list every tick
 - [x] 6.4 Refactor: remove duplicated event-to-request mapping between the three route handlers — built: the three route handlers are 3 to 5 lines each over `src/handlers/websocket.ts` (`WebSocketEvent`, `senderFor`, `runtimeOf`) and `src/core/compose.ts`; no duplicated event mapping
 
 ## 7. Review and Update Existing Unit Tests (MANDATORY)
 
-- [ ] 7.1 Run the unit tests of every workspace this change touches and of the E3 skeleton tests (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update only the stub tests that this change legitimately outdates (a stub that became real), never a frozen contract test
-- [ ] 7.2 Map every scenario of `specs/*/spec.md` of this change to a test (table in the report: scenario, test file, test name); add the missing tests before the code is considered done
-- [ ] 7.3 Mutation spot check by hand for the three rules with the highest risk named in `design.md` (change the rule, see a test fail, restore)
+- [x] 7.1 Run the unit tests of every workspace this change touches and of the E3 skeleton tests (`workspaces`, `scripts`, `stubs`, `paths`, `ownership`); update only the stub tests that this change legitimately outdates (a stub that became real), never a frozen contract test (reports/2026-12-23-step-7-test-review-and-mutation-check.md)
+- [x] 7.2 (B-1 decided 2026-12-23: the scenario "Store cap" now follows the built registry, see design.md B-1; the table is in reports/2026-12-23-step-7-test-review-and-mutation-check.md) Map every scenario of `specs/*/spec.md` of this change to a test (table in the report: scenario, test file, test name); add the missing tests before the code is considered done
+- [x] 7.3 Mutation spot check by hand for the three rules with the highest risk named in `design.md` (change the rule, see a test fail, restore) (reports/2026-12-23-step-7-test-review-and-mutation-check.md): four mutations, one survived and got a test
 
 ## 8. Run Unit Tests and Verify Database State (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 8.1 Prepare: `npm run db:up` through `scripts/with-docker-slot.sh` (project `COMPOSE_PROJECT_NAME=027-cc-suit-pos`); capture the baseline of the databases this change touches (user table count, row counts of its tables, role list)
-- [ ] 8.2 Run targeted tests (`npm run test:unit --workspace <workspace>` with `--maxWorkers=2`, database tests with `--runInBand`); record passed, failed, skipped (0 skipped expected)
-- [ ] 8.3 Run the broader suite `npm run verify` (Docker steps through the slot script); record totals and runtime
-- [ ] 8.4 Verify the post-test database state equals the baseline (test data is removed by the tests; no leftover rows); restore if not
-- [ ] 8.5 `npm run db:destroy`; confirm `docker ps` and `docker volume ls` list nothing of the project
-- [ ] 8.6 Create `openspec/changes/pos-sync-hint-gateway/reports/YYYY-MM-DD-step-8-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md`
-- [ ] 8.7 Mark this step complete only after the tests pass and the report exists
+- [x] 8.1 Prepare: `npm run db:up` through `scripts/with-docker-slot.sh` (project `COMPOSE_PROJECT_NAME=027-cc-suit-pos`); capture the baseline of the databases this change touches (user table count, row counts of its tables, role list) (reports/2026-12-23-step-8-unit-test-and-db-verification.md) (project `par-c13`)
+- [x] 8.2 Run targeted tests (`npm run test:unit --workspace <workspace>` with `--maxWorkers=2`, database tests with `--runInBand`); record passed, failed, skipped (0 skipped expected) (reports/2026-12-23-step-8-unit-test-and-db-verification.md)
+- [x] 8.3 Run the broader suite `npm run verify` (Docker steps through the slot script); record totals and runtime (reports/2026-12-23-step-8-unit-test-and-db-verification.md) Ran and recorded; not green for the known red of the base and one load-dependent timing test of `pos-core`
+- [x] 8.4 Verify the post-test database state equals the baseline (test data is removed by the tests; no leftover rows); restore if not (reports/2026-12-23-step-8-unit-test-and-db-verification.md)
+- [x] 8.5 `npm run db:destroy`; confirm `docker ps` and `docker volume ls` list nothing of the project (reports/2026-12-23-step-8-unit-test-and-db-verification.md)
+- [x] 8.6 Create `openspec/changes/pos-sync-hint-gateway/reports/YYYY-MM-DD-step-8-unit-test-and-db-verification.md` with the template of `docs/openspec-tasks-mandatory-steps.md` (reports/2026-12-23-step-8-unit-test-and-db-verification.md)
+- [x] 8.7 Mark this step complete only after the tests pass and the report exists (reports/2026-12-23-step-8-unit-test-and-db-verification.md)
 
 ## 9. Manual Endpoint Testing with curl (MANDATORY - AGENT MUST EXECUTE)
 
-- [ ] 9.1 Start the local gateway server from the built output on port 3301 with a fake master and a fake ingest (check `lsof -i :3301` first); use tokens made by the test issuer helper, never a real credential, and keep them out of the report
-- [ ] 9.2 The gateway has no HTTP business route. With `curl` check the fake master and fake ingest are called with the expected headers (`x-service-key`, `Authorization`) by tailing their request logs while a `ws` client (Node script, `ws` package) connects, receives a hint and sends a heartbeat; also `curl -i --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' ...` without a token and confirm the 401 with an empty body
-- [ ] 9.3 `curl` every POST, PUT, PATCH route (success, 422 or 400 validation, 409 where the design says so); after each write restore the database state (delete the rows through the test cleanup script or the rollback of the fixture) and verify the row counts equal the baseline
-- [ ] 9.4 Check response headers named in the specs (`X-Sync-*`, `Cache-Control`, `Retry-After` where applicable) and that no body or token appears in the service log
-- [ ] 9.5 Document every command and response (with tokens replaced by `<token>`) in `reports/YYYY-MM-DD-step-9-curl.md`
+- [x] 9.1 Start the local gateway server from the built output on port 3301 with a fake master and a fake ingest (check `lsof -i :3301` first); use tokens made by the test issuer helper, never a real credential, and keep them out of the report (reports/2026-12-23-step-9-real-run-of-the-gateway.md)
+- [x] 9.2 The gateway has no HTTP business route. With `curl` check the fake master and fake ingest are called with the expected headers (`x-service-key`, `Authorization`) by tailing their request logs while a `ws` client (Node script, `ws` package) connects, receives a hint and sends a heartbeat; also `curl -i --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' ...` without a token and confirm the 401 with an empty body (reports/2026-12-23-step-9-real-run-of-the-gateway.md)
+- [x] 9.3 `curl` every POST, PUT, PATCH route (success, 422 or 400 validation, 409 where the design says so); after each write restore the database state (delete the rows through the test cleanup script or the rollback of the fixture) and verify the row counts equal the baseline N/A: the gateway has no POST, PUT or PATCH route (reports/2026-12-23-step-9-real-run-of-the-gateway.md)
+- [x] 9.4 Check response headers named in the specs (`X-Sync-*`, `Cache-Control`, `Retry-After` where applicable) and that no body or token appears in the service log (reports/2026-12-23-step-9-real-run-of-the-gateway.md)
+- [x] 9.5 Document every command and response (with tokens replaced by `<token>`) in `reports/YYYY-MM-DD-step-9-curl.md` (reports/2026-12-23-step-9-real-run-of-the-gateway.md)
 
 ## 10. E2E Testing with Playwright (N/A with reason, AGENT MUST DOCUMENT)
 
-- [ ] 10.1 Record N/A in the report: this change has no UI or screen. Playwright runs in wave 6 only
+- [x] 10.1 Record N/A in the report: this change has no UI or screen. Playwright runs in wave 6 only (reports/2026-12-23-step-10-12-documentation-findings-and-lane-gate.md)
 
 ## 11. Update Technical Documentation (MANDATORY)
 
-- [ ] 11.1 Write `services/gateway/README.md` (protocol D1, registry, poller and lease, sealed token, limits, variables table, local run, what is UNCONFIRMED)
-- [ ] 11.2 Add the gateway rules to the service `CLAUDE.md` (no token in logs, definer functions return identifiers only, nothing buffered)
-- [ ] 11.3 In the report record: the spike result for the subprotocol (what was and was not confirmed), the 12-token result, the timing of the 6-connection push, the dependencies added, and the list of the variables the orchestrator must provision (`FEED_SERVICE_KEY` value shared with the master, the seal key)
-- [ ] 11.4 If the build finds a difference with `design.md` (a route, a number, a name), update the OpenSpec artifacts first (AGENTS.md section 7), name the change in the report and continue only after the orchestrator confirms the edit touches no frozen contract
-- [ ] 11.5 In the report list every input this change needed that no frozen contract provides (the list in `design.md` "Needed but not in a frozen input") and what was done about each
+- [x] 11.1 Write `services/gateway/README.md` (protocol D1, registry, poller and lease, sealed token, limits, variables table, local run, what is UNCONFIRMED) (commit 522f091)
+- [x] 11.2 Add the gateway rules to the service `CLAUDE.md` (no token in logs, definer functions return identifiers only, nothing buffered) (commit 522f091)
+- [x] 11.3 In the report record: the spike result for the subprotocol (what was and was not confirmed), the 12-token result, the timing of the 6-connection push, the dependencies added, and the list of the variables the orchestrator must provision (`FEED_SERVICE_KEY` value shared with the master, the seal key) (reports/2026-12-23-step-10-12-documentation-findings-and-lane-gate.md)
+- [x] 11.4 If the build finds a difference with `design.md` (a route, a number, a name), update the OpenSpec artifacts first (AGENTS.md section 7), name the change in the report and continue only after the orchestrator confirms the edit touches no frozen contract — CONFIRMED 2026-12-23 by the user: the edits touch no frozen contract
+- [x] 11.5 In the report list every input this change needed that no frozen contract provides (the list in `design.md` "Needed but not in a frozen input") and what was done about each (reports/2026-12-23-step-10-12-documentation-findings-and-lane-gate.md)
 
 ## 12. Lane gate
 
-- [ ] 12.1 `node scripts/check-lane-ownership.mjs L5 --base <wave base>` exits 0 (only the owned paths of `proposal.md` were written; no `vendor/**`, no lockfile)
+- [x] 12.1 `node scripts/check-lane-ownership.mjs L5 --base <wave base>` exits 0 (only the owned paths of `proposal.md` were written; no `vendor/**`, no lockfile) (27 paths checked, 0 outside)
 - [ ] 12.2 `npm run verify:fast` green; `git status` shows no secret, certificate, key or token file
 

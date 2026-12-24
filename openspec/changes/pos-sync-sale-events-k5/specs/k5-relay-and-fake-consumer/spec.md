@@ -41,6 +41,10 @@ Publication of outbox rows and the in-repository consumer that proves the contra
 - **WHEN** the oldest pending row is 90 seconds old
 - **THEN** the log line SHALL contain `oldestPendingSeconds` 90 and no payload text
 
+#### Scenario: Backlog age is logged when the publisher fails
+- **WHEN** the oldest pending row is 90 seconds old and the publisher fails for its tenant (the broker is down, or the function has no broker adapter)
+- **THEN** the log line SHALL still contain `oldestPendingSeconds` 90, because a failing publisher is the case in which the backlog grows
+
 ### Requirement: Fake consumer
 `services/sync/src/events/fake-consumer.ts` SHALL implement the `EventPublisher` port as an in-memory consumer that validates each envelope against the K5 schemas and the consumer expectations, stores the first delivery of each `eventId`, counts duplicates, and refuses an envelope that fails validation.
 

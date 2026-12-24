@@ -1,6 +1,6 @@
 # Capability: fiscal-journal-sqlite
 
-`packages/store-sqlite/src/repositories/fiscal-journal.sqlite.ts`, `src/migrations/fiscal/700-fiscal-journal.sql`. Design D7.
+`packages/store-sqlite/src/repositories/fiscal-journal.sqlite.ts`, `src/migrations/fiscal/700-fiscal-journal.ts` (the migrations of the SQLite store are TypeScript modules `NNN-lower-kebab.ts` that export `{ id, sql }`). Design D7.
 
 ## ADDED Requirements
 
