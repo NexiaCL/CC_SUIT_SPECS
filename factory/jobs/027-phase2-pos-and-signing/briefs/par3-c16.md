@@ -1,0 +1,21 @@
+# Lane par3-c16: decisions of 2026-12-23 (P12 hook, P15 relay and esbuild, P20 limit, zone and roles)
+
+Worktree `/Users/adrianlogane/Desarrollo/06-ComercialCastro/.factory-worktrees/par/c16/CC_SUIT_POS`, branch `par/c16`, base `7995f90` (= POS `qa`). `node_modules` is cloned. Rules: `briefs/par2-rules.md` (never push or merge, no AWS, do not touch the user's main POS checkout, Docker only for this lane with project `COMPOSE_PROJECT_NAME=par-c16`, `db:destroy` at the end, stop processes by PID, handoff of at most 20 lines). Node 22: `export PATH=/Users/adrianlogane/.nvm/versions/node/v22.22.3/bin:$PATH`.
+
+The user decided these on 2026-12-23. The OpenSpec artifacts are ALREADY updated (CLAUDE.md section 7); read them first and code only what they say. If you find a difference, update the artifacts first and name it in the report.
+
+Do the three parts in this order, one commit group per part (Conventional Commits, English, `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`):
+
+**1. P12, lane L5, `openspec/changes/pos-sync-ingest-service/tasks.md` 5.5a.** Add the optional `onConfirmed(tx, confirmation)` port to `createPgSyncReceiver` (`packages/sync-store-pg`): called inside the confirmation transaction only when the confirmation is newly `RECORDED`, never for `NOT_A_GAP` or `ALREADY_RESOLVED`; a throwing hook gives 503 and leaves the gap open. Failing DB tests first for the two scenarios of `specs/sync-store-pg/spec.md` ("Hook sees only a new confirmation", "Confirmation hook failure rolls back"). Keep the conformance suite green (89 of 89) and the type exports stable. Tick 5.5a with a build note.
+
+**2. P15, lane L10, `openspec/changes/pos-branch-server-sync-relay/tasks.md` 5.4b and 1.6.**
+- 5.4b: the `relay_confirmation` insert moves into the `onConfirmed` hook (same transaction). Test first that a throwing insert answers 503 and leaves the gap open, then remove the separate transaction; the resend-safety test (unique `(terminal, sequence)`) stays green. Branch-server DB project must stay at 172 tests or more.
+- 1.6: `esbuild` becomes an exact-version dependency of `services/branch-server` and the Dockerfile runs the locked copy, with no `npx --yes` and no download of the bundler. This is the one place where `package-lock.json` may change: run `npm install --package-lock-only --ignore-scripts` in this worktree, report the lock diff (it must only add `esbuild` and its platform packages), and keep `check:image` green. The bundle scripts of `services/sync`, `services/gateway` and `services/reporting` must keep working.
+
+**3. P20, lane L17, `openspec/changes/pos-cloud-reporting/`.**
+- 4.5: the timing test limit goes from 2,000 to 120,000 ms; run it (372,000 rows) and record the time and the plan; tick 4.5 only if every exactness check passes and the time is within the limit.
+- Time zone: the `timeZone` parameter defaults to `America/Santiago` (was `UTC`) in routes 1, 2, 5 and 6; update the tests that relied on `UTC`.
+- Roles: replace the fixed roles `tenant_admin` and `pos_report_viewer` by the allow-list `REPORT_ROLES` (default `*` = any role of the tenant; a comma list restricts). Scenarios "Any role by default" and "Role outside a restricting list" in `specs/sync-and-audit-reports/spec.md`. No screen is built (a later change adds the per-role checkboxes in the tenant console).
+- Update `services/reporting` README and the curl lines of the change that mention the zone or roles.
+
+**Gate.** Unit and DB tests of everything you touched, then `npm run verify:fast` (known red at the base, not yours: `workspaces`, `shared-files`, `store-sqlite` `migrate-kill`; the `search.test.ts` timing test of `pos-core` can flake under load), the root `test:db`, `check:image`. Ownership: run `node scripts/check-lane-ownership.mjs L5 --base <parent of your first P12 commit>`, then `L10` and `L17` likewise, each from the commit before that part. Reports in each change's `reports/` (commands, statuses, bodies, tokens as `<token>`). Before the handoff run `python3 factory/jobs/027-phase2-pos-and-signing/glossary/build.py` in the specs repo and say so in the handoff `handoffs/par3-c16.md`. Do not edit `glossary/in-progress.json` and do not publish.

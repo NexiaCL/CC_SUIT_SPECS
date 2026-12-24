@@ -75,3 +75,22 @@ with `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`.
 Report: what you implemented per task group, the test command and its real output (counts, failures),
 every criterion you left `UNVERIFIED` with its reason, and any open question. Do not claim a criterion
 passed unless you ran something that proves it.
+
+## Round 3 — dte-sii-bridge builder report
+
+Rework per rework-20261122T131753Z.md, HEAD 1304ef5, 15 commits on top of 4d726e4, tree clean.
+- `npx tsc --noEmit`: exit 0. `npx jest --coverage`: 43 suites, 902 passed, 10 todo, 0 failed. Coverage 96.3% lines, 86.9% branches.
+- Closed: domain F-2, F-3, F-6..F-10, F-12; security B-1, B-2, M-1..M-4, H-3, H-4, H-6, L-4; code H5, H6, M1, M2, M4, M5. 11 QA assertions realigned (AC-36 triaged: test was incomplete, code right).
+- UNVERIFIED: U-1..U-9, plus U-10 (CAF authenticity and validity dates, added in service CLAUDE.md section 11). U-5 also covers the Java-derived BOLETA element order.
+- Not closed: security H-1 (TED not checked at signEnvelope), H-5 (no legacy-password flag), low code items (tree-walker duplication, handleSignDocument split, response parsing tightening pending U-6/U-7).
+- Open questions: retired folio rule (F-4.5); U-10 numbering; CAF FA expiry; Node 18 sandbox vs Node 22 target.
+- Spec amendments needed in the platform repo (orchestrator): DTE ids use `N`; callback rules (no query/fragment, allowlist); `verifications.schemaMode`; pinned buckets; dispatchEnvelope envelope-identity check and one document per call; design.md D7 dedup id includes environment.
+
+## Round 5 — dte-sii-bridge builder report
+
+Rework per rework-20261123T032759Z.md. HEAD c7adef3 (commits 32432e9, c7adef3). tsc exit 0; jest 44 suites, 1018 passed, 10 todo, 0 failed.
+- B-1: token answer without TOKEN is retryable SII_UNAVAILABLE; consumer records `rejected` only for errors from the upload call (uploadStarted guard).
+- N-2: upload STATUS 5 -> token refused path (invalidate, clear marker, retry); STATUS 9 -> retryable, marker cleared. Table from memory, UNVERIFIED (U-6).
+- N-1: boleta IdDoc order TipoDTE, Folio, FchEmis, IndServicio, FchVenc (U-5/U-11).
+- N-5: dispatchEnvelope requires RutReceptor = SII RUT.
+- CLAUDE.md U-4 covers DTE seed/token protocol. Specs amended by orchestrator (token scenario, two new dispatch scenarios); coverage doc 47/118.

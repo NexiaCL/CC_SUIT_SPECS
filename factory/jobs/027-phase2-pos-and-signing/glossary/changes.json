@@ -1,0 +1,254 @@
+[
+  {
+    "id": "E0",
+    "what": "Cierre de la fase 1 (repos ADMIN, TENANT_ADMIN, MAESTRA en verde)",
+    "slug": "pos-phase1-closeout",
+    "lane": "0C",
+    "note": ""
+  },
+  {
+    "id": "E1",
+    "what": "Credencial de dispositivo K2: cómo un terminal prueba quién es",
+    "slug": "pos-device-credential-k2-extension",
+    "lane": "0C",
+    "note": "Desplegado en QA; quedan tareas de cierre"
+  },
+  {
+    "id": "E2",
+    "what": "Endurecimiento de seguridad de la fase 1 (hallazgos M-1 a M-6)",
+    "slug": "pos-phase1-security-hardening",
+    "lane": "0C",
+    "note": ""
+  },
+  {
+    "id": "E3",
+    "what": "Esqueleto del repo POS y del terminal",
+    "slug": "pos-terminal-scaffold",
+    "lane": "0A",
+    "note": ""
+  },
+  {
+    "id": "E4",
+    "what": "Contrato del almacén local: repositorios, fakes, puertos de dispositivos",
+    "slug": "pos-terminal-store-contract",
+    "lane": "0A",
+    "note": ""
+  },
+  {
+    "id": "E5",
+    "what": "Contrato de subida de ventas v1 (sync)",
+    "slug": "pos-sync-upload-contract",
+    "lane": "0A",
+    "note": ""
+  },
+  {
+    "id": "E6",
+    "what": "Esqueleto del repo MFL (firma)",
+    "slug": "pos-mfl-scaffold",
+    "lane": "0B",
+    "note": ""
+  },
+  {
+    "id": "E7",
+    "what": "Puerto fiscal v1 y firmador de prueba",
+    "slug": "pos-mfl-fiscal-port",
+    "lane": "0B",
+    "note": ""
+  },
+  {
+    "id": "E7b",
+    "what": "Contratos OpenAPI de la administración MFL",
+    "slug": "pos-mfl-admin-api-contracts",
+    "lane": "0B",
+    "note": ""
+  },
+  {
+    "id": "E8",
+    "what": "Detección de deriva entre repos hermanos (POS y MFL)",
+    "slug": "pos-shared-drift-siblings",
+    "lane": "orq.",
+    "note": ""
+  },
+  {
+    "id": "P01",
+    "what": "Dominio de la venta: estados, totales, permisos",
+    "slug": "pos-terminal-sale-domain",
+    "lane": "L1",
+    "note": ""
+  },
+  {
+    "id": "P02",
+    "what": "Almacén local SQLite del terminal",
+    "slug": "pos-terminal-local-store-sqlite",
+    "lane": "L2",
+    "note": ""
+  },
+  {
+    "id": "P03",
+    "what": "Cliente de réplica: catálogo y precios desde la nube",
+    "slug": "pos-sync-replica-client",
+    "lane": "L2",
+    "note": ""
+  },
+  {
+    "id": "P04",
+    "what": "Enrolamiento e identidad del terminal",
+    "slug": "pos-terminal-enrolment-and-identity",
+    "lane": "L1",
+    "note": "Quedan tareas de cierre y verificación"
+  },
+  {
+    "id": "P05",
+    "what": "Directorio de operadores y roles en la nube",
+    "slug": "pos-cloud-operator-directory",
+    "lane": "L5",
+    "note": "0.2, 10.1, 10.2"
+  },
+  {
+    "id": "P06",
+    "what": "Credenciales de operador sin conexión",
+    "slug": "pos-terminal-operators-offline-credentials",
+    "lane": "L9",
+    "note": "Quedan tareas de pantalla y cierre"
+  },
+  {
+    "id": "P07",
+    "what": "Pantalla de cobro: escanear, buscar, cantidades",
+    "slug": "pos-terminal-checkout-ui",
+    "lane": "L7",
+    "note": ""
+  },
+  {
+    "id": "P08",
+    "what": "Descuentos, suspender y retomar una venta",
+    "slug": "pos-terminal-discounts-suspend-recall",
+    "lane": "L7",
+    "note": "Pantallas: esperan tu rediseño del terminal"
+  },
+  {
+    "id": "P09",
+    "what": "Caja: apertura, cierre, ingresos y retiros",
+    "slug": "pos-terminal-till",
+    "lane": "L8",
+    "note": ""
+  },
+  {
+    "id": "P10",
+    "what": "Pago y recibos",
+    "slug": "pos-terminal-tender-and-receipts",
+    "lane": "L8",
+    "note": "0.2, 6.3, 7.2 y otras de verificación"
+  },
+  {
+    "id": "P11",
+    "what": "Devoluciones y notas de crédito",
+    "slug": "pos-terminal-returns-credit-notes",
+    "lane": "L8",
+    "note": "Pantallas: esperan tu rediseño del terminal"
+  },
+  {
+    "id": "P12",
+    "what": "Servicio de ingesta de sync: la nube recibe las ventas",
+    "slug": "pos-sync-ingest-service",
+    "lane": "L5",
+    "note": "11.4 (tu confirmación) y 12.2"
+  },
+  {
+    "id": "P13",
+    "what": "Evento de venta K5: outbox dentro de la transacción de ingesta",
+    "slug": "pos-sync-sale-events-k5",
+    "lane": "L5",
+    "note": "0.2, 9.3 (tu confirmación), 10.2"
+  },
+  {
+    "id": "P14",
+    "what": "Subida de ventas desde el terminal: cola, reintentos, cuarentena",
+    "slug": "pos-terminal-sync-up",
+    "lane": "L9",
+    "note": "Pantalla de estado de sync: espera tu rediseño"
+  },
+  {
+    "id": "P15",
+    "what": "Servidor de sucursal: API LAN y relay de sync",
+    "slug": "pos-branch-server-sync-relay",
+    "lane": "L10",
+    "note": "0.2, 11.4 (F-10), 12.2"
+  },
+  {
+    "id": "P16",
+    "what": "Gateway de avisos por WebSocket hacia los nodos",
+    "slug": "pos-sync-hint-gateway",
+    "lane": "L5",
+    "note": "0.2, 11.4, 12.2. B-1 resuelto hoy"
+  },
+  {
+    "id": "P17",
+    "what": "Servidor de sucursal: aviso y latido hacia los terminales",
+    "slug": "pos-branch-server-hint-heartbeat",
+    "lane": "L10",
+    "note": "0.2, 10.4, 11.2"
+  },
+  {
+    "id": "P18",
+    "what": "Terminal: reacción a avisos, latido, intervalo de consulta",
+    "slug": "pos-terminal-hint-heartbeat-client",
+    "lane": "L9",
+    "note": "Sección 4 (pantalla) y 9.3"
+  },
+  {
+    "id": "P19",
+    "what": "Vistas de reportes en el terminal",
+    "slug": "pos-terminal-reporting-views",
+    "lane": "L15",
+    "note": "Pantallas: esperan tu rediseño del terminal"
+  },
+  {
+    "id": "P20",
+    "what": "Reportes en la nube: ventas diarias, estado fiscal, sync",
+    "slug": "pos-cloud-reporting",
+    "lane": "L17",
+    "note": "4.5 prueba de carga en rojo; ver decisiones"
+  },
+  {
+    "id": "P21",
+    "what": "Pruebas e2e de flota con gateway, sucursal y terminal reales",
+    "slug": "pos-fleet-real-nodes-e2e",
+    "lane": "orq.",
+    "note": "Va en la oleada final de integración"
+  },
+  {
+    "id": "P22",
+    "what": "Shell de escritorio y periféricos reales",
+    "slug": "pos-terminal-shell-peripherals",
+    "lane": "L18",
+    "note": "Bloqueado hasta responder Q7 y PoC-4"
+  },
+  {
+    "id": "P23",
+    "what": "Aceptación de la fase 2 (13 criterios)",
+    "slug": "pos-phase2-acceptance",
+    "lane": "orq.",
+    "note": "Última: necesita todo lo anterior"
+  },
+  {
+    "id": "P24",
+    "what": "Terminal: cliente del diario de firma",
+    "slug": "pos-terminal-signing-journal-client",
+    "lane": "L15",
+    "note": "2.2, 2.4, 4.4 (pantallas)"
+  },
+  {
+    "id": "P25",
+    "what": "Terminal: cliente de failover de firma",
+    "slug": "pos-terminal-failover-client",
+    "lane": "L15",
+    "note": "Sección 5 (pantalla)"
+  },
+  {
+    "id": "N1",
+    "what": "Menú de navegación del terminal (enlaces entre venta, caja y el resto)",
+    "slug": "pos-terminal-navigation-menu",
+    "lane": "L7",
+    "note": "Ronda 6: POS funcional"
+  }
+]

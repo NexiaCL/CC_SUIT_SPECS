@@ -1,0 +1,199 @@
+<title>Glosario del plan POS</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a decoder strip first, then a searchable table of changes, then lanes and open decisions. */
+:root{
+  --bg:#f6f7f5; --surface:#ffffff; --fg:#1d2321; --muted:#5d6762; --line:#d9ddd9;
+  --accent:#1f5f4a; --accent-soft:#e1efe9;
+  --run:#1a4f9c; --run-bg:#e0ebfa; --ok:#1b6b3a; --ok-bg:#dff1e5; --warn:#8a5a00; --warn-bg:#faedcc; --idle:#55605a; --idle-bg:#e8ebe8;
+  --f-sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121715; --surface:#1a211e; --fg:#e6ebe8; --muted:#9aa5a0; --line:#2c3632;
+  --accent:#6fcba8; --accent-soft:#1f3a31;
+  --run:#8db8f2; --run-bg:#1b2d47; --ok:#7fd69a; --ok-bg:#1c3a27; --warn:#f0c46a; --warn-bg:#3c2f12; --idle:#a9b4ae; --idle-bg:#27302c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121715; --surface:#1a211e; --fg:#e6ebe8; --muted:#9aa5a0; --line:#2c3632;
+  --accent:#6fcba8; --accent-soft:#1f3a31;
+  --run:#8db8f2; --run-bg:#1b2d47; --ok:#7fd69a; --ok-bg:#1c3a27; --warn:#f0c46a; --warn-bg:#3c2f12; --idle:#a9b4ae; --idle-bg:#27302c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--f-sans);padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:1060px;margin:0 auto;display:grid;gap:34px}
+h1{font-size:26px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;margin:0 0 4px;text-wrap:balance}
+p{margin:0}
+.lead{color:var(--muted);max-width:68ch}
+.sub{color:var(--muted);font-size:14px;margin-bottom:12px;max-width:70ch}
+code,.mono{font-family:var(--f-mono);font-size:.92em}
+.dec{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-top:14px}
+.dec .ex{font-family:var(--f-mono);font-weight:600;font-size:15px;margin-bottom:8px;overflow-wrap:anywhere}
+.dec .ex span{color:var(--accent)}
+.dec ul{margin:0;padding-left:18px;display:grid;gap:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.term{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px 14px;min-width:0}
+.term b{font-family:var(--f-mono);color:var(--accent);display:block;margin-bottom:2px}
+.term span{color:var(--muted);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:center}
+input[type=search]{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);min-width:0;flex:1 1 220px;max-width:340px}
+.chip{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:14px}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.id{font-family:var(--f-mono);font-weight:600;white-space:nowrap}
+td.n{font-family:var(--f-mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+td .slug{display:block;font-family:var(--f-mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.p-run{background:var(--run-bg);color:var(--run)}
+.run-box{background:var(--run-bg);border:1px solid var(--run);border-radius:6px;padding:12px 16px}
+.run-box ul{margin:6px 0 0;padding-left:18px;display:grid;gap:3px}
+.stamp{color:var(--muted);font-size:13px;margin-top:6px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-ok{background:var(--ok-bg);color:var(--ok)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-idle{background:var(--idle-bg);color:var(--idle)}
+.bar{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--idle-bg);vertical-align:middle;margin-right:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.dtable td:first-child{white-space:nowrap}
+.note{color:var(--muted);font-size:13px}
+@media (max-width:520px){h1{font-size:22px}}
+</style>
+
+<main>
+<header>
+  <h1>Glosario del plan POS</h1>
+  <p class="lead">Qué significa cada código que aparece en los mensajes: <code>P12</code>, <code>L17</code>, <code>F-10</code>, <code>11.4</code>. Los números de tareas salen de cada <code>tasks.md</code> al 2026-12-23, después de subir <code>7995f90</code> a <code>qa</code>.</p>
+  <p class="stamp">Actualizado: <span id="stamp"></span>. Lo regenera <code>glossary/build.py</code> al terminar tareas.</p>
+</header>
+
+<section id="run" aria-labelledby="h-run" hidden>
+  <h2 id="h-run">En curso ahora</h2>
+  <div class="run-box"><ul id="run-list"></ul></div>
+</section>
+
+<section aria-labelledby="h-leer">
+  <h2 id="h-leer">Cómo leer un código</h2>
+  <p class="sub">Cada código apunta a una cosa distinta. Se leen de izquierda a derecha, de lo más grande a lo más chico.</p>
+  <div class="dec">
+    <div class="ex"><span>F-10</span> · <span>P15</span> → hallazgo 10 del cambio P15</div>
+    <ul>
+      <li><b>P15</b> es el cambio <code>pos-branch-server-sync-relay</code>: el servidor de la sucursal que reenvía la sincronización.</li>
+      <li><b>F-10</b> es un hallazgo (finding) anotado en el <code>design.md</code> de ese cambio. Aquí: la confirmación de un hueco se guarda en una transacción aparte, porque P12 no tiene un gancho para hacerlo en la misma.</li>
+    </ul>
+  </div>
+  <div class="dec">
+    <div class="ex"><span>P12</span> · <span>11.4</span> → tarea 11.4 del cambio P12</div>
+    <ul>
+      <li><b>P12</b> es <code>pos-sync-ingest-service</code>: el servicio en la nube que recibe las ventas de los terminales.</li>
+      <li><b>11.4</b> es la sección 11, ítem 4 de su <code>tasks.md</code>. Pide que tú confirmes que las ediciones de la spec no tocan un contrato congelado. Es una confirmación tuya, no trabajo de código.</li>
+    </ul>
+  </div>
+  <div class="dec">
+    <div class="ex"><span>L17</span> → carril 17 = el cambio P20</div>
+    <ul>
+      <li>Un <b>carril (L)</b> es el grupo de cambios que construye un solo agente, y solo puede editar sus carpetas. L17 es <code>services/reporting/**</code>, donde vive P20.</li>
+      <li>Por eso "P20 4.5 pide una columna en <code>sync_item</code>" es un problema: esa tabla es de P12 (carril L5), fuera de lo que L17 puede tocar.</li>
+    </ul>
+  </div>
+
+  <div class="grid" style="margin-top:14px">
+    <div class="term"><b>P01 … P25</b><span>Cambios de la fase 2 del POS (terminal, nube, servidor de sucursal). Tabla abajo.</span></div>
+    <div class="term"><b>E0 … E8</b><span>Cambios habilitadores: esqueletos, contratos y seguridad que otros cambios necesitan.</span></div>
+    <div class="term"><b>M01 … M13</b><span>Cambios del módulo de firma (MFL). No se tocan en esta etapa.</span></div>
+    <div class="term"><b>L1 … L18</b><span>Carriles: reparto del trabajo entre agentes. Tabla abajo.</span></div>
+    <div class="term"><b>3.3, 11.4, 0.2</b><span>Sección y número de tarea dentro del <code>tasks.md</code> del cambio. La 0.2 es "verificar que <code>verify:fast</code> esté verde".</span></div>
+    <div class="term"><b>B-1 … B-10</b><span>Diferencias que la construcción encontró con el <code>design.md</code>. Se anotan primero en la spec y luego se sigue (regla §7 del CLAUDE.md).</span></div>
+    <div class="term"><b>F-7, F-10</b><span>Hallazgos de un cambio en su <code>design.md</code>. F-7 es de P20 (carga lenta). F-10 es de P15.</span></div>
+    <div class="term"><b>OQ-…</b><span>Pregunta abierta (open question) de un cambio, con su número.</span></div>
+    <div class="term"><b>D1, D3, D7, D8</b><span>Decisiones numeradas dentro del <code>design.md</code> del cambio que se nombra.</span></div>
+    <div class="term"><b>Ceremonia</b><span>Pasada de verificación de un cambio ya construido: tests, mutaciones, corrida real del servicio, docs y revisión de carril.</span></div>
+    <div class="term"><b>c12, c13, c15</b><span>Nombres de los agentes de ceremonia. c12 cerró P12 (y siguió con P13 y P16 en la misma rama); c13 hizo P13 y P16; c15 cerró P15 y P17.</span></div>
+    <div class="term"><b>Corrida 1, 2, 3</b><span>Tandas de desarrollo en paralelo. 1: P14, P24, P20 y verificación. 2: P15, P17, P18, P25. 3: ceremonias.</span></div>
+    <div class="term"><b>verify:fast</b><span>Comando de verificación rápida del repo POS. Hoy solo fallan 2 tests conocidos: <code>workspaces</code> y <code>shared-files</code>.</span></div>
+    <div class="term"><b>K2, K4, K5, K9</b><span>Contratos congelados entre sistemas: K2 credencial de dispositivo, K4 réplica, K5 evento de venta, K9 avisos y latido.</span></div>
+    <div class="term"><b>dealer</b><span>El cliente de pruebas en QA. Se actualiza a mano desde la consola ADMIN.</span></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-cambios">
+  <h2 id="h-cambios">Los cambios y su estado</h2>
+  <p class="sub">Hechas y abiertas se cuentan del <code>tasks.md</code> cada vez que se regenera la página. "Abiertas" puede incluir tareas de verificación y de pantallas que esperan tu rediseño.</p>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Buscar: P15, relay, gateway…" aria-label="Buscar un cambio">
+    <button class="chip" data-f="all" aria-pressed="true">Todos</button>
+    <button class="chip" data-f="run" aria-pressed="false">En curso</button>
+    <button class="chip" data-f="ok" aria-pressed="false">Completos o casi</button>
+    <button class="chip" data-f="warn" aria-pressed="false">Parciales</button>
+    <button class="chip" data-f="idle" aria-pressed="false">Sin empezar</button>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Id</th><th>Qué es</th><th>Carril</th><th>Tareas</th><th>Estado</th><th>Qué falta, en concreto</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-carriles">
+  <h2 id="h-carriles">Carriles del POS</h2>
+  <p class="sub">Un carril = un agente con carpetas propias. Se comprueba con <code>check-lane-ownership</code>.</p>
+  <div class="wrap"><table style="min-width:620px">
+    <thead><tr><th>Carril</th><th>Cambios</th><th>Carpetas que puede editar</th></tr></thead>
+    <tbody>
+      <tr><td class="id">L5</td><td>P12, P05, P13, P16</td><td>nube de sync: <code>services/sync</code>, <code>packages/sync-store-pg</code>, <code>packages/cloud-kit</code>, <code>contracts/k5</code>, <code>services/gateway</code></td></tr>
+      <tr><td class="id">L9</td><td>P14, P18, P06</td><td>cliente de sync del terminal: <code>sync-core</code>, avisos, operadores, pantallas del terminal</td></tr>
+      <tr><td class="id">L10</td><td>P15, P17</td><td><code>services/branch-server</code></td></tr>
+      <tr><td class="id">L15</td><td>P24, P25, P19</td><td>cliente fiscal, diario de firma, vistas de reportes del terminal</td></tr>
+      <tr><td class="id">L17</td><td>P20</td><td><code>services/reporting</code></td></tr>
+      <tr><td class="id">L1, L2, L7, L8</td><td>P01+P04, P02+P03, P07+P08, P09+P10+P11</td><td>núcleo y pantallas del terminal</td></tr>
+      <tr><td class="id">L18</td><td>P22</td><td>shell de escritorio y periféricos; bloqueado hasta responder Q7 y PoC-4</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section aria-labelledby="h-decisiones">
+  <h2 id="h-decisiones">Lo que espera decisión tuya, traducido</h2>
+  <p class="sub">Cada ítem tal como lo escribí en el chat, con su nombre completo.</p>
+  <div class="wrap"><table class="dtable" style="min-width:680px">
+    <thead><tr><th>Código</th><th>De qué se trata</th><th>Qué decides</th></tr></thead>
+    <tbody>
+      <tr><td class="id">P20 · 4.5<br><span class="note">F-7, carril L17</span></td><td>Reportes en la nube: la prueba de carga (372.000 filas, 31 días, 4 tiendas) tarda unos 51 s y el límite es 2.000 ms. Los totales son correctos; solo es lenta.</td><td>Una columna <code>completed_at</code> guardada en <code>sync_item</code> (tabla de P12), reescribir las vistas, o subir el límite del D8. Antes de actualizar <code>dealer</code>.</td></tr>
+      <tr><td class="id">P12 · 11.4<br>P13 · 9.3<br>P16 · 11.4</td><td>Confirmar que las ediciones de spec que hizo la construcción no tocan un contrato congelado.</td><td>Un "sí": ninguna toca <code>contracts/sync-v1</code> ni <code>vendor/k2</code>.</td></tr>
+      <tr><td class="id">P15 · F-10</td><td>La fila de relay de una confirmación de hueco se guarda en su propia transacción, después de que P12 confirma.</td><td>Añadir un gancho <code>onConfirmed</code> al receptor de P12 (una sola transacción) o aceptar la transacción aparte. El reintento del terminal ya lo cubre.</td></tr>
+      <tr><td class="id">P16 · B-1</td><td>Tope de conexiones por tienda en el gateway.</td><td><b>Resuelto hoy:</b> la spec ahora dice que se cierra la conexión más antigua y se acepta la nueva.</td></tr>
+      <tr><td class="id">shared-files · D1</td><td>El test <code>shared-files</code> falla: <code>eslint.config.mjs</code> y <code>scripts/check-secrets.sh</code> del POS difieren de ADMIN, MAESTRA y TENANT_ADMIN.</td><td>Alinear los cuatro repos o aceptar la diferencia en el diseño.</td></tr>
+      <tr><td class="id">esbuild</td><td>La imagen del branch server baja <code>esbuild@0.28.1</code> con <code>npx --yes</code>, sin versión fijada ni integridad.</td><td>Fijarlo como dependencia o aceptarlo.</td></tr>
+      <tr><td class="id">Defaults de negocio</td><td>Zona horaria de los reportes, roles que ven reportes y umbrales.</td><td><code>UTC</code> o <code>America/Santiago</code>, y qué roles.</td></tr>
+      <tr><td class="id">Auditoría de prompts<br>H5, M4, H1</td><td>Propuestas de la auditoría de los CLAUDE.md y agentes. H5: choque entre "avanza un solo paso" y "sigue con las tareas". M4: mecanismo del §5. H1: quitar los agentes Prisma/React que no aplican.</td><td>Aprobar, rechazar o ajustar cada una.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+</main>
+
+<script>
+var C=/*DATA*/;
+var RUN=/*RUNNING*/;
+var STAMP="/*STAMP*/";
+var L={run:"En curso",ok:"Completo o casi",warn:"Parcial",idle:"Sin empezar"},cls={run:"p-run",ok:"p-ok",warn:"p-warn",idle:"p-idle"};
+var tb=document.getElementById("rows"),q=document.getElementById("q"),filt="all";
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+document.getElementById("stamp").textContent=STAMP;
+if(RUN.length){document.getElementById("run").hidden=false;
+  document.getElementById("run-list").innerHTML=RUN.map(function(r){return "<li><b class='mono'>"+esc(r.id)+"</b> "+esc(r.what)+" · "+esc(r.by)+(r.since?" · desde "+esc(r.since):"")+"</li>"}).join("")}
+function draw(){
+  var t=q.value.trim().toLowerCase(),h="";
+  C.forEach(function(r){
+    if(filt!=="all"&&r.state!==filt)return;
+    if(t&&(Object.keys(r).map(function(k){return r[k]}).join(" ").toLowerCase().indexOf(t)<0))return;
+    var tot=r.done+r.open,pc=Math.round(100*r.done/tot);
+    h+="<tr><td class='id'>"+r.id+"</td><td>"+esc(r.what)+"<span class='slug'>"+r.slug+"</span></td><td class='n'>"+esc(r.lane)+
+      "</td><td class='n'><span class='bar'><i style='width:"+pc+"%'></i></span>"+r.done+" / "+tot+"</td><td><span class='pill "+cls[r.state]+"'>"+L[r.state]+"</span></td><td>"+esc(r.note)+"</td></tr>";
+  });
+  tb.innerHTML=h||"<tr><td colspan='6'>Ningún cambio coincide con la búsqueda.</td></tr>";
+}
+q.addEventListener("input",draw);
+document.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){
+  filt=b.dataset.f;document.querySelectorAll(".chip").forEach(function(x){x.setAttribute("aria-pressed",x===b)});draw();});});
+draw();
+</script>
