@@ -33,6 +33,37 @@ step for the repo owner, not done by this consolidation.
 | webpack | Bundle each handler before deployment |
 | Liquibase | Database changeset management (`Database/script.sql`) |
 
+### Exception: `CC_SUIT_ADMIN` (PostgreSQL)
+
+The platform admin unit keeps the layout of this standard (`backend/` with the services, tests and deploy file;
+`layers/<name>/nodejs/node_modules/<name>`; a `ServiceModel` with `closeDb()`; Sequelize `define` models) on
+**PostgreSQL** instead of MySQL, because tenant isolation there is row-level security set per transaction. Its
+`database` layer exports `withTenant` and `withPlatform` and one `ServiceModel` per database role; models describe
+tables owned by Liquibase and are checked against the migrated schema by a test. Change:
+`openspec/changes/admin-backend-sequelize-layers`.
+
+### Exception: `CC_SUIT_MAESTRA` (PostgreSQL, on the instance of `CC_SUIT_ADMIN`)
+
+The product master unit follows the same exception and the same layout (`backend/`, `frontend/`, `docs/`; layers
+`database` and `utils`; one `ServiceModel` per database role; a model per table checked against the migrated schema by
+a test). It creates no database instance: its tables live in their own database on the PostgreSQL instance that
+`CC_SUIT_ADMIN` deploys, and its functions reach it with the host, port, subnet and security group parameters that
+ADMIN publishes in SSM under `/ccsuite/<env>/admin/`. Its own parameters live under `/ccsuite/<env>/maestra/`.
+Statements a model call cannot express are named, typed functions of the `database` layer (`queries/*.queries.ts`);
+`src` holds no SQL. Change: `openspec/changes/maestra-backend-sequelize-layers`.
+
+### Exception: `CC_SUIT_TENANT_ADMIN` (PostgreSQL, on the instance of `CC_SUIT_ADMIN`)
+
+The tenant administration unit follows the same exception and layout as `CC_SUIT_MAESTRA` (`backend/`, `frontend/`,
+`docs/`; layers `database` and `utils`; models checked against the migrated schema by a test). It has three database
+roles (application, outbox relay, PIN enrolment), so the `database` layer's `ServiceModel` is instantiated once per role
+and `withTenant`, `withRelay` and `withEnrol` open the transactions. It creates no database instance: its tables live in
+`cc_suit_tenant_admin` on the instance that `CC_SUIT_ADMIN` deploys, reached with the host, port, subnet and security
+group parameters ADMIN publishes under `/ccsuite/<env>/admin/`; its own parameters live under
+`/ccsuite/<env>/tenant-admin/`. Each Lambda invocation opens its `ServiceModel` instances and calls `closeDb()` in a
+`finally`. Statements a model call cannot express are named, typed functions of the layer (`queries/*.queries.ts`).
+Customer release automation lives in `backend/deploy/`. Change: `openspec/changes/tenantadmin-backend-sequelize-layers`.
+
 ## Source Repositories Consolidated
 
 | Source repo | API folders merged in |

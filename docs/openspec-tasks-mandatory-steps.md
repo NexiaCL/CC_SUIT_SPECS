@@ -246,8 +246,7 @@ Before finalizing any `tasks.md` file, verify:
 ## 5. When This Applies
 
 This rule applies when:
-- Creating `tasks.md` via `/opsx:ff` (fast-forward) or `openspec-ff-change` skill
-- Creating `tasks.md` via `/opsx:continue` (continue change) or `openspec-continue-change` skill
+- Creating `tasks.md` via `/opsx:propose` or the `openspec-propose` skill
 - Updating existing `tasks.md` files
 - Any task creation that involves backend changes
 - Implementing tasks from `tasks.md` via `/opsx:apply` or `openspec-apply-change` skill - the agent must execute manual tests

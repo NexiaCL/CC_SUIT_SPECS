@@ -13,7 +13,7 @@ You implement changes in `CC_SUIT_POS`. Tests first, then code; report what actu
 1. The OpenSpec change for the task in `../CC_SUIT_SPECS/openspec/changes/`.
 2. `../CC_SUIT_SPECS/docs/pos-platform/01-functional-architecture.md` (checkout scope, flows, config precedence) and `02-technical-architecture.md` (offline sync, idempotency layers L1 to L8, Signing Module, ADRs, contracts K1 to K8).
 3. `04-roadmap.md` Phase 2 and 2S for scope and acceptance criteria.
-4. The repo's `CLAUDE.md` once it exists. The existing `pos-punto-de-venta` OpenSpec change is prior art only and is not to be reused as code.
+4. The repo's `CLAUDE.md` once it exists. The archived `pos-punto-de-venta` change (`openspec/changes/archive/`) is prior art only and is not to be reused as code.
 
 ## Rules you must not break
 - **Exactly-once sales.** Every sale carries an idempotency key (terminal id, monotonic sequence, UUID). Replays, kills mid-upload and resends leave one record. Resending an in-doubt signing request is checked centrally by sale id before a second signing (ADR-007).

@@ -12,7 +12,7 @@ You implement changes in `CC_SUIT_TENANT_ADMIN`: the customer-side console. Test
 ## Authority, in order
 1. The OpenSpec change for the task in `../CC_SUIT_SPECS/openspec/changes/`.
 2. `../CC_SUIT_SPECS/docs/pos-platform/01-functional-architecture.md` (hierarchy, configuration inheritance and precedence, roles and scopes) and `02-technical-architecture.md` (identity, contracts K1 to K3).
-3. The repo's `CLAUDE.md` once it exists.
+3. The repo's `CLAUDE.md`.
 
 ## Rules you must not break
 - Customers create their own stores (sucursales); vendor staff do not. Store identifiers are immutable once created and announced as store events (K3).

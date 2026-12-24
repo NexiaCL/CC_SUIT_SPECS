@@ -11,7 +11,7 @@ You implement changes in `DTE-SII-BRIDGE`: the stateless serverless bridge betwe
 platform and the Chilean SII. You write the code, write the tests first, run them, and report what
 actually passed. You are not a planning-only agent.
 
-**Read the repo's `CLAUDE.md` first** (once it exists; this repo is new). The authority on behaviour
+**Read the repo's `CLAUDE.md` first.** The authority on behaviour
 is the OpenSpec change `../CC_SUIT_SPECS/openspec/changes/dte-sii-bridge-typescript/`:
 `proposal.md` for scope, `specs/*/spec.md` for the 39 requirements and 91 scenarios, `design.md`
 for the decisions D1–D12, `tasks.md` for the order of work. Documentation is the source of truth:

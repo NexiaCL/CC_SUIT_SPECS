@@ -208,16 +208,16 @@ Reading the diagram: the platform admin unit is the only place where a tenant is
 
 | Component | Unit | Runtime | State it holds | Notes |
 |---|---|---|---|---|
-| Admin console and API | Platform admin | Angular web app in `web/` (change `pos-admin-console-web`), Node.js serverless API | Operator actions | Used by vendor staff only. Separate sign-in and separate roles from tenant users. |
-| Tenant registry and entitlements | Platform admin | Serverless functions, PostgreSQL | Tenants, plan, limits, lifecycle state, country profile selection per legal entity binding | Source of truth for tenant identity. Publishes events. |
+| Admin console and API | Platform admin | Angular web app in `frontend/` (change `pos-admin-console-web`), Node.js serverless API in `backend/`, created per stage from `backend/cloudformation/template-<stage>.yml` (PostgreSQL on RDS, ACM certificate, API Gateway custom domain, Route 53 record, SSM parameters under `/ccsuite/<stage>/admin/` and the deployment pipeline; change `admin-backend-serverless-deploy`). In AWS the issuer signing key is held in KMS and the K1 events go to an SNS FIFO topic (change `admin-api-aws-adapters`) | Operator actions | Used by vendor staff only. Separate sign-in and separate roles from tenant users. |
+| Tenant registry and entitlements | Platform admin | Serverless functions in `backend/`, PostgreSQL through Sequelize models in the `database` Lambda layer (standard v2), tenant isolation by row-level security set per transaction | Tenants, plan, limits, lifecycle state, country profile selection per legal entity binding | Source of truth for tenant identity. Publishes events. |
 | Country profile catalogue | Platform admin | Same | Versioned, dated profile packages | Read-only for tenants. See section 7.11. |
 | Human identity and token issuer | Platform admin (ADR-005) | Managed identity service configured by the unit | Users, credentials, MFA, role assignments | One issuer for all human users of the three units. Device identity is separate. |
 | Support access grants | Platform admin | Serverless functions | Time-boxed approvals | Implements requirement I4 of Deliverable 2. |
 | Master API and admin UI | Product master | Angular web app in `web/` (change `pos-master-catalogue-web`), Node.js serverless API, PostgreSQL | Catalogue, price lists, costs | Owner of catalogue data. |
 | Price engine | Product master | Pure library plus functions | Price rules and history | Uses the shared domain library to compute a quote. |
 | Change feed and snapshots | Product master | Serverless functions, object store | Versioned snapshots and deltas | Pull-based, tenant-scoped. |
-| Store registry | Customer console unit (`CC_SUIT_TENANT_ADMIN`, D-R1) | Node.js API, PostgreSQL, Angular console in `web/` (change `pos-tenant-admin-console-web`) | Stores (immutable id, state, country) | Customer self-service. Enforces the store limit. Publishes K3. |
-| Terminal registry and PIN enrolment verification | Customer console unit (`CC_SUIT_TENANT_ADMIN`, round 5) | Node.js API, PostgreSQL, Angular console in `web/` (change `pos-tenant-admin-console-web`) | Terminals (immutable id, state, store), PIN as a keyed hash, enrolment attempts | Enforces the terminal limit. Publishes the terminal events (K3). Section 8.8. |
+| Store registry | Customer console unit (`CC_SUIT_TENANT_ADMIN`, D-R1) | Node.js API, PostgreSQL, Angular console in `frontend/` (change `pos-tenant-admin-console-web`) | Stores (immutable id, state, country) | Customer self-service. Enforces the store limit. Publishes K3. |
+| Terminal registry and PIN enrolment verification | Customer console unit (`CC_SUIT_TENANT_ADMIN`, round 5) | Node.js API, PostgreSQL, Angular console in `frontend/` (change `pos-tenant-admin-console-web`) | Terminals (immutable id, state, store), PIN as a keyed hash, enrolment attempts | Enforces the terminal limit. Publishes the terminal events (K3). Section 8.8. |
 | Fleet status read model and dashboard | Customer console unit | Node.js API, PostgreSQL, Angular dashboard in the tenant console (change `pos-tenant-admin-console-web`, gated on the fleet API) | Latest state per node, derived online or offline, history window, propagation samples | Fed by K9 heartbeats. Section 3.4 and 6.12. |
 | Device identity and enrolment handshake | POS | Serverless functions on the cloud side, the checkout app on the device | Device key pair on the device, device certificates, revocation list | Section 8. The PIN and its verification are not here (OQ-21 asks who issues the credential). |
 | Hint and heartbeat gateway | POS (inside the sync service, OQ-22) | Serverless or container service holding the sockets [U analyst] | Open sockets only, no business data | Receives heartbeats and forwards them to the fleet read model. Sends hints that carry only a sequence number. |
@@ -229,6 +229,8 @@ Reading the diagram: the platform admin unit is the only place where a tenant is
 | Branch server | POS (installed in the store), hosting a Signing Module container | Linux, Docker containers running Node.js with Express (not Lambda; round 7), local database | Store replica and sync relay state (POS). Local MFL instance state and outbox (Signing Module). | Optional per store. The sync relay (POS) and the local MFL instance (Signing Module) are separate containers that reuse the same handler and domain code as the cloud. |
 | Checkout app | POS (installed on the terminal) | Angular, Ionic components, desktop or Android shell | Local database and journal | No fiscal keys. |
 | Reporting, audit | POS and master | Serverless functions, PostgreSQL | Read models, append-only audit | Tenant-scoped. |
+
+Deployment of the sync service (QA, change `pos-sync-service-aws-deploy`): the cloud sync service, with the operator directory, runs as one stack per customer, `<alias>-<env>-pos-sync`, at `pos.<alias>.<base domain>`. It is the optional release unit `pos-sync` of the provisioning run of `CC_SUIT_ADMIN`: the package, the CloudFormation template and the changelog are published by the POS pipeline on the `qa` branch, and the run creates the schema `possync` and its two roles in the customer database, writes the connection under `/ccsuite/<env>/tenants/<alias>/possync/db/`, deploys the stack and checks `GET /health`. The functions read their configuration from SSM once per cold start (`ADAPTERS=aws`) and reach the database over TLS. CORS allows the customer console and the terminal origins listed in `/ccsuite/<env>/platform/possync/terminal-origins`; the K5 relay schedule stays disabled until a broker exists. An active customer receives the unit through a release update, previewed before it is applied.
 
 ---
 
@@ -253,7 +255,7 @@ Challenge to the brief: the brief shows one platform with a Platform > Tenant hi
 | Fleet status read model and dashboard (K9, round 5) | Not held | Not held | Producer of heartbeats. The read model and dashboard are in the customer console unit |
 | Human users, roles, token issuance | Owner of the issuer (ADR-005 proposal) | Consumer of tokens | Consumer of tokens. Role administration UI for tenants. |
 | Device identity (device key pair, device certificate, enrolment handshake) | Not held | Not held | Owner on the device side. Who issues the credential after a valid PIN is open (OQ-21) |
-| Cashier operators and PIN verifier sets (round 7) | Not held | Not held | Owner (operator directory, no UI in Phase 2) |
+| Cashier operators and PIN verifier sets (round 7) | Not held | Not held | Owner (operator directory); administered by the tenant administrator in the section "Operadores" of the tenant console (change `tenantadmin-pos-operators-screen`), which calls the directory API of the customer's sync service with its K2 user token, or with `services/sync/scripts/pos-operators.sh` |
 | Catalogue, price lists, costs | Not held | Owner | Read-only replica |
 | Sales and tills | Not held | Not held | Owner |
 | Fiscal documents, certificates, numbering authorizations, leases | Not held | Not held | Not held. Owner is the Signing Module unit (`CC_SUIT_MFL`) |
@@ -482,6 +484,33 @@ What would change the recommendation:
 - MySQL is chosen for operational reasons: the RLS wall is lost, and B or C weighs more.
 
 The master and POS units share the same approach but not the same database. The admin unit holds the tenant catalogue and holds no tenant business data.
+
+#### Amendment (2026-12-10, change `tenant-provisioning-automation`): database per customer
+
+The business decided that every customer has its own database, so the default of this ADR changes from pooled (A) to
+silo (B), with the rest of the recommendation kept. What changes and what does not:
+
+- **Decision.** Each customer has a database `t_<alias>` on an instance chosen by configuration (a catalogue of
+  instances, so small customers can share an instance and a large one can have its own). Inside it, one schema per
+  service, `<alias>_tenantadmin` and `<alias>_maestra`, each with its own roles (`migrator`, `app` and the roles its
+  changelog grants to). Roles never cross: a role of one service has no privilege on the schema of the other, and a
+  role of one customer cannot connect to the database of another.
+- **Kept.** Tenant key on every row and every message, forced row-level policies and least-privilege roles (items 1 to 3
+  and 5 of the list above): they are the second wall inside each database, so a connection bug still cannot cross
+  tenants, and the code of the services does not change. The admin unit keeps the tenant catalogue (item 4), which now
+  records the instance, the database and the schemas of each customer; the credentials stay out of it, in SSM.
+- **Replaced.** Item 6 (a rehearsed move out of the pool) becomes the normal case: moving a customer is copying its
+  database and changing the `host` parameter of its connection, with no change to code or stacks. "Silo infrastructure is
+  not built before a tenant needs it" no longer holds: the platform builds a customer's database, two stacks (the tenant
+  admin and Maestra), a DNS zone `<alias>.nexia.cl` and its certificates when the customer is activated (provisioning
+  run, see `aws-deployment-and-liquibase.md` section 8).
+- **Consequences.** Cost grows with the number of customers (database, stacks, zone, certificates, key) and the long tail
+  is no longer the cheapest case; every release must reach every customer database, so a migration is a run with one
+  result per customer and unit; a changelog cannot name roles or schemas literally, because role names are global to an
+  instance (design D10); each service reads its connection from SSM at start. Noisy-neighbour control and per-tenant
+  restore (I5, I6) get simpler; operating many databases gets harder.
+- **Not decided here.** Encrypting data with the per-customer key (the key is created, its use is out of scope), a
+  customer-facing site on the apex of the zone, and the units `pos` and `mfl`, whose names stay reserved.
 
 ### 4.7 Tenant routing (diagram)
 
@@ -1581,7 +1610,7 @@ All ADRs are proposed. None is accepted. The signing-module topology decisions D
 
 | ADR | Title | Status | Proposed decision | Main alternatives rejected | Depends on | Revisit when |
 |---|---|---|---|---|---|---|
-| ADR-001 | Multi-tenancy | Proposed | Option C: pooled by default with forced row-level policies in PostgreSQL, per-tenant keys, least-privilege roles, a tenant catalogue and a rehearsed move to a silo. Edge data siloed by construction. | A alone (no exit for heavy or regulated tenants), B alone (cost for the long tail) | Q8, Q12, Deliverable 4 key strategy | Q8 or Q12 answered, or a tenant needs a silo |
+| ADR-001 | Multi-tenancy | Proposed (amended 2026-12-10) | Option C, amended to database per customer by default (a schema and roles per service, shared instances for small customers; see 4.6) with forced row-level policies kept inside, per-tenant keys, least-privilege roles, a tenant catalogue and a rehearsed move to a silo. Edge data siloed by construction. | A alone (no exit for heavy or regulated tenants), B alone (cost for the long tail) | Q8, Q12, Deliverable 4 key strategy | Q8 or Q12 answered, or a tenant needs a silo |
 | ADR-002 | Technology stack | Proposed (updated 2026-12-03, round 6) | TypeScript everywhere, Angular 21 for every front end (standalone components, signals, Tailwind v4, Vitest), Ionic with Capacitor for Android and tablet, desktop shell for the lane after a spike, Node.js serverless on AWS with the Serverless Framework ^3.40.0 (`frameworkVersion` '3', `nodejs22.x`; `node:http` only as a local harness over the same handlers), PostgreSQL in the cloud, SQLite on the terminal, managed queues. Round 7: the branch server is Docker with Node.js and Express, Serverless `^3.40.0` for cloud services only. | Java and .NET (no skill, no library reuse), React, native Android as the main app, Redis, a streaming platform | Q4, Q7, A-C1 | Spike results, Q7 |
 | ADR-003 | Offline-first and sync | Proposed (updated 2026-12-03, round 5) | SQLite local store, journal and event log, idempotency key of terminal id, monotonic sequence and UUID, pull deltas down, acknowledged batch upload, layered duplicate protection L1 to L8, one domain library with no IO. Added in round 5: a hint channel in the MVP (outbound socket opened by the branch server, hint carries only the new sequence number, data still travels by pull), a 20 second price propagation requirement with its measurement and budget (section 6.12), a poll fallback interval derived from that target, and the heartbeat of contract K9. | Browser storage, full event sourcing, database replication, push-only sync (data over the socket) | ADR-002, Deliverable 4 (versions, sale line) | A measured result that misses the 20 second target, a change of the target, a future inventory module |
 | ADR-004 | Fiscal numbering and the Signing Module | Proposed (decisions D1 to D12 are decided by the user) | One numbering authority per signing instance with exclusive leased sub-ranges, terminals hold no key, local instance on the branch server, cloud instance and optional hot standby as fallback, envelope signed in the cloud, outbox in the same transaction as the number, a country plug-in interface. Flagged unvalidated: OQ-2, OQ-3, OQ-4, SHA-1 and managed-key question (OQ-7). Round 7: the Signing Module is the separate unit `CC_SUIT_MFL`, with no N2 (no instance reachable means no document and the sale is blocked). | Terminal requests ranges (brief A), branch server distributes ranges to terminals (brief B), cloud only | OQ-2 to OQ-4, OQ-6, OQ-7, OQ-18 | A ruling from the tax authority, a failed hardware proof of concept |

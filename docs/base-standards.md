@@ -5,11 +5,9 @@ alwaysApply: true
 
 ## 1. Core Principles
 
-- **Small tasks, one at a time**: Always work in baby steps, one at a time. Never go forward more than one step.
+- **Small, verifiable tasks**: Split work into small tasks that are each tested and checked before they are ticked. Independent tasks (different lanes or different folders) may run in parallel across agents; inside one lane, finish and verify a task before relying on it.
 - **Test-Driven Development**: Start with failing tests for any new functionality (TDD), according to the task details.
 - **Type Safety**: All code must be fully typed.
-- **Clear Naming**: Use clear, descriptive names for all variables and functions.
-- **Incremental Changes**: Prefer incremental, focused changes over large, complex modifications.
 - **Question Assumptions**: Always question assumptions and inferences.
 - **Pattern Detection**: Detect and highlight repeated code patterns.
 
@@ -27,10 +25,10 @@ alwaysApply: true
 
 For detailed standards and guidelines specific to different areas of the project, refer to:
 
-- [Backend Standards](./backend-standards.md) - API development, database patterns, testing, security and backend best practices
-- [Frontend Standards](./frontend-standards.md) - Angular components, micro-frontend architecture with single-spa, UI/UX guidelines, and mobile standards
-- [Documentation Standards](./documentation-standards.md) - Technical documentation structure, formatting, and maintenance guidelines, including AI standards like this document
-- [OpenSpec Tasks Mandatory Steps](./openspec-tasks-mandatory-steps.md) - Required checklist and execution rules when creating or updating OpenSpec `tasks.md` files
+- [Backend Standards](./docs/backend-standards.md) - API development, database patterns, testing, security and backend best practices
+- [Frontend Standards](./docs/frontend-standards.md) - Angular components, micro-frontend architecture with single-spa, UI/UX guidelines, and mobile standards
+- [Documentation Standards](./docs/documentation-standards.md) - Technical documentation structure, formatting, and maintenance guidelines, including AI standards like this document
+- [OpenSpec Tasks Mandatory Steps](./docs/openspec-tasks-mandatory-steps.md) - Required checklist and execution rules when creating or updating OpenSpec `tasks.md` files
 
 ## 4. Project Skills
 
@@ -44,10 +42,9 @@ Planning workflows must run with Opus high reasoning.
 
 This requirement applies to:
 - `enrich-us`
-- `openspec-ff-change`
-- `openspec-continue-change`
+- `openspec-propose` (`/opsx:propose`)
 
-Before starting any of these workflows, verify the session is using Opus high reasoning. If it is not, **self-correct** by adding `"model": "claude-opus-4-7"` to `.claude/settings.json` (use the `update-config` skill or edit directly), then continue — do not stop and ask the user. Do the same to come back to sonnet medium for any other step.
+Before starting any of these workflows, verify the session runs an Opus model at high effort or above. If it does not, switch the model and effort (use the `update-config` skill or edit `.claude/settings.json`) and continue without asking the user. Afterwards, return to Sonnet at medium effort for the other steps.
 
 ## 6. Symlink Integrity and Multi-Agent Portability
 
@@ -64,9 +61,18 @@ When a new fix/change request appears after `opsx:apply` (or `/apply`) and befor
 Required order:
 
 1. Update the current OpenSpec change artifacts that are affected (for example: scenarios, requirements/specs, and `tasks.md`). Don't add tasks as "bugfixes" but as part of the initial design, thus in the proper section
-2. If artifact regeneration is needed, run the corresponding OpenSpec step (`opsx:continue`, `opsx:ff`, or equivalent) before coding.
+2. If artifacts need regenerating, update the affected files of the change (proposal, design, specs, `tasks.md`) and check them with `openspec status --change <name>` before coding.
 3. Implement code only after artifacts reflect the new request.
 4. Re-run verification against the updated artifacts before archiving.
 
 Do not apply direct code-only fixes in this window without updating OpenSpec artifacts.
 
+
+## 8. POS plan glossary (job 027)
+
+The artifact "Glosario del plan POS" (source in `factory/jobs/027-phase2-pos-and-signing/glossary/`) must stay current:
+
+- When work on a change starts, add it to `glossary/in-progress.json` (`id`, `by`, `since`); when its lane ends, remove it.
+- When tasks of a change are completed (a lane, a ceremony or any session that ticks tasks in `tasks.md`), run `python3 factory/jobs/027-phase2-pos-and-signing/glossary/build.py` and republish the generated `pos-plan-glosario.html` to the URL in `glossary/README.md`.
+- Lane agents run `build.py` before their handoff and report it; they do not publish (the orchestrator does).
+- A new change, a new lane or a renamed change is also an edit of `glossary/changes.json`.

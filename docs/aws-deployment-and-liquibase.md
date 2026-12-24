@@ -214,7 +214,7 @@ Record who ran it and why in the release notes; the pipeline path remains the st
 ## 8. Provisioning of a customer (change `tenant-provisioning-automation`)
 
 Section 3 deploys a console by hand, once per environment. The platform now deploys a whole customer by itself: when the
-activation of a tenant is approved, `CC_SUIT_ADMIN` runs eleven ordered steps and the tenant becomes `active` only when
+activation of a tenant is approved, `CC_SUIT_ADMIN` runs twelve ordered steps and the tenant becomes `active` only when
 they all succeed. This section is what an operator needs to prepare the platform side, read a run and clean up after a
 failure. The decisions are in `openspec/changes/tenant-provisioning-automation/design.md`.
 
@@ -230,9 +230,10 @@ failure. The decisions are in `openspec/changes/tenant-provisioning-automation/d
 | 6   | `migrations`       | Runs the changelog of each service as its migrator, contexts `schema,reference-data`, then leaves each service the K1 event `tenant-activated` it seeds its partition from at its first start | `<unit>/tenant/bootstrap`                                       |
 | 7   | `tenant-admin-api` | Deploys the stack `<alias>-<env>-tenant-admin-api` of the pinned release, then invokes `tenantAdminBootstrap`, which gives the customer its `tenant_ref` row |                                                                 |
 | 8   | `tenant-admin-web` | Deploys `<alias>-<env>-tenant-admin-web`, publishes the console and its `config.json`             |                                                                 |
-| 9   | `maestra-services` | Deploys `<alias>-<env>-maestra`, then invokes `tenantBootstrap`, which seeds its tenant partition                 |                                                                 |
-| 10  | `smoke-checks`     | Front and `/health` of both APIs answer 200; each service opens its database as its app role      |                                                                 |
-| 11  | `activate`         | The tenant becomes `active` and the first invitation is sent                                       |                                                                 |
+| 9   | `maestra-services` | Deploys `<alias>-<env>-maestra` (with its event queue and consumer), records the queue URL, then invokes `tenantBootstrap`, which seeds its tenant partition |                                                                 |
+| 10  | `catalogue-web`    | Deploys `<alias>-<env>-catalogue-web` at `catalogue.<alias>.<base domain>`, publishes the catalogue console of the product master and its `config.json` (needs the unit `catalogue-web` in the pinned release, else `catalogue_web_not_released`) |                                                                 |
+| 11  | `smoke-checks`     | Both consoles (and `catalogue.<alias>/config.json`) and `/health` of both APIs answer 200; each service opens its database as its app role |                                                                 |
+| 12  | `activate`         | The tenant becomes `active` and the first invitation is sent                                       |                                                                 |
 
 Every step can run again after a partial success. A retry resumes at the failed step; completed steps are not repeated.
 A run works with one release: the version asked for (`latest` by default) is resolved once, in step 1.
@@ -353,17 +354,39 @@ owner of the environment: set the stuck step to `pending` in `provisioning_step`
 `aws sqs start-message-move-task` from the DLQ to `ccsuite-<env>-provisioning`. The engine reclaims a `running` step on its own
 once its lease has expired, so when the step itself was fine, moving the message is enough.
 
-#### A fix for a unit whose step already succeeded
+#### Updating the versions of a customer that is already active
 
-A retry repeats only the failed step, and a step reads the release pinned in `release/version` when it runs. A new release of a
-unit therefore reaches a customer only if that unit's step runs again. Publish a manifest with the new version
-(`release-manifests/m-<hash>.json`, the id is the first 16 hex of the sha256 of `tenant-admin-api=<v>`, `maestra=<v>` and `web=<v>`
-joined by newlines), write its id to `release/version`, and set the step of that unit to `pending`. For a customer that is
-already `active` the run is `succeeded` and the engine ignores it: set the run to `pending` too, send
-`{"tenant_id":"<id>"}` to the provisioning queue, and when the worker finishes put the run back to `succeeded` with its
-original `finished_at`. Take a copy of the rows first. Do not reset `activate`: it requires the tenant in `provisioning` and
-would send a second invitation. There is no button for this yet (see the follow-ups of the report of the change
-`tenantadmin-aws-runtime-adapters`).
+The tenant detail of the ADMIN console has a "Versiones" panel for an active customer (change `admin-customer-release-update`).
+It lists the version each unit runs (`tenant-admin-api`, `maestra`, `web` and `catalogue-web`) and the one each `latest`
+pointer names. Support and security staff choose per unit "Mantener", "Última publicada" (the default) or "Versión
+específica" and press "Revisar cambios": the preview shows what changes, the steps that will run and the warnings, and changes
+nothing. "Confirmar actualización" creates the update with the release the preview showed; if `latest` moved in between the
+answer is `PREVIEW_STALE` and the console shows a new preview.
+
+An update is its own record (`release_update` and its steps), executed by the same worker as a run: `pin-release` first, then
+only the steps of the units that changed (`migrations` and the stack of a service, the stack of a web console), then
+`smoke-checks`. It never reopens the provisioning run and never runs `activate`, so a customer is not invited twice. Only the
+step `pin-release` writes `release/version`, after it checked that the release is complete, and only if nobody moved the pin
+since the request (`release_pin_moved` otherwise). An update left `pending` or with a step `running` past its lease is woken by the
+sweep, so a lost message or a dead-lettered one needs no SQL for an update (a run still does, see above).
+
+When an update fails the panel shows the step, its code and message, and the pin already names the target, so the customer
+may run mixed versions. "Reintentar" resumes at the failed step; "Volver a las versiones anteriores" prepares a new update
+that sends the changed units back to their previous versions. A rollback does not undo database changes: `migrations` applies
+only changesets that are not applied yet, so write them expand-then-contract.
+
+Codes of an update that are not in the table above: `release_pin_moved` (the pin was changed by hand while the update waited:
+read it, decide, and request the update again), and the `release_*` codes of the table, which now also come from `pin-release`
+when the bucket lost an object since the request.
+
+**The manual procedure is the emergency path** for when ADMIN itself is down or the panel cannot be used. A retry repeats only the
+failed step, and a step reads the release pinned in `release/version` when it runs. Publish a manifest with the new versions
+(`release-manifests/m-<hash>.json`, the id is the first 16 hex of the sha256 of `tenant-admin-api=<v>`, `maestra=<v>` and
+`web=<v>` (and `catalogue-web=<v>` when named) joined by newlines), write its id to `release/version`, and set the step of that
+unit to `pending`. For a customer that is already `active` the run is `succeeded` and the engine ignores it: set the run to
+`pending` too, send `{"tenant_id":"<id>"}` to the provisioning queue, and when the worker finishes put the run back to
+`succeeded` with its original `finished_at`. Take a copy of the rows first. Do not reset `activate`: it requires the tenant in
+`provisioning` and would send a second invitation.
 
 #### The console of a customer cannot sign in or accept an invitation
 
@@ -380,7 +403,7 @@ must answer with `access-control-allow-origin`.
 A retry does not need a clean-up: every step reuses what exists. Remove a customer by hand only to abandon it, in this
 order, with the alias in every name:
 
-1. Delete the stacks `<alias>-<env>-maestra`, `<alias>-<env>-tenant-admin-web` and `<alias>-<env>-tenant-admin-api`
+1. Delete the stacks `<alias>-<env>-maestra`, `<alias>-<env>-catalogue-web`, `<alias>-<env>-tenant-admin-web` and `<alias>-<env>-tenant-admin-api`
    (empty the bucket `<alias>-<env>-site` first).
 2. Delete the ACM certificates of the customer in both regions.
 3. Delete the records of the customer zone, then the zone, then the `NS` record `<alias>.nexia.cl` of the parent zone.
