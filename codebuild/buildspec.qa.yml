@@ -1,0 +1,19 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+    commands:
+      - npm install -g @angular/cli@21.2.0
+      - npm install
+  pre_build:
+    commands:
+      - cat src/environments/environment."$AMBIENTE".ts
+      # - if [ $AMBIENTE != "prod" ]; then npm run sonar-scanner ; fi
+  build:
+    commands:
+      - node --max_old_space_size=4096 ./node_modules/@angular/cli/bin/ng build --aot=true --source-map=false --configuration=$AMBIENTE --base-href=/ --optimization=false
+      - aws s3 rm s3://$BUCKET --recursive
+      - aws s3 cp --recursive --acl public-read dist/03-frontEnd/browser s3://$BUCKET
+      - aws cloudfront create-invalidation --distribution-id $CLOUDFRONT_DISTRIBUTION --paths /index.html /assets

@@ -1,0 +1,326 @@
+Description: "CC SUITE"
+
+Parameters:
+
+  NombreSistema:
+    Type: "String"
+    Description: "Nombre del sistema"
+    MinLength: 1
+    MaxLength: 30
+    ConstraintDescription: Longitud máxima 30 caracteres
+  Ambiente:
+    Description: 'Ambiente donde se realiza la instalacion'
+    Type: String
+    Default: qa
+    AllowedValues:
+      - local
+      - dev
+      - qa
+      - prod
+    ConstraintDescription: 'Especifique entre local, dev, qa o prod'
+  EmailAprobacion:
+    Type: "String"
+    Description: "Correo electronico para aprobacion de pipe"
+    MinLength: "1"
+  RepositorioFrontend:
+    Type: "String"
+    Description: "Nombre repositorio para el frontend en CodeCommit"
+    MinLength: 1
+  SubDominioFrontend:
+    Description: 'SubDominioFrontend de sistema externo'
+    Type: String
+    MinLength: 1
+  Dominio:
+    Description: 'Dominio de sistema'
+    Type: String
+    MinLength: 1
+    Default: 'nexia.cl'
+  ServiceBucket:
+    Type: "String"
+    Description: "Nombre del bucket para deploy"
+    Default: 'nexia-deploys'
+
+Metadata:
+
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: "General"
+        Parameters:
+          - NombreSistema
+          - Ambiente
+          - EmailAprobacion
+          - RepositorioFrontend
+      - Label:
+          default: "Dominios"
+        Parameters:
+          - Dominio
+          - SubDominioFrontend
+
+Resources:
+  # CodeCommit
+  # S3
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: "Delete"
+    Properties:
+      AccessControl: "PublicRead"
+      BucketName: !Sub ccsuite-${Ambiente}-site
+      WebsiteConfiguration:
+        IndexDocument: index.html
+        ErrorDocument: index.html
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders:
+              - "*"
+            AllowedMethods:
+              - "GET"
+              - "PUT"
+              - "POST"
+              - "HEAD"
+            AllowedOrigins:
+              - "*"
+      Tags:
+        - Key: Sistema
+          Value: !Ref NombreSistema
+        - Key: Ambiente
+          Value: !Ref Ambiente
+
+  # CloudFront
+  DistributionSite:
+    Type: AWS::CloudFront::Distribution
+    DependsOn:
+      - SiteBucket
+    Properties:
+      DistributionConfig:
+        Aliases:
+          - !Sub ${SubDominioFrontend}.${Dominio}
+        HttpVersion: http2
+        Origins:
+          - DomainName: !Select [2, !Split ["/", !GetAtt SiteBucket.WebsiteURL]]
+            Id: S3Origin
+            CustomOriginConfig:
+              HTTPPort: 80
+              HTTPSPort: 443
+              OriginProtocolPolicy: http-only
+        Enabled: true
+        DefaultRootObject: index.html
+        DefaultCacheBehavior:
+          AllowedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          TargetOriginId: S3Origin
+          ForwardedValues:
+            QueryString: true
+            Cookies:
+              Forward: none
+          ViewerProtocolPolicy: redirect-to-https
+        ViewerCertificate:
+          AcmCertificateArn: arn:aws:acm:us-east-1:233029243983:certificate/4c27e792-d9f2-4d41-a841-5dca46762e1d
+          MinimumProtocolVersion: TLSv1.2_2018
+          SslSupportMethod: sni-only
+      Tags:
+        - Key: Sistema
+          Value: !Ref NombreSistema
+        - Key: Ambiente
+          Value: !Ref Ambiente
+
+  # IAM
+  CodeBuildRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: "Delete"
+    Properties:
+      RoleName: !Sub ${NombreSistema}-${Ambiente}-CodeBuildRole-Site
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: "Allow"
+            Principal:
+              Service:
+                - "codebuild.amazonaws.com"
+            Action:
+              - "sts:AssumeRole"
+      Path: "/"
+      Policies:
+        - PolicyName: "codebuild-service"
+          PolicyDocument:
+            Statement:
+              - Effect: "Allow"
+                Action: "*"
+                Resource: "*"
+            Version: "2012-10-17"
+
+  CodePipelineRole:
+    Type: AWS::IAM::Role
+    DeletionPolicy: "Delete"
+    Properties:
+      RoleName: !Sub ${NombreSistema}-${Ambiente}-CodePipelineRole-Site
+      AssumeRolePolicyDocument:
+        Statement:
+          - Effect: "Allow"
+            Principal:
+              Service:
+                - "codepipeline.amazonaws.com"
+            Action:
+              - "sts:AssumeRole"
+      Path: "/"
+      Policies:
+        - PolicyName: "codepipeline-service"
+          PolicyDocument:
+            Statement:
+              - Action:
+                  - "codebuild:*"
+                  - "codecommit:*"
+                  - "s3:*"
+                  - "cloudformation:*"
+                  - "iam:PassRole"
+                  - "sns:Publish"
+                Resource: "*"
+                Effect: "Allow"
+            Version: "2012-10-17"
+
+  # CodeBuild
+  SiteDeploy:
+    Type: AWS::CodeBuild::Project
+    DeletionPolicy: Delete
+    DependsOn:
+      - CodeBuildRole
+    Properties:
+      Name: !Sub ${AWS::StackName}-${Ambiente}-DeploySite
+      Description: Deploy site to S3
+      ServiceRole: !GetAtt CodeBuildRole.Arn
+      Artifacts:
+        Type: CODEPIPELINE
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:6.0
+        EnvironmentVariables:
+          - Name: AMBIENTE
+            Type: PLAINTEXT
+            Value: !Ref Ambiente
+          - Name: BUCKET
+            Type: PLAINTEXT
+            Value: !Ref SiteBucket
+          - Name: CLOUDFRONT_DISTRIBUTION
+            Type: PLAINTEXT
+            Value: !Ref DistributionSite
+      Source:
+        Type: CODEPIPELINE
+        BuildSpec: codebuild/buildspec.qa.yml
+      TimeoutInMinutes: 30
+      Tags:
+        - Key: Sistema
+          Value: !Ref NombreSistema
+        - Key: Ambiente
+          Value: !Ref Ambiente
+
+  SitePush:
+    Type: AWS::CodeBuild::Project
+    DeletionPolicy: Delete
+    DependsOn:
+      - CodeBuildRole
+    Properties:
+      Name: !Sub ${AWS::StackName}-${Ambiente}-PushSite
+      Description: Push servicios to remote branch
+      ServiceRole: !GetAtt CodeBuildRole.Arn
+      Artifacts:
+        Type: CODEPIPELINE
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:3.0
+      Source:
+        Type: CODEPIPELINE
+        BuildSpec: codebuild/pushspec.prod.yml
+      TimeoutInMinutes: 10
+      Tags:
+        - Key: Sistema
+          Value: !Ref NombreSistema
+        - Key: Ambiente
+          Value: !Ref Ambiente
+
+  # SNS
+  NotificationTopic:
+    Type: AWS::SNS::Topic
+    DeletionPolicy: "Delete"
+    Properties:
+      DisplayName: !Sub ${NombreSistema}-${Ambiente}-topic
+      Subscription:
+        - Endpoint: !Sub ${EmailAprobacion}
+          Protocol: "email"
+
+  # CodePipeline
+  Pipeline:
+    Type: AWS::CodePipeline::Pipeline
+    DeletionPolicy: "Delete"
+    DependsOn:
+      - CodeBuildRole
+      - CodePipelineRole
+      - NotificationTopic
+    Properties:
+      Name: !Sub ${AWS::StackName}-${Ambiente}-pipe-frontend
+      RoleArn: !GetAtt CodePipelineRole.Arn
+      ArtifactStore:
+        Type: S3
+        Location: !Ref SiteBucket
+      Stages:
+        - Name: Fuentes
+          Actions:
+            - Name: Fuentes
+              ActionTypeId:
+                Category: Source
+                Owner: AWS
+                Version: '1'
+                Provider: CodeCommit
+              InputArtifacts: []
+              OutputArtifacts:
+                - Name: SourceArtifacts
+              Configuration:
+                RepositoryName: !Sub ${RepositorioFrontend}
+                BranchName: !Sub develop
+              RunOrder: 1
+        - Name: Deploy
+          Actions:
+            - Name: Deploy
+              ActionTypeId:
+                Category: Build
+                Owner: AWS
+                Version: '1'
+                Provider: CodeBuild
+              InputArtifacts:
+                - Name: SourceArtifacts
+              OutputArtifacts:
+                - Name: DeploymentArtifacts
+              Configuration:
+                ProjectName: !Ref SiteDeploy
+              RunOrder: 2
+        # - Name: Aprobacion
+        #   Actions:
+        #     - Name: Aprobacion
+        #       ActionTypeId:
+        #         Category: Approval
+        #         Owner: AWS
+        #         Version: '1'
+        #         Provider: Manual
+        #       InputArtifacts: []
+        #       OutputArtifacts: []
+        #       Configuration:
+        #         NotificationArn: !Ref NotificationTopic
+        #         CustomData: "Aprobacion de instalacion de nueva version"
+        #       RunOrder: 3
+        # - Name: Push
+        #   Actions:
+        #     - Name: Push
+        #       ActionTypeId:
+        #         Category: Build
+        #         Owner: AWS
+        #         Version: '1'
+        #         Provider: CodeBuild
+        #       InputArtifacts:
+        #         - Name: SourceArtifacts
+        #       OutputArtifacts: []
+        #       Configuration:
+        #         ProjectName: !Ref SitePush
+        #       RunOrder: 4
+
