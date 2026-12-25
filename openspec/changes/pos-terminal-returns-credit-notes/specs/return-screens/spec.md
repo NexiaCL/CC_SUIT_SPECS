@@ -47,7 +47,7 @@ The review step SHALL show the credit lines, the totals and, when required, the 
 
 #### Scenario: Retired notice
 - **WHEN** a selected line is flagged
-- **THEN** the notice SHALL name it and the approval request SHALL say that `return.retired-product` is needed
+- **THEN** the notice SHALL name it (its description) and the approval request SHALL say that `return.retired-product` is needed
 
 ### Requirement: Refund and receipt
 The refund step SHALL offer cash and card within the limits of the spec above, SHALL show the amount left, SHALL report refusals visibly, and the credit note SHALL print through P10 with the reference block and the refund tender labels.
@@ -65,7 +65,7 @@ The refund step SHALL offer cash and card within the limits of the spec above, S
 - **THEN** `returns.error.drawer` SHALL show and the card option SHALL be offered when allowed
 
 ### Requirement: States and strings
-The screens SHALL show loading states, visible errors with retry where retry makes sense, disabled buttons while a request runs, and a double Enter SHALL run once; every `returns.*` string SHALL exist in both catalogues, `check:i18n` SHALL pass and only the key `returns` SHALL change.
+The screens SHALL show loading states, visible errors with retry where retry makes sense, disabled buttons while a request runs, and a double Enter SHALL run once; every `returns.*` string SHALL exist in both catalogues, `check:i18n` SHALL pass and the only keys that change SHALL be `returns`, `nav.returns` (the menu entry of run 7), `receipt.label.original`, `receipt.label.reason`, `receipt.label.refund.*` (the words of a credit note receipt) and `tender.card.refundTitle`, `tender.card.refundAmount` (the card dialog when the amount is a refund).
 
 #### Scenario: Double Enter
 - **WHEN** Enter is pressed twice on the refund confirmation

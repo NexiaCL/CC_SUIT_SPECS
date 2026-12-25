@@ -22,6 +22,14 @@ The customer zone and the idle screen SHALL NOT show or depend on the operator n
 - **WHEN** the replica reaches the warning level while the cart has lines
 - **THEN** the customer zone SHALL show no warning, and the cashier zone SHALL show the age as before
 
+#### Scenario: Shell status bar and menu on the till screens
+- **WHEN** the shopper-visible screens `/checkout` and `/checkout/pay` are rendered with the status bar and the menu registered
+- **THEN** the status bar and menu text SHALL appear only inside the cashier zone of `/checkout` and nowhere on `/checkout/pay`, and the customer zone and everything outside the cashier zone SHALL contain none of it
+
+#### Scenario: Dialogs and approvals stay in the cashier zone
+- **WHEN** any dialog of the checkout feature or the supervisor approval dialog opens over the till screen
+- **THEN** it SHALL cover the cashier zone only and the customer zone SHALL stay readable
+
 #### Scenario: Dependency check
 - **WHEN** the source of the customer zone and idle components is scanned for the operator, replica, till and status services
 - **THEN** none SHALL be found

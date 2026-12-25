@@ -49,7 +49,7 @@ The customer zone SHALL scroll so that the newest line is fully visible after ea
 - **THEN** the cue SHALL be a static outline with no animation
 
 ### Requirement: Legibility floor for reading at a distance
-The customer zone SHALL use at least these sizes, which are placeholders to be confirmed at the first real run: total 4 rem, last-line description and its line total 2 rem, list rows 1.25 rem. Amounts SHALL use tabular figures. Text SHALL have a contrast ratio of at least 7:1 against its background in the light and the dark theme. Interactive targets of the page SHALL be at least 48 px.
+The customer zone SHALL use at least these sizes, which are placeholders to be confirmed at the first real run: total 4 rem, last-line description and its line total 2 rem, list rows 1.25 rem. Amounts SHALL use tabular figures. Text SHALL have a contrast ratio of at least 7:1 against its background in the light theme and, once the terminal has one (`pos-terminal-visual-redesign`), in the dark theme. Interactive targets of the page SHALL be at least 48 px.
 
 #### Scenario: Contrast
 - **WHEN** the customer zone is rendered in each theme the terminal has (the light theme today; the terminal has no dark theme yet)

@@ -41,6 +41,12 @@ Page specs that replace a token with a fake cannot see a broken factory: group 8
 - [x] 5.2 Update `checkout-page.component.ts` to render the two zones, move the status slot, key hints, banner, search and dialogs into the cashier zone, and trap dialog focus in that region; make 5.1 pass without changing the keyboard map or the operation queue
 - [x] 5.3 Keep the existing checkout page specs green; where a spec asserts a layout detail that this change moved, update it with the reason (documents first when the cause is a requirement)
 
+## 5b. Review fixes of 2026-12-24 (specs: safe messages, customer zone; design D8, D8b)
+
+- [x] 5b.1 Write failing tests: a static test that no dialog source of `features/checkout` uses the `fixed` class; the approval dialog stays inside the cashier zone when it exists (and is a `fixed` body overlay otherwise); on `/checkout` the status bar and menu text is inside the cashier zone only; on `/checkout/pay` nowhere; other routes keep the shell
+- [x] 5b.2 Make discount, suspend and recall dialogs `absolute`; mount the approval dialog inside the cashier zone; hide the shell status bar and menu on `/checkout` and `/checkout/pay` and render them in the cashier zone of the page; fix the README claim; make 5b.1 pass
+- [x] 5b.3 (build note 2026-12-24: countable base units `UN` and `UNIT` show as `3 x UNIT`; the cashier grid now shares `quantityText` with the customer view; `NavFocusRequest` keeps the focus move after a link now that the checkout page owns its own menu instance) Write the test of `discountOf` with CLP rounding and a manual percent discount, and of `quantityText` for a base-unit countable item (`3 x UNIT`, not `3,000 un`); fix `quantityText` in `customer-view.ts` if wrong
+
 ## 6. Payment and closing screens (spec: checkout-customer-zone)
 
 - [x] 6.1 Write failing tests on the `checkout/pay` screen of P10: total, remaining and change use the size classes of the floor; no card number, brand or authorisation code is rendered (OQ-CF4 covers the rest of the screen)
@@ -76,10 +82,10 @@ Page specs that replace a token with a fake cannot see a broken factory: group 8
 
 ## 12. E2E Testing with Playwright MCP (MANDATORY - AGENT MUST EXECUTE)
 
-BLOCKED (2026-12-22): the web build keeps its store in memory, so every run starts at enrolment and needs a real enrolment code from the `dealer` tenant (QA) and an operator PIN, which the agent does not have. Waiting for the user to provide them, or for a decision to run against a seeded local stack.
+BLOCKED (2026-12-22, still open 2026-12-24: 12.1 to 12.5 need the user's enrolment code and operator PIN; light screenshots only until `pos-terminal-visual-redesign` adds the dark theme): the web build keeps its store in memory, so every run starts at enrolment and needs a real enrolment code from the `dealer` tenant (QA) and an operator PIN, which the agent does not have. Waiting for the user to provide them, or for a decision to run against a seeded local stack.
 
 - [ ] 12.1 Start the terminal dev server (`npm start`, port 4203) with the Chrome or Playwright tools that are available in the session; if neither can connect, record it and use the Chrome browser tools instead
-- [ ] 12.2 Without a reload, enrol, sign in, open the till, and run the flow: idle screen with logo, first scan, a quantity prefix, a weighted item, a void, an unknown code, a product without tax category, pay, hold and return to idle. Screenshot each step at 1366 x 768 and at 1024 x 768, in light and dark
+- [ ] 12.2 Without a reload, enrol, sign in, open the till, and run the flow: idle screen with logo, first scan, a quantity prefix, a weighted item, a void, an unknown code, a product without tax category, pay, hold and return to idle. Screenshot each step at 1366 x 768 and at 1024 x 768, in light (the terminal has no dark theme yet; `pos-terminal-visual-redesign` adds it)
 - [ ] 12.3 Measure the computed font sizes and contrast on the real page and compare them with the floor; record the numbers. Reading at 2 m is a human check: write the placeholder values and ask the user to confirm them at the next real run with a shopper in view, and do not mark the floor final
 - [ ] 12.4 Confirm that nothing of the operator name, PIN, reason codes or the offline state is visible in the customer zone in any screenshot; the PIN is never typed into a recorded step
 - [ ] 12.5 Restore the environment: stop the dev server and close the browser sessions; the web build keeps its store in memory, so nothing persists

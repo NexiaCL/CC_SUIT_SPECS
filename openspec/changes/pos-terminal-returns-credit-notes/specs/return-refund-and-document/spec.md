@@ -65,6 +65,10 @@ The return SHALL be completed through `requestDocument` with kind `credit_note`,
 - **WHEN** the return completes
 - **THEN** an `AUDIT_EVENT` `RETURN_CREATED` SHALL be queued with the return sale id, the original key, the approval id, the reason and the amount
 
+#### Scenario: Audit event missing after a stop
+- **WHEN** the return completes but the write of the `RETURN_CREATED` event fails, and `completeReturn` is called again
+- **THEN** the sale SHALL stay `COMPLETED`, the second call SHALL answer `COMPLETED` and write the event once (deterministic event id), and the terminal SHALL show `AUDIT_PENDING` with a retry in between
+
 #### Scenario: Totals mismatch blocks the credit note
 - **WHEN** the gateway stub echoes a total one unit off
 - **THEN** the outcome SHALL be `BLOCKED_MISMATCH` and the return SHALL not complete

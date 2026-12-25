@@ -55,7 +55,7 @@ For a closed till the report SHALL recompute the count and gross of the complete
 
 #### Scenario: Returns
 - **WHEN** the shift also has a return of 1,990
-- **THEN** `returnsCount` SHALL be 1 and `returnsGross` `"1990"` and the sales figures SHALL be unchanged
+- **THEN** `returnsCount` SHALL be 1 and `returnsGross` `"1990"` and the sales figures SHALL be unchanged (`storedSalesCount` 4, `storedSalesGross` `"140000"`), and `matches` SHALL be true because the close of P09 counts every completed record of the till (design D4)
 
 #### Scenario: Open till
 - **WHEN** the till is open

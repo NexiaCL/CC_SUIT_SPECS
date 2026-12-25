@@ -144,7 +144,7 @@
     "what": "Devoluciones y notas de crédito",
     "slug": "pos-terminal-returns-credit-notes",
     "lane": "L8",
-    "note": "Pantallas: esperan tu rediseño del terminal"
+    "note": "Ronda 7: pantallas funcionales; nota de crédito con firmador de prueba (MFL pendiente)"
   },
   {
     "id": "P12",
@@ -200,7 +200,7 @@
     "what": "Vistas de reportes en el terminal",
     "slug": "pos-terminal-reporting-views",
     "lane": "L15",
-    "note": "Pantallas: esperan tu rediseño del terminal"
+    "note": "Ronda 7: pantallas funcionales; nivel de firma pendiente de conectar P24/P25"
   },
   {
     "id": "P20",
@@ -250,5 +250,26 @@
     "slug": "pos-terminal-navigation-menu",
     "lane": "L7",
     "note": "Ronda 6: POS funcional"
+  },
+  {
+    "id": "P26",
+    "what": "Firma simulada: boletas y documentos sin MFL",
+    "slug": "pos-terminal-simulated-fiscal-gateway",
+    "lane": "L8",
+    "note": "Propuesta lista, esperan tus decisiones OQ-S1 a OQ-S8"
+  },
+  {
+    "id": "V1",
+    "what": "Rediseño visual del terminal (tokens Stitch, claro y oscuro)",
+    "slug": "pos-terminal-visual-redesign",
+    "lane": "0A",
+    "note": "Propuesta lista; se construye después de subir la caja para el cliente"
+  },
+  {
+    "id": "C1",
+    "what": "Reloj real en el terminal web (corrige \"producto sin precio\")",
+    "slug": "pos-terminal-real-clock-binding",
+    "lane": "L7",
+    "note": "Ronda 8: causa del pan sin precio"
   }
 ]

@@ -1,0 +1,11 @@
+# Run 9, lane sim: simulated fiscal gateway, L8 part (decision of 2026-12-24)
+
+Rules: `briefs/par2-rules.md`, `briefs/par7-returns-reports.md`, `briefs/par8-ft.md` (never push or merge, no AWS, do not touch the user's main POS checkout, handoff max 20 lines, Node 22). Worktree `.factory-worktrees/par9/sim/CC_SUIT_POS`, branch `par9/sim` = POS `qa` (ee43105), node_modules cloned. Conventional Commits in English ending with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+
+Change: `openspec/changes/pos-terminal-simulated-fiscal-gateway` (P26). Build sections 0 to 3 (L8 part) plus the ceremony sections that apply to them (7, 8, 11 as far as they cover your code; mark the L15 items as left to lane L15). Task 3.2 is the hand-off commit that lane L15 builds on: make it a clean, named commit.
+
+Decisions of the user (2026-12-24, "si a todo"): all recommendations for OQ-S1..S8 are accepted: S1 discard on switch; S2 development builds only; S3 banner always shown in simulated mode; S4 mode stored in terminal config, no UI toggle; S5 numbers from the sale sequence; S6 refuse returns across modes; S7 simulator follows the test plug-in rule on the credit-note receiver; S8 follow-up in P20/K5. FIRST edit `design.md` (and any spec or task text affected) to record them as decided (CLAUDE.md section 7), validate with `openspec validate --strict`, then tests, then code.
+
+Goal of the user: the web POS must work without the MFL: a cash sale produces receipt, boleta, and the other documents (credit note on return, upload record), all marked "SIMULADO - SIN VALOR TRIBUTARIO", ready to be swapped for the real MFL later through the one `FISCAL_MODE` switch. Honour finding F-1 (the P24/P25 wiring plugs into the MFL branch of `tender.providers.ts`) and keep `FakeClock` untouched.
+
+Gate: `npm run terminal:test`, typecheck, lint, `npm run terminal:build`, `npm run check:i18n`, skeleton tests (`npx jest tests/terminal --selectProjects unit`), `verify:fast` (known reds only `workspaces` and `shared-files`). Handoff `handoffs/par9-sim.md`. Run `python3 factory/jobs/027-phase2-pos-and-signing/glossary/build.py` in the specs repo before the handoff; do not edit glossary files, do not commit in the specs repo. Report ownership-gap paths if any.

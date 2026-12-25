@@ -1,0 +1,10 @@
+# Handoff par10-r3 (R3 session, sync, connectivity restyle, 2026-12-24)
+Worktree `.factory-worktrees/par10/r3/CC_SUIT_POS`, branch `par10/r3` from `par9/integration` 9c30524. Commit 055551b. Nothing pushed or merged. Tree clean.
+**Done** (change `pos-terminal-visual-redesign`, tasks 6.1 to 6.5, 9.4, 10, 11, 12.1 N/A, 14.2, 15 ticked; reports `reports/r3-session-sync.md` and `reports/2026-12-24-step-11-r3-unit-test-and-state-verification.md`): operator login and lock page, approval dialog, sync page, quarantine view, sync chip, connectivity chip on the foundation primitives; three folder design specs; aliases retired in these three folders.
+**Verified** (final code): terminal:test 107 files 1057 tests (base 104/1022, measured); typecheck 0; lint 0 errors (1 old warning); terminal:build initial 752.47 kB (500 kB warning pre-exists), styles 42.22 kB; check:i18n ok; check:design-tokens ok; root jest unit: 2 failed (workspaces, shared-files, known), 648 passed. Ownership `L9 --base 9c30524`: 14 paths checked, 0 outside.
+**D9 edits**: `sync-status-slot.component.spec.ts` and `connectivity-chip.component.spec.ts`: glyph text assertion to `svg[data-icon]` plus aria-hidden (same distinctness). New (not an edit): six-tone test. No behaviour assertion touched.
+**Mutations** (9.4): chip text emptied, PIN autocomplete dropped, glyph back: each failed the suite, restored.
+**Notes**: connectivity icons S0..S5 = circle-filled, half-left, half-right, empty, half-bottom, error. The quarantine copy button is now a uiButton, so its view query reads `ElementRef`. Approval dialog keeps the absolute-or-fixed switch (`contained`), no caller mounts it yet. Update-required badge is now a chip. `scan-timing` p95 spec failed once on the base under load, flaky, green otherwise.
+**Left**: group 13 browser checks blocked (enrolment code and PIN); 8.x aliases removal after all lanes merge. **Ownership gaps**: none.
+**Glossary**: `build.py` ran (39 changes), no publish, no glossary edit, no commit in the specs repo.
+**Resume**: `cd` the worktree, `export PATH=/Users/adrianlogane/.nvm/versions/node/v22.22.3/bin:$PATH`, `npm run terminal:test`.
