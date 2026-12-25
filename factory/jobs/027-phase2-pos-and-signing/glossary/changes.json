@@ -271,5 +271,96 @@
     "slug": "pos-terminal-real-clock-binding",
     "lane": "L7",
     "note": "Ronda 8: causa del pan sin precio"
+  },
+  {
+    "id": "M01",
+    "what": "Biblioteca de firma extraída del puente DTE",
+    "slug": "pos-mfl-signing-library-extraction",
+    "lane": "L3",
+    "note": "MFL"
+  },
+  {
+    "id": "M02",
+    "what": "Plug-in de Chile: documentos, folios y firmador",
+    "slug": "pos-mfl-country-plugin-chile",
+    "lane": "L3",
+    "note": "MFL"
+  },
+  {
+    "id": "M03",
+    "what": "Tenencia y autenticación (K1, K2, RLS)",
+    "slug": "pos-mfl-tenancy-and-auth",
+    "lane": "L4",
+    "note": "MFL"
+  },
+  {
+    "id": "M04",
+    "what": "Numeración, CAF cifrado y arrendamientos",
+    "slug": "pos-mfl-numbering-and-leases",
+    "lane": "L4",
+    "note": "MFL"
+  },
+  {
+    "id": "M05",
+    "what": "Núcleo de la instancia: firma en una transacción",
+    "slug": "pos-mfl-instance-core",
+    "lane": "L6",
+    "note": "MFL"
+  },
+  {
+    "id": "M06",
+    "what": "Instancia local en la sucursal",
+    "slug": "pos-mfl-local-instance",
+    "lane": "L6",
+    "note": "MFL"
+  },
+  {
+    "id": "M07",
+    "what": "Instancia en la nube (Lambda)",
+    "slug": "pos-mfl-cloud-instance",
+    "lane": "L11",
+    "note": "MFL"
+  },
+  {
+    "id": "M08",
+    "what": "Instancia de respaldo (standby)",
+    "slug": "pos-mfl-standby",
+    "lane": "L13",
+    "note": "MFL"
+  },
+  {
+    "id": "M09",
+    "what": "Bandeja de salida central hacia el puente al SII",
+    "slug": "pos-mfl-central-outbox-bridge",
+    "lane": "L12",
+    "note": "MFL"
+  },
+  {
+    "id": "M10",
+    "what": "Registro de documentos en duda",
+    "slug": "pos-mfl-indoubt-registry",
+    "lane": "L12",
+    "note": "MFL"
+  },
+  {
+    "id": "M11",
+    "what": "Niveles de contingencia N0 y N1",
+    "slug": "pos-mfl-contingency-levels",
+    "lane": "L16",
+    "note": "MFL"
+  },
+  {
+    "id": "M12",
+    "what": "Entrega y rotación de certificados",
+    "slug": "pos-mfl-certificate-delivery-rotation",
+    "lane": "L16",
+    "note": "MFL"
+  },
+  {
+    "id": "M13",
+    "what": "Consola fiscal web",
+    "slug": "pos-mfl-fiscal-console-web",
+    "lane": "L14",
+    "note": "MFL"
   }
 ]

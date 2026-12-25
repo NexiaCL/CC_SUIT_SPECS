@@ -16,8 +16,8 @@
 - **THEN** the codes SHALL be `CERTIFICATE_INVALID` (`wrong_passphrase`), `CERTIFICATE_INVALID` (`no_private_key`), `CERTIFICATE_EXPIRED` and `CERTIFICATE_ALREADY_IMPORTED` with `details.certificateId`, and `details` SHALL never contain the passphrase
 
 #### Scenario: Size and rate
-- **WHEN** the decoded file is 65,537 bytes, or 11 imports arrive within one minute
-- **THEN** the answers SHALL be 413 `PAYLOAD_TOO_LARGE` and 429 `RATE_LIMITED` with `Retry-After`
+- **WHEN** the decoded file is 65,537 bytes, or 11 import attempts of one credential arrive within one minute (refused attempts count, and each leaves an audit entry `refused;<code>`)
+- **THEN** the answers SHALL be 413 `PAYLOAD_TOO_LARGE` and 429 `RATE_LIMITED` with `Retry-After`, and another credential of the tenant SHALL not be limited
 
 #### Scenario: Secret at rest
 - **WHEN** the database file content of the `certificate` table is scanned (database test, `COPY ... TO` into memory) for the passphrase, `PRIVATE KEY` and the PKCS#12 bytes

@@ -13,7 +13,7 @@ The `api` function SHALL serve the five `/fiscal/v1/` operations with the port e
 
 #### Scenario: Refusals
 - **WHEN** a user token, a device token one second past `exp`, a token of a suspended tenant and a token of a tenant with no state row are each presented
-- **THEN** the answers SHALL be 401 `UNAUTHENTICATED`, 401, 403 `TENANT_SUSPENDED` and 403 `TENANT_NOT_ACTIVE` in the port envelope
+- **THEN** the answers SHALL be 401 `UNAUTHENTICATED`, 401, 403 `TENANT_SUSPENDED` and 403 `TENANT_NOT_ACTIVE` (the 401 answers in the port envelope; the two tenant codes are platform codes outside the port catalogue and use the E7b envelope)
 
 #### Scenario: Unknown operation and body limit
 - **WHEN** `POST /fiscal/v1/export-certificate` is called and a 262,145-byte body is posted to `/fiscal/v1/sign`
@@ -106,7 +106,7 @@ The `mfl-cloud` target SHALL pass the 57 cases of the capabilities base, lease, 
 
 #### Scenario: Suite
 - **WHEN** `registerConformance` runs with the PostgreSQL store, the fake KMS and a test tenant
-- **THEN** 57 cases SHALL pass and 6 SHALL be skipped with reasons (5 registry-check, 1 deterministic)
+- **THEN** 57 cases SHALL pass and 6 SHALL be skipped with reasons (5 registry-check: FP-S25 to FP-S28 and FP-C04; 1 deterministic: FP-X05)
 
 #### Scenario: Other scope
 - **WHEN** `useCredential('other_scope')` is used

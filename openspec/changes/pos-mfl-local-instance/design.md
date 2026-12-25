@@ -101,6 +101,30 @@ Target `mfl-local`: engine of M05 behind the real Express server, client `create
 | OQ-M06-2 | Production TLS source | mounted files made by the installer |
 | OQ-M06-3 | Sealing key source | mounted 32-byte file |
 | OQ-M06-4 | Sidecar per sign | yes, measured |
-| OQ-M06-5 | JWE library | `jose`, exact pin at build |
+| OQ-M06-5 | JWE library | `jose`, exact pin at build (decided in run 6: `jose` 6.3.1) |
 | OQ-M06-6 | Relay numbers | D7 placeholders |
 | OQ-M06-7 | Delivery plaintext layout | D4 `delivery-plaintext.v1` |
+
+## Build notes (runs 5 and 6)
+
+Where the build found a difference from the decisions above. The decisions stay as written; this section is the record.
+
+- **D4, `jose`**: version 6.3.1, ES modules only. Jest runs CommonJS, so `services/local-instance/jest.esm-deps.cjs` passes the files of `jose` through `ts-jest`; the image bundles the process with esbuild, so Node never loads `jose` as a module.
+- **D4, fingerprints**: a certificate fingerprint is the SHA-256 of the DER certificate (as fiscal-config computes it). A CAF fingerprint is the SHA-256 of the `CAF` element with the whitespace between tags removed (fiscal-config `read-caf-metadata`), not of the whole `cafXml`. `install` checks both against the manifest and the item; `cafFingerprint` repeats the rule of fiscal-config (a shared helper is a later change).
+- **D4, `install` and the lease**: the delivery names `typeCode`, the lease grant needs a `DocumentKind`. The server maps the type code with the country profile data (`kinds.json`: 39 receipt, 33 invoice, 61 credit note); an unknown type code refuses the delivery (`unsupported_item`). The custody items are stored first (one transaction), then each lease goes to the lease sink; a lease refusal after the custody commit leaves the CAF stored and the lease uninstalled (no signing, no number reused).
+- **D4, identity**: `identity_item` rows are `(item_key, meta, nonce, ciphertext, tag)`; `meta` is the public JWK in clear. Keys: `device_key`, `encryption_key`, `k2_credential`, `binding`. The delivery decryption happens inside `InstanceIdentity.openDelivery`; no method returns a private key. `SealedKeyCustody` still reads and writes `custody_item` directly; moving it onto `ItemStore` is left to M08, which is the only user of the seam.
+- **D5, D6, sidecar**: the sidecar keeps one entry per kind and series (`kind`, `series`, `leaseId`, `lastAssigned`, `at`), one HMAC over the whole list, written by temp file, `fsync` and `rename`. `LeaseInstaller` refuses a `first` at or below the high-water of its kind and series (stricter than "an overlapped lease": a lower lease can only repeat a number) and writes a baseline of `first - 1`, so a later check sees the database ahead of or level with the sidecar. The guard compares the sidecar with the database per kind (`max(coalesce(last_assigned, first - 1))`). A sidecar write failure after a commit makes `healthy()` false and the runner answers `INSTANCE_UNAVAILABLE` until a later write succeeds; the status lists `custody_locked`.
+- **D1, status**: `restore_pending` is reported as the blocker `lease_expired` (the E7b list has no restore member), as the sign answers. A kind that never had a lease is not a blocker except the receipt (`no_lease`). `registry.check` is `disabled` until M10.
+- **D7, relay**: a definitive rejection is stored in `outbox_row.last_error_code` and audited as `relay.rejected.<code>`; the pending query skips rows with a definitive code. A transport failure, a non-200 answer, a missing token or a malformed answer returns no acks and the loop backs off 5 s doubling to 300 s, plus or minus 20 percent. `effectiveSettings()` returns `version` null until the first answer.
+- **D8, D8a**: the server accepts a host whose registrars have already run (`createServer(config, { localHost })`), because the runtime must be built after the registrars chose the backends; services that need the database throw until the runtime is bound. `custody` is not yet built on the `ItemStore` seam (see D4 above).
+- **D2, image**: the image is one bundled file (`bundle.mjs`, esbuild) on `node:22.22-alpine`: no `node_modules`, no source tree, 167 MB, uid 10001. The artifact scan forbids the member name of the CAF private key and the PEM armour prefix as literals, so the bundle writes both as escapes (value unchanged). `scripts/check-image.sh` starts the image with no certificate on `0.0.0.0`, which D2 refuses: the script must start it with a generated certificate and the environment of the README table (request to the orchestrator).
+- **Typecheck**: the root `tsc` excludes `services/local-instance`, which imports the signing library (it needs `exactOptionalPropertyTypes` off); the service has its own `typecheck` script and the root chain runs it with the workspaces.
+
+### Needed by the build and not provided by an S-1 contract or an owned path (not added)
+
+1. A reader for the issuer record (giro, comuna, branch code, resolution): the instance reads `ISSUER_FILE` until fiscal-config offers one to the instance (`IssuerReader` of country-cl has no transport).
+2. `K2_TOKEN_URL` and `OUTBOX_URL` are plain configuration; E7b does not name a base URL source for a branch server.
+3. The compose service `local-instance` in `compose.yaml` (root, not owned) lacks the environment of the README table, the mounted certificate, sealing key and sidecar volume.
+4. `scripts/check-image.sh` (see D2).
+5. A shared `cafFingerprint` for fiscal-config and the instance (today two copies of one rule).
+

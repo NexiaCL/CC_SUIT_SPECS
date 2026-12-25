@@ -8,8 +8,8 @@
 `fake-api/server.mjs` SHALL serve the operations of the five OpenAPI files on the two service ports, answer from `examples/<operationId>.success.json` with the first 2xx status, validate request bodies against the schemas (a bad body answers `VALIDATION_FAILED`), emit `ETag` from the example `version`, require `If-Match` where the contract says so, replay `Idempotency-Key`, answer `X-Fake-Error: <CODE>` from `examples/errors/<CODE>.json` with the catalogue status, and honour `X-Fake-Delay`.
 
 #### Scenario: Operation coverage
-- **WHEN** the fake's route table is compared with the 73 operations
-- **THEN** all 73 SHALL be routed and each success example SHALL validate against its response schema
+- **WHEN** the fake's route table is compared with the 74 operations of the five contracts
+- **THEN** all 74 SHALL be routed and each success example SHALL validate against its response schema
 
 #### Scenario: Bad body
 - **WHEN** a request body has an unknown property
@@ -24,7 +24,7 @@
 - **THEN** the answer SHALL be 403 with the catalogue envelope
 
 #### Scenario: No secret in examples
-- **WHEN** the 73 success examples and the 60 error examples are scanned for PEM markers, `RSASK`, `passphrase` values and the PKCS#12 prefix
+- **WHEN** every success example and every error example is scanned for PEM markers, `RSASK`, `passphrase` values and the PKCS#12 prefix
 - **THEN** none SHALL be found outside the two request examples of the import operations, which hold obviously fake placeholder text
 
 #### Scenario: Binding
@@ -62,7 +62,7 @@ One file SHALL run axe on each of the nine areas and fail on serious or critical
 - **THEN** the error panel SHALL show a retry control and the retry SHALL recover
 
 ### Requirement: Component and unit tests run without Playwright
-Vitest tests SHALL cover the client, the stores, each screen with a fake `HttpClient` answering from the examples, the i18n coverage, the permission matrix and the secret scans, and SHALL run in `npm run web:test`.
+Vitest tests SHALL cover the client, the stores, each screen with a fake `HttpClient` answering from the examples, the i18n coverage, the permission matrix and the secret scans, and SHALL run in `npm run web:test`. Checks that read the OpenAPI files through Node (generated-type hashes, operation inventory, i18n coverage, the fake API) run as `node --test` in `web/e2e` (`npm run test:fake` there), because the Angular unit runner has no Node types; wiring that command into `web:test` is a request to the owner of `web/package.json`.
 
 #### Scenario: Test run
 - **WHEN** `npm run web:test` runs

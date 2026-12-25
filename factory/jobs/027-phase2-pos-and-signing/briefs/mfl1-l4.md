@@ -1,0 +1,5 @@
+# MFL run 1, lane l4: tenancy, auth, numbering and leases (M03 then M04), the database lane
+
+Rules: `briefs/mfl1-rules.md`. Worktree `.factory-worktrees/mfl1/l4/CC_SUIT_MFL`, branch `mfl1/l4`. Owned paths (lane L4): `packages/cloud-kit/**`, `packages/numbering/**`, `services/fiscal-config/**` (except `src/provisioning/**` and `db/changelog/provisioning/**`), `db/` roles for `mfl_fiscal`. This lane is the only one that starts Docker.
+
+Changes in order: `openspec/changes/pos-mfl-tenancy-and-auth` (M03), then `pos-mfl-numbering-and-leases` (M04, the largest of the wave; needs M03, E7, E7b). Build every section code can complete with TDD, the RLS isolation harness included, using the K1 and K2 fixtures already vendored. CAF import tests use generated test material only, never a real CAF. Tasks that need a real CAF, certificate or AWS stay open and are listed as blocked. Gate: `npm run verify:fast` plus the database tests through the docker slot; RLS isolation harness green. Reports in `openspec/changes/<change>/reports/`. If M04 cannot finish in your budget, stop at a clean section boundary and say which sections remain.

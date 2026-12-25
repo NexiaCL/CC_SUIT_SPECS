@@ -31,6 +31,10 @@
 - **WHEN** the instance is `revoked` or not `active`
 - **THEN** the answer SHALL be 409 `INSTANCE_NOT_ACTIVE`
 
+#### Scenario: Expiry in the past
+- **WHEN** a grant carries an `expiresAt` that is not after the time of the request
+- **THEN** the answer SHALL be 422 `VALIDATION_FAILED` with pointer `/expiresAt`, and no lease, no ledger row and no audit entry SHALL be written
+
 #### Scenario: Suspended tenant
 - **WHEN** the tenant is suspended
 - **THEN** every grant and request SHALL be refused with `TENANT_SUSPENDED` and no number SHALL be allocated
@@ -116,8 +120,8 @@ The service SHALL serve `POST /v1/ledger/events` with the closed request of E7b 
 - **THEN** the first and the third SHALL answer 401 `UNAUTHENTICATED` and the second 403 `SCOPE_VIOLATION`, and no event SHALL be applied
 
 #### Scenario: Other tenant's entity
-- **WHEN** an event names a legal entity of another tenant
-- **THEN** its result SHALL be `rejected` with `SCOPE_VIOLATION` and nothing SHALL change
+- **WHEN** an event names a legal entity of another tenant (invisible under forced RLS, so indistinguishable from an unknown entity)
+- **THEN** its result SHALL be `rejected` with `INVALID_ITEM` and nothing SHALL change
 
 ### Requirement: The cloud instance row exists after activation
 `ensureCloudInstance` SHALL create exactly one `cloud` instance for a tenant, idempotently, and the K1 `tenant-activated` hook SHALL call it.
@@ -132,3 +136,15 @@ All tables SHALL be registered in the isolation harness and SHALL have forced RL
 #### Scenario: Harness
 - **WHEN** the isolation suite runs on `mfl_fiscal`
 - **THEN** every table of this change SHALL pass the probes and the audit SHALL find no unregistered table
+
+### Requirement: The expiry job runs on a schedule and from the command line
+`runLeaseEvaluation` SHALL list the active tenants through the listing role `mfl_fiscal_job`, run `evaluateLeases` for each under `withTenant` on the application role, one transaction per tenant, and report counts. The scheduled handler SHALL be exported from the bundled `api.ts` and `npm run leases:evaluate` SHALL run it once.
+
+#### Scenario: Listing role
+- **WHEN** the listing role reads `tenant_state`
+- **THEN** it SHALL see `tenant_id` and `status` of every tenant and nothing else: any other column or table, and any write, SHALL be refused with SQLSTATE 42501, and the role SHALL have no BYPASSRLS
+
+#### Scenario: Job run
+- **WHEN** two active tenants have due leases and a suspended tenant has one
+- **THEN** the run SHALL expire the two, leave the suspended tenant's lease active, and a second run SHALL change nothing; a tenant that fails SHALL be counted and logged by error type only and SHALL NOT stop the tenants after it
+

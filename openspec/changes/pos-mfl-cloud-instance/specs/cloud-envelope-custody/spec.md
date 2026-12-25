@@ -28,11 +28,11 @@ The loader SHALL decrypt only inside the callback of `useSigningMaterial`, SHALL
 
 #### Scenario: No cache by default
 - **WHEN** 10 signs run with `dataKeyCacheSeconds` 0
-- **THEN** the KMS fake SHALL record 10 unwrap calls
+- **THEN** the KMS fake SHALL record 20 unwrap calls (two per sign: the certificate and the CAF are two blobs with two data keys)
 
 #### Scenario: Data key cache
 - **WHEN** 10 signs run within 5 seconds with `dataKeyCacheSeconds` 300, and one more after 301 seconds
-- **THEN** the fake SHALL record 1 unwrap for the first 10 and 2 in total
+- **THEN** the fake SHALL record 2 unwraps for the first 10 and 4 in total
 
 #### Scenario: Zeroing
 - **WHEN** a test holds a reference to the buffer passed to the loader and the callback returns

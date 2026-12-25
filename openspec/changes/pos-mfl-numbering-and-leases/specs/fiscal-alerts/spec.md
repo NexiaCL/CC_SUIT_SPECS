@@ -40,4 +40,4 @@ The service SHALL open alerts of the 10 types of E7b it owns (two of them, `dupl
 
 #### Scenario: Default read
 - **WHEN** no settings exist
-- **THEN** `getAlertSettings` SHALL answer `version` 0 with null thresholds and `ETag: "0"`
+- **THEN** `getAlertSettings` SHALL answer `version` 1 with null thresholds and `ETag: "1"` (the contract example `getAlertSettings.defaults`), and the first `putAlertSettings` with `If-Match: "1"` SHALL store version 2

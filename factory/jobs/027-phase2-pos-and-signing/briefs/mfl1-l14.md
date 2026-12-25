@@ -1,0 +1,5 @@
+# MFL run 1, lane l14: fiscal console web (M13)
+
+Rules: `briefs/mfl1-rules.md`. Worktree `.factory-worktrees/mfl1/l14/CC_SUIT_MFL`, branch `mfl1/l14`. Owned paths (lane L14): `web/src/app/features/**`, `web/src/assets/i18n/**`, `web/e2e/**` (written, not run). No database, no Docker: the console works against fakes built from the OpenAPI files and examples of E7b. Angular conventions are those of the three Phase 1 consoles (Angular, signals, Tailwind, Vitest, i18n es-CL and en, strict CSP at build time).
+
+Change: `openspec/changes/pos-mfl-fiscal-console-web` (M13). Build every section code can complete with TDD, the ceremony sections that apply included. Use the design tokens and shared UI already copied in `web/`. The console must show a clear simulated or test banner when the instance reports a non-production environment (the certificate environment guard of M12 comes later: stub it behind the fake). Gate: the `web` test, lint and build commands that the repo documents, `check:ownership`. E2E specs are written but not run (they need real instances). Report in `openspec/changes/pos-mfl-fiscal-console-web/reports/`.

@@ -24,7 +24,7 @@
 - **THEN** `options` SHALL be empty
 
 ### Requirement: Reason codes and references
-`reasonCodes` SHALL include the five standard codes `DEFECTIVE`, `WRONG_ITEM`, `CHANGED_MIND`, `PRICE_ERROR` and `OTHER` (the entries of `STANDARD_CREDIT_NOTE_REASON_CODES`, S-1 amendment A-15) and the Chile codes `duplicate_for_sale`, `customer_return` and `issuing_error`, eight in all, each with a description. The mapping of the five standard codes to the SII reference code is UNCONFIRMED; the fallback maps all five to one default `codigo` in `corrections.json`. `buildReference` SHALL return every field of `CorrectionReference` (`originalKind`, `originalSeries`, `originalNumber`, `originalIssuedAt`, `reasonCode`, `reasonText`) and SHALL reject a `reasonCode` that is not listed.
+`reasonCodes` SHALL include the five standard codes `DEFECTIVE`, `WRONG_ITEM`, `CHANGED_MIND`, `PRICE_ERROR` and `OTHER` (the entries of `STANDARD_CREDIT_NOTE_REASON_CODES`, S-1 amendment A-15) and the Chile codes `duplicate_sale`, `customer_return` and `issuing_error`, eight in all, each with a description. The mapping of the five standard codes to the SII reference code is UNCONFIRMED; the fallback maps all five to one default `codigo` in `corrections.json`. `buildReference` SHALL return every field of `CorrectionReference` (`originalKind`, `originalSeries`, `originalNumber`, `originalIssuedAt`, `reasonCode`, `reasonText`) and SHALL reject a `reasonCode` that is not listed.
 
 #### Scenario: Reference complete
 - **WHEN** `buildReference` is called for original number 17 with option `AN-2` and reason `customer_return`

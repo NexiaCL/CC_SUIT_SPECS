@@ -19,6 +19,17 @@ Each list and detail page SHALL show a loading indicator, an empty state with th
 - **WHEN** a filter is applied
 - **THEN** the URL query SHALL hold it and a reload SHALL restore it, with no cursor in the URL
 
+### Requirement: A non-production environment is always visible
+Every area SHALL show a banner, above its content, when any legal entity of the tenant is not in `production` (the instance reports certification or a simulated environment), stating that documents signed there have no tax validity. The source is `listLegalEntities` for now; the certificate environment guard (M12) replaces it later behind the same signal.
+
+#### Scenario: Banner shown
+- **WHEN** an entity has environment `certification`
+- **THEN** every area SHALL show the banner with the environment name in the active language
+
+#### Scenario: Banner absent
+- **WHEN** every entity is in `production`
+- **THEN** no banner SHALL be shown
+
 ### Requirement: Legal entities and store binding
 The legal-entities area SHALL list, create and edit entities (with `If-Match`), including the six issuer fields `giro`, `acteco`, `comuna`, `branchCode`, `resolutionNumber` and `resolutionDate` (S-1 amendment A-18), and show the store binding and its dated history. The country field SHALL offer the profiles the server accepts and show `COUNTRY_PROFILE_UNSUPPORTED` when refused.
 

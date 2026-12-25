@@ -9,7 +9,7 @@
 
 #### Scenario: Clean
 - **WHEN** the script runs on the committed tree with the sibling present
-- **THEN** it SHALL print `signing-cl parity: 17 identical, 1 adapted` and exit 0
+- **THEN** it SHALL print `signing-cl parity: 18 identical, 1 adapted` and exit 0
 
 #### Scenario: Copy edited
 - **WHEN** one byte of `packages/signing-cl/src/services/ted.service.ts` changes (temporary copy of the repository in the test)

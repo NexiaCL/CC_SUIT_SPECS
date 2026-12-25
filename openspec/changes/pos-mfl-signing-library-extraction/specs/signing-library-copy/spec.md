@@ -5,7 +5,7 @@
 ## ADDED Requirements
 
 ### Requirement: Copied files are byte-identical to the bridge
-The package SHALL contain the 17 files of `design.md` D1 (classes `identical`) under the same relative paths as `../DTE-SII-BRIDGE/src/`, and SHALL hold the adapted `src/utils/config.ts` exporting only `MAX_INLINE_RESPONSE_BYTES` and `responseInlineThresholdBytes`. `PARITY_MANIFEST.json` SHALL list the 18 files with their classes and SHA-256 values.
+The package SHALL contain the 18 files of `design.md` D1 (classes `identical`) under the same relative paths as `../DTE-SII-BRIDGE/src/`, and SHALL hold the adapted `src/utils/config.ts` exporting only `MAX_INLINE_RESPONSE_BYTES` and `responseInlineThresholdBytes`. `PARITY_MANIFEST.json` SHALL list the 19 files with their classes and SHA-256 values.
 
 #### Scenario: Manifest matches the tree
 - **WHEN** the manifest test hashes every file listed
@@ -23,7 +23,7 @@ The package SHALL contain the 17 files of `design.md` D1 (classes `identical`) u
 The package SHALL NOT contain or import envelope signing, dispatch, status query, SII authentication, SII upload, archive, notification, certificate loading from S3 or the router. No file SHALL import `@aws-sdk/*`, `node:http`, `node:https` or `https`.
 
 #### Scenario: Absent files
-- **WHEN** a test checks the 14 bridge files named as "not copied" in `design.md` D1
+- **WHEN** a test checks the bridge files named as "not copied" in `design.md` D1
 - **THEN** none SHALL exist under `packages/signing-cl/src/`
 
 #### Scenario: Import scan
@@ -45,9 +45,9 @@ The package SHALL NOT contain or import envelope signing, dispatch, status query
 SHA-1 and RSA-SHA1 SHALL be referenced only in `src/utils/signature-profile.ts`. The profile SHALL NOT be reachable from a request field, an environment variable or configuration.
 
 #### Scenario: One module
-- **WHEN** a test greps `src/**` (except `utils/signature-profile.ts`) for `sha1`, `SHA1` and `rsa-sha1` case-insensitively
-- **THEN** it SHALL find no hit
+- **WHEN** a test greps `src/**` (except `utils/signature-profile.ts`) for code references to the profile (`createHash`, `createSign`, `createVerify`, `md.sha1`, `'sha1'` literals, `rsa-sha1` and `xmldsig#sha1` URIs)
+- **THEN** it SHALL find no hit (the byte-identical copies `caf.service.ts` and `ted.service.ts` name `SHA1withRSA` in comments only; comments are not hits and the copies cannot be edited)
 
 #### Scenario: No switch
 - **WHEN** a test greps `src/**` for `process.env`
-- **THEN** the only hit SHALL be `RESPONSE_INLINE_THRESHOLD_BYTES` in `utils/config.ts` and the `LOG_LEVEL` read of `utils/logger.ts` if the bridge original has it
+- **THEN** the only hit SHALL be `RESPONSE_INLINE_THRESHOLD_BYTES` in `utils/config.ts` and the `SCHEMA_VALIDATION_MODE` read of `services/schema-validation.service.ts` (fails closed to the structural gate; it is not a signature-profile switch)

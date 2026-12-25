@@ -20,12 +20,12 @@ Same relative layout as the bridge under `packages/signing-cl/src/`, so the copi
 | identical, signature profile | `utils/signature-profile.ts` | 192 |
 | identical, services | `services/ted.service.ts` 76, `caf.service.ts` 162, `sign-document.service.ts` 155, `document-builder.service.ts` 281, `document-validation.ts` 419, `schema-validation.service.ts` 179, `ted-barcode.service.ts` 141, `totals.ts` 73 | 1,486 |
 | identical, models | `models/document.model.ts` 136, `models/certificate.model.ts` 26 | 162 |
-| identical, helpers | `utils/encoding.ts` 93, `xml-bytes.ts` 84, `errors.ts` 146, `rut.ts` 72, `clock.ts` 59, `logger.ts` 197 | 651 |
+| identical, helpers | `utils/encoding.ts` 93, `xml-bytes.ts` 84, `errors.ts` 146, `rut.ts` 72, `clock.ts` 59, `logger.ts` 197, `validate.ts` 113 | 764 |
 | adapted | `utils/config.ts`: the bridge file (132 lines) reads queue names, buckets and secret ARNs from the environment. The copy keeps only `MAX_INLINE_RESPONSE_BYTES` (4 * 1024 * 1024) and `responseInlineThresholdBytes()` (default 3 * 1024 * 1024, env `RESPONSE_INLINE_THRESHOLD_BYTES`) that `sign-document.service.ts` imports | 14 |
 
-Total: 17 identical files (1 + 8 + 2 + 6) and 1 adapted file, 18 files. Identical lines: 192 + 1,486 + 162 + 651 = 2,491. The manifest test asserts the manifest, not this prose.
+Total: 18 identical files (1 + 8 + 2 + 7) and 1 adapted file, 19 files. Identical lines: 192 + 1,486 + 162 + 764 = 2,604. The manifest test asserts the manifest, not this prose.
 
-Not copied (and a test lists them as absent): `services/envelope.service.ts`, `dispatch.service.ts`, `status-query.service.ts`, `sii-auth.service.ts`, `sii-upload.service.ts`, `archive.service.ts`, `notification.service.ts`, `certificate.service.ts`, `certificate-password.ts`, `router.ts`, every `handlers/*`, `utils/{http,outbound,container-state,validate}.ts`. A test fails if any copied file imports `@aws-sdk/*` or `https` or `node:http(s)` (no SII or AWS network code in the package).
+Not copied (and a test lists them as absent): `services/envelope.service.ts`, `dispatch.service.ts`, `status-query.service.ts`, `sii-auth.service.ts`, `sii-upload.service.ts`, `archive.service.ts`, `notification.service.ts`, `certificate.service.ts`, `certificate-password.ts`, `router.ts`, every `handlers/*`, `utils/{http,outbound,container-state}.ts`. A test fails if any copied file imports `@aws-sdk/*` or `https` or `node:http(s)` (no SII or AWS network code in the package).
 
 Finding F-1: `architecture.md` D-2 lists 13 files and "the helpers they import (`encoding`, `xml-bytes`, `errors`, `rut`, `clock`)". `sign-document.service.ts` also imports `utils/logger.ts` and `utils/config.ts`, and `utils/encoding.ts` imports `iconv-lite`. Defaults: copy `logger.ts` as is (no external import), adapt `config.ts`, add the `iconv-lite` pin.
 
@@ -37,7 +37,7 @@ Finding F-1: `architecture.md` D-2 lists 13 files and "the helpers they import (
 2. For `adapted` entries: only `sha256(copy)` against the manifest, and a check that the bridge original still exists.
 3. Missing sibling directory: prints `WARN: ../DTE-SII-BRIDGE not found, parity not checked` and exits 0. With `PARITY_REQUIRE_SIBLING=1` it exits 2. QA and P23 set the variable.
 4. `BRIDGE_CHANGED` does not mean the MFL is wrong: it means a propagation change is due (contract `dte-signing-profile`). The message says so and names the procedure in `packages/signing-cl/README.md`: re-run the generator, review the vector diff, recopy, update the manifest in one commit.
-5. A tracked or untracked file that exists in `packages/signing-cl/src/` and is in neither the manifest nor the allowed own-file list (`key-use.ts`, `index.ts`, `utils/config.ts`) fails (`UNLISTED_FILE`).
+5. A tracked or untracked file that exists in `packages/signing-cl/src/` and is in neither the manifest nor the allowed own-file list (`key-use.ts`, `verify.ts`, `index.ts`, `utils/config.ts`, and everything under `test-support/`) fails (`UNLISTED_FILE`).
 
 The script is wired into `verify:fast` by E6 (task 9.7); this change only replaces its body.
 
@@ -110,3 +110,8 @@ Exact pins as in the bridge `package.json` (see proposal). Test: `packages/signi
 | OQ-M01-3 | Run bridge TS without installing in it | esbuild bundle into a temp dir |
 | OQ-M01-4 | Vector count | 14 (D5) |
 | OQ-M01-5 | CAF split between instances needs library support | No. The library signs one folio with the CAF it is given. Whether the SII allows the split is UNCONFIRMED (OQ-3, user round 3 statement); fallback: one authorization per instance (M04) |
+
+Finding F-2 (found at build, lane l3 run 1): `services/document-validation.ts` imports `utils/validate.ts` (113 lines, imports only `utils/errors`), which D1 listed as not copied, so the copy could not compile. `validate.ts` joins the identical helpers (18 identical files, 2,604 lines, 19 manifest entries). `services/schema-validation.service.ts` reads `SCHEMA_VALIDATION_MODE` (absent or other than `xsd` gives `structural`); the "No switch" scenario names it. `utils/logger.ts` reads no environment variable. The bridge `tsconfig.json` sets `exactOptionalPropertyTypes: false`; the package `tsconfig.json` does the same so the byte-identical copies compile.
+Finding F-3: pure-JavaScript seeded generation of a 1,024-bit pair measured 3 to 7 s on the build host (not under 5 s); the test bound is 15 s and pairs are memoised per seed in the process. Vectors share two seeds (one certificate, one CAF) to keep the generator and the vector test under a minute.
+
+Finding F-4 (found at build of M02, lane l3): `DocumentSigner.verify` of the Chile plug-in needs the three checks on signed bytes, and `country-cl` declares no `node-forge` dependency. The package gains the own file `src/verify.ts` (`verifySignedDocument(bytes)`: stamp against the CAF public key found in the TED, structural gate, signature against the `KeyInfo` certificate; type code and number from the stamp), exported from `src/index.ts`, tested by `tests/verify.test.ts`, and the own-file list of the parity script and D2 includes it. The test-only entry `@cc-suit/mfl-signing-cl/test-support` is the file `packages/signing-cl/test-support.ts` (outside `src/`, so the parity script ignores it); no `tsconfig.paths.json` change is needed because deep imports resolve through the workspace link.

@@ -1,6 +1,6 @@
 # Capability: console-api-client
 
-`web/src/app/features/_api/`. Detail in `design.md` D1, D2. The console implements 50 of the 73 operations of E7b; the other 23 are instance-facing, service-facing or terminal-facing.
+`web/src/app/features/_api/`. Detail in `design.md` D1, D2. The console implements 50 of the 74 operations of E7b; the other 24 are instance-facing, service-facing or terminal-facing.
 
 ## ADDED Requirements
 
@@ -20,10 +20,10 @@
 - **THEN** the test SHALL warn and pass
 
 ### Requirement: One typed method per console operation
-The client SHALL expose exactly the 50 operations of `design.md` D1, with the HTTP method, path, query, body and response of the contract, and SHALL expose none of the 23 others (including `getCloudProvisioningBundle`, `acknowledgeCloudProvisioning` and `applyLedgerEvents`, which take `instanceCredential`).
+The client SHALL expose exactly the 50 operations of `design.md` D1, with the HTTP method, path, query, body and response of the contract, and SHALL expose none of the 24 others (including `lookupRegistryKey`, which also accepts instance credentials, and `getCloudProvisioningBundle`, `acknowledgeCloudProvisioning` and `applyLedgerEvents`, which take `instanceCredential`).
 
 #### Scenario: Inventory
-- **WHEN** the inventory test compares the client's operation ids with the OpenAPI files filtered by credential family `userToken`
+- **WHEN** the inventory test compares the client's operation ids with the OpenAPI files filtered to the operations whose only security scheme is `userToken` (`lookupRegistryKey` also accepts `deviceAccessToken` and `instanceCredential`, so it is not a console operation)
 - **THEN** the sets SHALL be equal (50), and 26 + 11 + 13 SHALL equal 50
 
 #### Scenario: Base URLs and token scope
@@ -58,7 +58,7 @@ GET answers SHALL keep `ETag`, writes that the contract marks `If-Match` SHALL s
 
 #### Scenario: Catalogue coverage
 - **WHEN** the test reads the 60 codes of the catalogue and the item codes
-- **THEN** `errors.<CODE>` SHALL exist in both catalogues for all 63
+- **THEN** `errors.<CODE>` SHALL exist in both catalogues for all 62 distinct codes (the 60 of the catalogue plus `NUMBER_CONFLICT` and `INVALID_ITEM`; `SCOPE_VIOLATION` is in both lists) and for `NETWORK` and `INVALID_RESPONSE`
 
 #### Scenario: Validation mapping
 - **WHEN** `VALIDATION_FAILED` carries violations at `/legalName` and `/address/city`

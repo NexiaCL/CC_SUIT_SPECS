@@ -19,7 +19,7 @@ The signing code exists only inside the bridge. The MFL must sign byte-identical
 
 ## What Changes
 
-- **Package `@cc-suit/mfl-signing-cl`** at `packages/signing-cl/src/` with the same relative layout as the bridge, so the copied files are byte-identical (no import path changes). 17 files copied unchanged (2,491 lines), 1 adapted (`utils/config.ts`, reduced to the two exports the copy uses).
+- **Package `@cc-suit/mfl-signing-cl`** at `packages/signing-cl/src/` with the same relative layout as the bridge, so the copied files are byte-identical (no import path changes). 18 files copied unchanged (2,604 lines), 1 adapted (`utils/config.ts`, reduced to the two exports the copy uses).
 - **Parity manifest** `packages/signing-cl/PARITY_MANIFEST.json`: for each copied file its path, the SHA-256 of the bridge original at copy time and its class (`identical` or `adapted` with a reason).
 - **`scripts/check-bridge-parity.sh`** (replaces the stub of E6): recomputes the hash of each bridge original and of each copy; fails on any `identical` file that differs from either the manifest or the bridge; a missing sibling is a warning (exit 0), as `check-shared-drift.sh`; the acceptance mode (`PARITY_REQUIRE_SIBLING=1`) turns the warning into a failure.
 - **Golden vectors** `packages/signing-cl/vectors/*.json`: 14 vectors generated from the bridge code by `scripts/generate-bridge-vectors.mjs` with seeded test keys, a fixed clock and fixed inputs; expected TED, stamp and signed document bytes.
